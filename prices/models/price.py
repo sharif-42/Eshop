@@ -50,7 +50,7 @@ class Price(BaseModel):
     class Meta:
         constraints = [
             models.CheckConstraint(
-                check=Q(valid_until__gt=F("valid_from")),
+                condition=Q(valid_until__gt=F("valid_from")),
                 name="price_valid_until_after_valid_from",
             ),
             ExclusionConstraint(

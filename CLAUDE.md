@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-Eshop is a Django 4.1 + DRF backend for an e-commerce site, serving both a storefront and a dashboard. It runs in Docker (Postgres 15 + Redis 7); there is no supported host-native workflow.
+Eshop is a Django 6.1 (Python 3.12) + DRF backend for an e-commerce site, serving both a storefront and a dashboard. It runs in Docker (Postgres 15 + Redis 7); there is no supported host-native workflow.
 
 ## Commands
 
