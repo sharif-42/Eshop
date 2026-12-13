@@ -32,7 +32,7 @@ class OrderListApiView(generics.ListAPIView):
         serializer.is_valid(raise_exception=True)
         # A guest token sent at checkout is merged into the user's cart first.
         cart = self.cart_service_class().get_cart(request.user, request.headers.get(CART_TOKEN_HEADER))
-        order = self.service_class().place_order(request.user, cart, serializer.validated_data["note"])
+        order = self.service_class().create_order(request.user, cart, serializer.validated_data["note"])
         return Response(OrderDetailsSerializer(order).data, status=status.HTTP_201_CREATED)
 
 

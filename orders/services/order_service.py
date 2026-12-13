@@ -4,6 +4,7 @@ from django.db import transaction
 
 from carts.models import Cart
 from carts.services import CartService
+from orders.constants import OrderStatus
 from orders.exceptions import (
     CartEmptyException,
     OrderNotCancellableException,
@@ -18,7 +19,7 @@ class OrderService:
     cart_service_class = CartService
 
     @transaction.atomic
-    def place_order(self, user, cart, note="") -> Order:
+    def create_order(self, user, cart, note="") -> Order:
         """
         Turn ``cart`` into a pending order at current prices, then empty the cart.
 
@@ -73,8 +74,8 @@ class OrderService:
         """Cancel a pending order; any other status can't be cancelled by the customer."""
         # Lock so a concurrent staff status change can't be overwritten.
         order = self.model.objects.select_for_update().get(pk=order.pk)
-        if order.status != Order.Status.PENDING:
+        if order.status != OrderStatus.PENDING:
             raise OrderNotCancellableException()
-        order.status = Order.Status.CANCELLED
+        order.status = OrderStatus.CANCELLED
         order.save(update_fields=["status", "updated_at"])
         return order

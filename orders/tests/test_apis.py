@@ -8,6 +8,7 @@ from rest_framework import status
 from rest_framework.test import APIClient
 
 from carts.models import Cart
+from orders.constants import OrderStatus
 from orders.models import Order
 
 pytestmark = pytest.mark.django_db
@@ -152,11 +153,11 @@ class TestCancel:
         assert response.data["status"] == "cancelled"
 
     def test_confirmed_order_cannot_be_cancelled(self, user, order_factory):
-        order = order_factory(user=user, status=Order.Status.CONFIRMED)
+        order = order_factory(user=user, status=OrderStatus.CONFIRMED)
 
         response = client_for(user).post(cancel_url(order.uuid))
 
         assert response.status_code == status.HTTP_400_BAD_REQUEST
         assert response.data["error_code"] == "ORDER_NOT_CANCELLABLE"
         order.refresh_from_db()
-        assert order.status == Order.Status.CONFIRMED
+        assert order.status == OrderStatus.CONFIRMED
