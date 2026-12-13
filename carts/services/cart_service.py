@@ -1,0 +1,195 @@
+from datetime import timedelta
+from decimal import Decimal
+from uuid import UUID
+
+from django.db import transaction
+from django.utils import timezone
+
+from carts.exceptions import CartItemNotFoundException, CartNotFoundException, ProductNotAvailableException
+from carts.models import Cart, CartItem
+from prices.services import PriceService
+from products.services import ProductService
+
+# Guest carts untouched for this many days are treated as gone and removed by cleanup.
+CART_EXPIRY_DAYS = 30
+
+
+class CartService:
+    model = Cart
+    price_service_class = PriceService
+    product_service_class = ProductService
+
+    # ---- finding the cart -------------------------------------------------
+
+    def get_cart(self, user, token=None, create=False):
+        """
+        Return the cart for this request.
+
+        - Logged-in user: their cart (created on first use). A live guest cart named by
+          ``token`` is merged into it; any other token is ignored.
+        - Guest with ``token``: that live guest cart. If none: a new cart when ``create``,
+          otherwise ``CartNotFoundException``.
+        - Guest without token: a new cart when ``create``, otherwise ``None`` (empty cart).
+        """
+        if user is not None and user.is_authenticated:
+            return self._get_user_cart(user, token)
+
+        if token:
+            cart = self._get_live_guest_cart(token)
+            if cart is not None:
+                return cart
+            if not create:
+                raise CartNotFoundException()
+
+        if create:
+            return self.model.objects.create()
+        return None
+
+    def _get_user_cart(self, user, token):
+        cart, _ = self.model.objects.get_or_create(user=user)
+        guest_cart = self._get_live_guest_cart(token)
+        if guest_cart is not None:
+            self.merge(guest_cart, cart)
+        return cart
+
+    def _get_live_guest_cart(self, token):
+        """The unexpired guest cart for ``token``, or ``None`` (also for malformed tokens)."""
+        if not token:
+            return None
+        try:
+            token = UUID(str(token))
+        except ValueError:
+            return None
+        return self.model.objects.filter(
+            token=token, user__isnull=True, updated_at__gte=self._expiry_cutoff()
+        ).first()
+
+    @staticmethod
+    def _expiry_cutoff():
+        return timezone.now() - timedelta(days=CART_EXPIRY_DAYS)
+
+    # ---- changing the cart ------------------------------------------------
+
+    @transaction.atomic
+    def merge(self, guest_cart, user_cart):
+        """
+        Move every guest item into ``user_cart``; for a product in both, keep the larger
+        quantity. The guest cart is deleted, so its token stops working.
+        """
+        # Lock both carts (user first, matching _get_user_cart) so a guest add can't slip in
+        # between reading the guest items and deleting the guest cart.
+        self._lock(user_cart)
+        if self._lock(guest_cart) is None:
+            return  # already merged by a concurrent request
+        existing = {item.product_id: item for item in user_cart.items.all()}
+        for guest_item in guest_cart.items.all():
+            item = existing.get(guest_item.product_id)
+            if item is None:
+                guest_item.cart = user_cart
+                guest_item.save(update_fields=["cart"])
+                continue
+            if guest_item.quantity > item.quantity:
+                item.quantity = guest_item.quantity
+                item.save(update_fields=["quantity"])
+        guest_cart.delete()
+        self._touch(user_cart)
+
+    def get_available_product(self, product_code):
+        """The product for ``product_code`` if it can be added to a cart right now."""
+        product = self.product_service_class().get_product_by_code(code=product_code)
+        if not self._is_available(product, timezone.now()):
+            raise ProductNotAvailableException(message=f"Product '{product_code}' is not available.")
+        return product
+
+    @transaction.atomic
+    def add_item(self, cart, product, quantity):
+        """Add ``quantity`` of ``product``; if it is already in the cart, increase its quantity."""
+        # Locking the cart row serialises concurrent changes, so no increment is lost.
+        self._lock(cart)
+        item = cart.items.filter(product=product).first()
+        if item is None:
+            CartItem.objects.create(cart=cart, product=product, quantity=quantity)
+        else:
+            item.quantity += quantity
+            item.save(update_fields=["quantity"])
+        self._touch(cart)
+
+    def update_item(self, cart, product_code, quantity):
+        """Set the quantity of a product already in the cart."""
+        item = self._get_item(cart, product_code)
+        item.quantity = quantity
+        item.save(update_fields=["quantity"])
+        self._touch(cart)
+
+    def remove_item(self, cart, product_code):
+        self._get_item(cart, product_code).delete()
+        self._touch(cart)
+
+    def clear(self, cart):
+        """Remove all items; the cart itself (and its token) stays."""
+        cart.items.all().delete()
+        self._touch(cart)
+
+    def _get_item(self, cart, product_code):
+        item = cart.items.filter(product__code=product_code).first()
+        if item is None:
+            raise CartItemNotFoundException(message=f"Product '{product_code}' is not in the cart.")
+        return item
+
+    def _lock(self, cart):
+        """Lock the cart row until the transaction ends; ``None`` if it no longer exists."""
+        return self.model.objects.select_for_update().filter(pk=cart.pk).first()
+
+    @staticmethod
+    def _touch(cart):
+        cart.save(update_fields=["updated_at"])
+
+    # ---- reading the cart -------------------------------------------------
+
+    def get_cart_summary(self, cart):
+        """
+        The cart as plain data: items with current price, line total and availability,
+        the total of available items, and the guest token (``None`` for user carts).
+        Two queries, however many items.
+        """
+        if cart is None:
+            return {"cart_token": None, "items": [], "total": Decimal("0")}
+
+        items = list(cart.items.select_related("product"))
+        prices = self.price_service_class().get_product_prices(item.product for item in items)
+        now = timezone.now()
+
+        lines = []
+        total = Decimal("0")
+        for item in items:
+            price = prices[item.product_id]
+            line_total = price * item.quantity
+            available = self._is_available(item.product, now)
+            if available:
+                total += line_total
+            lines.append({
+                "product": item.product,
+                "quantity": item.quantity,
+                "price": price,
+                "line_total": line_total,
+                "available": available,
+            })
+
+        return {
+            "cart_token": None if cart.user_id else cart.token,
+            "items": lines,
+            "total": total,
+        }
+
+    @staticmethod
+    def _is_available(product, now):
+        """Same rule as the catalog: active and inside the validity window."""
+        return product.is_active and product.valid_from <= now <= product.valid_until
+
+    # ---- cleanup ----------------------------------------------------------
+
+    def delete_expired_guest_carts(self) -> int:
+        """Delete guest carts untouched for ``CART_EXPIRY_DAYS``; return how many were deleted."""
+        expired = self.model.objects.filter(user__isnull=True, updated_at__lt=self._expiry_cutoff())
+        _, deleted = expired.delete()
+        return deleted.get(self.model._meta.label, 0)

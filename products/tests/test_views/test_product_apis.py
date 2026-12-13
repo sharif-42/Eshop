@@ -75,7 +75,7 @@ class TestProductDetailsAPI:
         response = APIClient().get(PRODUCT_DETAILS_URL)
 
         assert response.status_code == status.HTTP_404_NOT_FOUND
-        assert response.data["error_code"] == "NOT_FOUND"
+        assert response.data["error_code"] == "PRODUCT_NOT_FOUND"
         assert PRODUCT_CODE in response.data["message"]
         assert response.data["errors"] == []
 

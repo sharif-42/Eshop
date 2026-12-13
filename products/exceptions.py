@@ -3,5 +3,5 @@ from django.utils.translation import gettext_lazy as _
 
 
 class ProductNotFoundException(NotFoundException):
-    code = "PRODUCT_NOT_FOUND"
+    default_code = "PRODUCT_NOT_FOUND"
     default_detail = _("product not found.")
