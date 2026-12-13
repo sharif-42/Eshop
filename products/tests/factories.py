@@ -1,4 +1,5 @@
 from datetime import timedelta
+from decimal import Decimal
 
 import factory
 from django.utils import timezone
@@ -19,4 +20,5 @@ class ProductFactory(factory.django.DjangoModelFactory):
     long_description = factory.Faker("paragraph")
     valid_from = factory.LazyFunction(lambda: timezone.now() - timedelta(days=1))
     valid_until = factory.LazyFunction(lambda: timezone.now() + timedelta(days=1))
+    default_price = Decimal("100.00")
     pre_order = False

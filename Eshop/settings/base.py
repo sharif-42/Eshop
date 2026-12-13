@@ -44,6 +44,7 @@ BASE_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    'django.contrib.postgres',
 ]
 THIRD_PARTY_APPS = [
     'rest_framework',           # https://www.django-rest-framework.org/
@@ -54,6 +55,7 @@ THIRD_PARTY_APPS = [
 LOCAL_APPS = [
     'common',
     'orders',
+    'prices',
     'products',
     'users',
 ]
