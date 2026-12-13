@@ -34,7 +34,7 @@ docker exec -it eshop_django_1 sh -c "pytest -k product"
 ## Settings and environment
 
 - `manage.py` defaults to `Eshop.settings.local` (= `base.py` + django-silk). `Eshop/settings/production.py` is empty. Pytest uses `Eshop.tests`.
-- `environ.Env.read_env(...)` is **commented out** in `base.py`, so every `env("...")` call reads the real process environment. Docker injects it via `env_file` (`.envs/.local/.django`, `.envs/.local/.postgres`). Running `manage.py` outside the container requires exporting `DJANGO_SECRET_KEY`, `DEBUG`, `DJANGO_ALLOWED_HOSTS`, and `POSTGRES_*` by hand.
+- All configuration comes from a repo-root `.env` (gitignored; copy `.env.example`, which lists every variable with placeholders). `base.py` loads it with `environ.Env.read_env`, and `local.yml` passes the same file to the `django` and `postgres` containers via `env_file` (the entrypoint needs `POSTGRES_*` to wait for the database). Variables already in the process environment win over the file. Compose reads `env_file` only when a container is created, so after editing `.env` run `docker compose -f local.yml up -d`.
 
 
 
@@ -92,7 +92,7 @@ DRF generics are used for pagination/serializer plumbing only — `list()`/`get(
 
 **URL namespacing is unusual.** `API_VERSION_NAMESPACE = "api/v1/"` (with the slash) is used as the actual namespace, and `Eshop/urls.py` nests it over an inner `"api"` namespace. `reverse()` targets therefore look like `reverse("api/v1/:products:product-list")`.
 
-**Auth.** Custom user at `users.User` (email as `USERNAME_FIELD`, no username). simplejwt with `AUTH_HEADER_TYPES: ('JWT',)` — clients send `Authorization: JWT <token>`, not `Bearer`. Access tokens live 5 minutes.
+**Auth.** Custom user at `users.User`: `phone_number` (required, unique, Bangladeshi mobile stored as `+8801XXXXXXXXX` — `users/utils/phone.py` normalizes every input) is the `USERNAME_FIELD`; `email` is optional and unique regardless of case. Users log in with phone or email plus password (`users.backends.PhoneOrEmailBackend`, also used by the admin). Endpoints under `/api/v1/users/`: `signup/`, `login/`, `token/refresh/`, `logout/`, `me/`. simplejwt with `AUTH_HEADER_TYPES: ('JWT',)` — clients send `Authorization: JWT <token>`, not `Bearer`. Access tokens live 15 minutes, refresh tokens 7 days; refresh tokens rotate and logout blacklists them (`token_blacklist` app). Lifetimes and the rotation/blacklist flags come from optional `JWT_ACCESS_TOKEN_LIFETIME_MINUTES`, `JWT_REFRESH_TOKEN_LIFETIME_DAYS`, `JWT_ROTATE_REFRESH_TOKENS`, `JWT_BLACKLIST_AFTER_ROTATION` env vars (those values are the defaults). `is_blocked` users can't log in or refresh, and `users.authentication.JWTAuthentication` rejects their existing tokens (403 `ACCOUNT_BLOCKED`). Login and signup are throttled per IP; every API login attempt is written to `UserLoginLog`.
 
 **Caching.** Redis (`django_redis`) with `IGNORE_EXCEPTIONS: True`, so cache outages degrade silently. `ProductService.get_product_by_code(use_cache=True)` caches whole model instances under `product-{code}` for 1 hour and never invalidates on write — updating a product leaves stale reads until expiry.
 
@@ -101,4 +101,3 @@ DRF generics are used for pagination/serializer plumbing only — `list()`/`get(
 These are pre-existing and match the WIP state at HEAD; don't assume they work.
 
 - `common/bases/__init__.py` imports `from .services import BaseModelService`, but the file is `common/bases/service.py`. Importing `common.bases` raises `ModuleNotFoundError`; nothing currently imports it, and no service actually extends `BaseModelService`.
-- `orders` is an empty scaffold (no models, views, or URLs) and `users/rest_apis/urls.py` has an empty `urlpatterns`, so the user/order features the README advertises are not implemented. The only live endpoints are product list and product details.

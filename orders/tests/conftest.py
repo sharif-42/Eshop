@@ -17,9 +17,9 @@ register(OrderItemFactory)
 
 @pytest.fixture
 def user(django_user_model):
-    return django_user_model.objects.create_user(email="buyer@example.com", password="test-pass")
+    return django_user_model.objects.create_user(phone_number="01711000002", password="test-pass")
 
 
 @pytest.fixture
 def other_user(django_user_model):
-    return django_user_model.objects.create_user(email="other@example.com", password="test-pass")
+    return django_user_model.objects.create_user(phone_number="01711000003", password="test-pass")

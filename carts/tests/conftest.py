@@ -19,7 +19,7 @@ register(CartItemFactory)
 
 @pytest.fixture
 def user(django_user_model):
-    return django_user_model.objects.create_user(email="shopper@example.com", password="test-pass")
+    return django_user_model.objects.create_user(phone_number="01711000001", password="test-pass")
 
 
 @pytest.fixture
