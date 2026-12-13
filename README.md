@@ -7,7 +7,6 @@
 [![Generic badge](https://img.shields.io/badge/FrameWork-Django4-%230db7ed.svg)](https://docs.djangoproject.com/en/3.2/)
 [![Generic badge](https://img.shields.io/badge/FrameWork-DjangoRestFrameWork-red.svg)](https://www.django-rest-framework.org/)
 ![Docker](https://img.shields.io/badge/docker-%230db7ed.svg?style=for-the-badge&logo=docker&logoColor=white)
-![ElasticSearch](https://img.shields.io/badge/-ElasticSearch-005571?style=for-the-badge&logo=elasticsearch)
 
 
 Backend of Eshop. Eshop is an E-Commerce Site. Developed on Python3.10 and Django4. 
@@ -40,10 +39,4 @@ docker-compose -f local.yml down
   docker exec -it eshop_django_1 sh -c "python manage.py createsuperuser"
   # Run shell
   docker exec -it eshop_django_1 sh -c "python manage.py shell_plus"
-  ```
-### Elastic Commands
-  ```shell
-  docker exec -it eshop_django_1 sh -c "python manage.py search_index --rebuild -f"              # reindex
-  docker exec -it eshop_django_1 sh -c "python manage.py search_index --delete -f"               # delete index
-  docker exec -it eshop_django_1 sh -c "python manage.py search_index --populate -f"             # populate data 
   ```

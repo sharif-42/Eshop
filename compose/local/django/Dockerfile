@@ -1,5 +1,8 @@
 FROM python:3.11
 ENV PYTHONUNBUFFERED 1
+# Tolerate slow/flaky connections to PyPI (default timeout is 15s, 5 retries)
+ENV PIP_DEFAULT_TIMEOUT=120 \
+    PIP_RETRIES=10
 
 RUN mkdir /app
 WORKDIR /app

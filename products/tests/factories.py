@@ -1,0 +1,22 @@
+from datetime import timedelta
+
+import factory
+from django.utils import timezone
+
+from products.models import Product
+
+
+class ProductFactory(factory.django.DjangoModelFactory):
+    """Active product whose validity window contains the current time."""
+
+    class Meta:
+        model = Product
+
+    name = factory.Faker("sentence", nb_words=3)
+    code = factory.Sequence(lambda n: f"product-{n}")
+    is_active = True
+    short_description = factory.Faker("sentence")
+    long_description = factory.Faker("paragraph")
+    valid_from = factory.LazyFunction(lambda: timezone.now() - timedelta(days=1))
+    valid_until = factory.LazyFunction(lambda: timezone.now() + timedelta(days=1))
+    pre_order = False
