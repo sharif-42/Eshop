@@ -25,3 +25,18 @@ class PriceService:
         if amount is None:
             return product.default_price
         return amount
+
+    def get_product_prices(self, products, at=None) -> dict[int, Decimal]:
+        """
+        Return ``{product_id: price}`` for ``products`` at ``at`` (default: now), in one query.
+
+        Same rule as ``get_product_price``: the covering active Price, else ``default_price``.
+        """
+        at = at or timezone.now()
+        products = list(products)
+        covering = dict(
+            self.model.objects
+            .filter(product__in=products, is_active=True, valid_from__lte=at, valid_until__gt=at)
+            .values_list("product_id", "amount")
+        )
+        return {product.id: covering.get(product.id, product.default_price) for product in products}

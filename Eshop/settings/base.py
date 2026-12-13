@@ -53,6 +53,7 @@ THIRD_PARTY_APPS = [
     'rest_framework_simplejwt',  # https://django-rest-framework-simplejwt.readthedocs.io/
 ]
 LOCAL_APPS = [
+    'catalogs',
     'common',
     'orders',
     'prices',
