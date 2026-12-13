@@ -1,29 +1,29 @@
-asgiref==3.6.0
+asgiref==3.13.0
 Markdown==3.8.1
 Pillow==13.0.0
-psycopg2-binary==2.9.5
+psycopg2-binary==2.9.13
 PyJWT==2.15.0
 pytz==2022.7.1
 sqlparse==0.6.0
 
 # Django
-Django==5.2.20
-djangorestframework==3.18.2
-django-filter==22.1
+Django==6.1.4
+djangorestframework==3.18.3
+django-filter==26.2
 djangorestframework-simplejwt==5.5.1
 django-environ==0.9.0
 
 # Shell
 ipython==8.12.0
-django-extensions==3.2.1
+django-extensions==4.1
 
 # Redis
-django-redis==5.2.0                         # https://pypi.org/project/django-redis/
+django-redis==7.0.0                         # https://pypi.org/project/django-redis/
 redis==4.5.3                                # https://pypi.org/project/redis/
 
 # Pytest
 pytest==7.2.2                               # https://github.com/pytest-dev/pytest
-pytest-django==4.5.2                        # https://github.com/pytest-dev/pytest-django
+pytest-django==4.14.0                       # https://github.com/pytest-dev/pytest-django
 pytest-xdist==3.2.1                         # https://github.com/pytest-dev/pytest-xdist
 pytest-factoryboy==2.5.1                    # https://github.com/pytest-dev/pytest-factoryboy
 pytest-sugar==0.9.6                         # https://github.com/Teemu/pytest-sugar/

@@ -41,7 +41,7 @@ class Migration(migrations.Migration):
         ),
         migrations.AddConstraint(
             model_name='price',
-            constraint=models.CheckConstraint(check=models.Q(('valid_until__gt', models.F('valid_from'))), name='price_valid_until_after_valid_from'),
+            constraint=models.CheckConstraint(condition=models.Q(('valid_until__gt', models.F('valid_from'))), name='price_valid_until_after_valid_from'),
         ),
         migrations.AddConstraint(
             model_name='price',
