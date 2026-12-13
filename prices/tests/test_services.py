@@ -55,3 +55,15 @@ class TestGetProductPrice:
         service = PriceService()
         assert service.get_product_price(priced_product, at=boundary - timedelta(microseconds=1)) == Decimal("80.00")
         assert service.get_product_price(priced_product, at=boundary) == Decimal("70.00")
+
+
+class TestGetProductPrices:
+
+    def test_returns_covering_price_or_default_for_each_product(self, product_factory, price_factory):
+        priced = product_factory.create(default_price=Decimal("100.00"))
+        unpriced = product_factory.create(default_price=Decimal("50.00"))
+        price_factory.create(product=priced, amount=Decimal("80.00"))
+
+        prices = PriceService().get_product_prices([priced, unpriced])
+
+        assert prices == {priced.id: Decimal("80.00"), unpriced.id: Decimal("50.00")}

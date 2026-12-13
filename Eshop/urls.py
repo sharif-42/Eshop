@@ -21,6 +21,7 @@ api_patterns = (
     [
         path("users/", include('users.rest_apis.urls')),
         path("products/", include('products.rest_apis.urls')),
+        path("catalogs/", include('catalogs.rest_apis.urls')),
     ], "api"
 )
 
