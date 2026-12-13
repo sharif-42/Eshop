@@ -12,6 +12,7 @@ https://docs.djangoproject.com/en/4.1/ref/settings/
 import os
 from pathlib import Path
 import environ
+from corsheaders.defaults import default_headers
 from datetime import timedelta
 
 
@@ -35,6 +36,12 @@ DEBUG = env.bool("DEBUG")
 SECRET_KEY = env("DJANGO_SECRET_KEY")
 ALLOWED_HOSTS = env.list("DJANGO_ALLOWED_HOSTS")
 
+# CORS: browser frontends on these origins may call the API (scheme://host[:port], no trailing slash).
+# Empty means no cross-origin access. Auth uses the Authorization header, not cookies, so no credentials.
+CORS_ALLOWED_ORIGINS = env.list("DJANGO_CORS_ALLOWED_ORIGINS", default=[])
+CORS_URLS_REGEX = r"^/api/.*$"
+CORS_ALLOW_HEADERS = (*default_headers, "x-cart-token")
+
 
 # Application definition
 
@@ -48,6 +55,7 @@ BASE_APPS = [
     'django.contrib.postgres',
 ]
 THIRD_PARTY_APPS = [
+    'corsheaders',              # https://github.com/adamchainz/django-cors-headers
     'rest_framework',           # https://www.django-rest-framework.org/
     'django_filters',           # https://django-filter.readthedocs.io/en/stable/
     'django_extensions',        # https://github.com/django-extensions/django-extensions
@@ -68,6 +76,7 @@ INSTALLED_APPS = BASE_APPS + THIRD_PARTY_APPS + LOCAL_APPS
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
+    'corsheaders.middleware.CorsMiddleware',  # before CommonMiddleware, so redirects get CORS headers too
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
