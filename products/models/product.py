@@ -1,3 +1,6 @@
+from decimal import Decimal
+
+from django.core.validators import MinValueValidator
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 
@@ -25,6 +28,12 @@ class Product(BaseModel):
         blank=True,
         verbose_name=_("Valid until"),
         help_text=_("Enter the datetime on which the product's validity expires"),
+    )
+    default_price = models.DecimalField(
+        max_digits=12,
+        decimal_places=5,
+        validators=[MinValueValidator(Decimal("0"))],
+        help_text=_("Price used when no active Price covers the current time."),
     )
     pre_order = models.BooleanField(
         default=False,
