@@ -29,7 +29,7 @@ docker exec -it eshop_django_1 sh -c "pytest products/tests/test_views/test_prod
 docker exec -it eshop_django_1 sh -c "pytest -k product"
 ```
 
-`--reuse-db` is on by default (`pytest.ini`); pass `--create-db` after model changes. Test settings (`Eshop/tests.py`) extend `base.py` with a locmem cache; a root `conftest.py` clears the cache around every test. Model factories live in `<app>/tests/factories.py` and are registered as fixtures (e.g. `product_factory`) via `pytest_factoryboy.register` in `<app>/tests/conftest.py`. No linter or type checker is wired up — mypy and tox are in `requirements/base.txt` but unconfigured, and the flake8 step in `.github/workflows` is commented out. CI only installs `requirements/local.txt`.
+`--reuse-db` is on by default (`pytest.ini`); pass `--create-db` after model changes. Test settings (`Eshop/tests.py`) extend `base.py` with a locmem cache; a root `conftest.py` clears the cache around every test. Model factories live in `<app>/tests/factories.py` and are registered as fixtures (e.g. `product_factory`) via `pytest_factoryboy.register` in `<app>/tests/conftest.py`. No linter or type checker is wired up — mypy and tox are in `requirements/base.txt` but unconfigured. CI (`.github/workflows/workflow.yml`, on pushes and PRs to `main`) runs in `python:3.12-slim` with a `postgres:15.2` service: installs `requirements/local.txt`, runs `makemigrations --check`, then `pytest --create-db`. It sets throwaway env values in the workflow (no `.env` in CI) and needs no Redis, since tests use the locmem cache.
 
 ## Settings and environment
 
