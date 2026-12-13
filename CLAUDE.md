@@ -35,6 +35,7 @@ docker exec -it eshop_django_1 sh -c "pytest -k product"
 
 - `manage.py` defaults to `Eshop.settings.local` (= `base.py` + django-silk). `Eshop/settings/production.py` is empty. Pytest uses `Eshop.tests`.
 - All configuration comes from a repo-root `.env` (gitignored; copy `.env.example`, which lists every variable with placeholders). `base.py` loads it with `environ.Env.read_env`, and `local.yml` passes the same file to the `django` and `postgres` containers via `env_file` (the entrypoint needs `POSTGRES_*` to wait for the database). Variables already in the process environment win over the file. Compose reads `env_file` only when a container is created, so after editing `.env` run `docker compose -f local.yml up -d`.
+- CORS (`django-cors-headers`): browser origins allowed to call `/api/` come from `DJANGO_CORS_ALLOWED_ORIGINS` (comma-separated, default none). `X-Cart-Token` is added to the allowed headers; no credentials/cookies, since auth uses the `Authorization` header. The admin is not exposed cross-origin.
 
 
 
