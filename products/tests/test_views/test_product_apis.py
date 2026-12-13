@@ -1,13 +1,19 @@
+from datetime import timedelta
+
 import pytest
 from django.conf import settings
 from django.urls import reverse
+from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APIClient
 
 
 # urls/views for tests
-PRODUCT_LIST_URL = reverse(f"{settings.API_VERSION_NAMESPACE}:product:products")
-PRODUCT_DETAILS_URL = reverse(f"{settings.API_VERSION_NAMESPACE}:product:product-details", kwargs={"code": "factory-test"})
+PRODUCT_CODE = "factory-test"
+PRODUCT_LIST_URL = reverse(f"{settings.API_VERSION_NAMESPACE}:products:product-list")
+PRODUCT_DETAILS_URL = reverse(
+    f"{settings.API_VERSION_NAMESPACE}:products:product-details", kwargs={"code": PRODUCT_CODE}
+)
 
 # We need this to save instance to test DB. Otherwise, We can't save the instance to model.
 pytestmark = pytest.mark.django_db
@@ -20,7 +26,7 @@ def new_product(db, product_factory):
     # product_obj = product_factory.build()  # this will create object instance
     # product_obj = product_factory.create()  # this will create instance in test DB.
 
-    product_obj = product_factory.create()
+    product_obj = product_factory.create(code=PRODUCT_CODE)
     return product_obj
 
 
@@ -43,23 +49,49 @@ class TestProductListAPI:
 
         assert "next" in response.data
         assert "previous" in response.data
-        assert data.get("code") == "factory-test"
+        assert data.get("code") == PRODUCT_CODE
+
+    @pytest.mark.parametrize(
+        "overrides",
+        [
+            pytest.param({"is_active": False}, id="inactive"),
+            pytest.param({"valid_until": timezone.now() - timedelta(days=1)}, id="expired"),
+            pytest.param({"valid_from": timezone.now() + timedelta(days=1)}, id="not-yet-valid"),
+            pytest.param({"valid_from": None, "valid_until": None}, id="no-validity-window"),
+        ],
+    )
+    def test_product_list_api_excludes_unavailable_product(self, product_factory, overrides):
+        product_factory.create(**overrides)
+
+        response = APIClient().get(PRODUCT_LIST_URL)
+
+        assert response.status_code == status.HTTP_200_OK
+        assert response.data['count'] == 0
 
 
 class TestProductDetailsAPI:
 
     def test_product_details_api_for_empty_product(self):
-
         response = APIClient().get(PRODUCT_DETAILS_URL)
+
         assert response.status_code == status.HTTP_404_NOT_FOUND
+        assert response.data["error_code"] == "NOT_FOUND"
+        assert PRODUCT_CODE in response.data["message"]
+        assert response.data["errors"] == []
 
     def test_product_details_api_for_existing_product(self, new_product):
-
         response = APIClient().get(PRODUCT_DETAILS_URL)
 
         assert response.status_code == status.HTTP_200_OK
-        assert "product_type" in response.data
-        assert "product_group" in response.data
-        assert "brand" in response.data
-        assert response.data.get("code") == "factory-test"
-
+        assert set(response.data) == {
+            "code",
+            "name",
+            "is_active",
+            "short_description",
+            "long_description",
+            "valid_from",
+            "valid_until",
+            "pre_order",
+        }
+        assert response.data.get("code") == PRODUCT_CODE
+        assert response.data.get("name") == new_product.name

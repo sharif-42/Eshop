@@ -1,8 +1,8 @@
 """
 With these settings, tests run faster.
 """
-# from Eshop.settings import *
-from Eshop.settings import env
+from Eshop.settings.base import *  # noqa: F401,F403
+from Eshop.settings.base import env
 
 # GENERAL
 # ------------------------------------------------------------------------------
@@ -16,6 +16,13 @@ SECRET_KEY = env(
 # https://docs.djangoproject.com/en/dev/ref/settings/#allowed-hosts
 ALLOWED_HOSTS = ["*"]
 
+# PASSWORDS
+# ------------------------------------------------------------------------------
+# https://docs.djangoproject.com/en/dev/ref/settings/#password-hashers
+PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
+
+# CACHES
+# ------------------------------------------------------------------------------
 CACHES = {
     "default": {
         "BACKEND": "django.core.cache.backends.locmem.LocMemCache",

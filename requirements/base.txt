@@ -13,9 +13,6 @@ django-filter==22.1
 djangorestframework-simplejwt==5.2.2
 django-environ==0.9.0
 
-# Elastic Search
-django-elasticsearch-dsl==8.0               # https://pypi.org/project/django-elasticsearch-dsl/
-
 # Shell
 ipython==8.12.0
 django-extensions==3.2.1

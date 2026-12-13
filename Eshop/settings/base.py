@@ -50,14 +50,12 @@ THIRD_PARTY_APPS = [
     'django_filters',           # https://django-filter.readthedocs.io/en/stable/
     'django_extensions',        # https://github.com/django-extensions/django-extensions
     'rest_framework_simplejwt',  # https://django-rest-framework-simplejwt.readthedocs.io/
-    'django_elasticsearch_dsl',  # https://django-elasticsearch-dsl.readthedocs.io/en/latest/
 ]
 LOCAL_APPS = [
     'common',
     'orders',
     'products',
     'users',
-    'search',
 ]
 INSTALLED_APPS = BASE_APPS + THIRD_PARTY_APPS + LOCAL_APPS
 
@@ -176,16 +174,6 @@ REST_FRAMEWORK = {
     'EXCEPTION_HANDLER': 'rest_utils.exceptions.custom_exception_handler',
     # 'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.PageNumberPagination',
     # 'PAGE_SIZE': 100,
-}
-
-# ElasticSearch
-ELASTIC_USERNAME = env("ELASTIC_USERNAME")
-ELASTIC_PASSWORD = env("ELASTIC_PASSWORD")
-ELASTICSEARCH_DSL = {
-    'default': {
-        'hosts': 'http://elastic_search:9200/',
-        'http_auth': (ELASTIC_USERNAME, ELASTIC_PASSWORD)
-    },
 }
 
 # https://docs.djangoproject.com/en/dev/ref/settings/#caches
