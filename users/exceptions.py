@@ -1,0 +1,39 @@
+from django.utils.translation import gettext_lazy as _
+from rest_framework import status
+from rest_framework.exceptions import APIException
+
+from rest_utils import exceptions as base
+
+
+class InvalidCredentialsException(base.BaseException):
+    """Same message for an unknown identifier and a wrong password, so logins can't probe accounts."""
+    status_code = status.HTTP_401_UNAUTHORIZED
+    default_code = "INVALID_CREDENTIALS"
+    default_detail = _("Phone number, email or password is incorrect.")
+
+
+class AccountBlockedException(APIException):
+    """
+    An ``APIException`` (not the internal ``BaseException``) because it is also raised from
+    the JWT authentication class: DRF treats ``APIException`` raised there as an
+    authentication failure and marks the request anonymous before the error is rendered.
+    """
+    status_code = status.HTTP_403_FORBIDDEN
+    default_code = "ACCOUNT_BLOCKED"
+    default_detail = _("This account has been blocked.")
+
+
+class PhoneAlreadyExistsException(base.BadRequestException):
+    default_code = "PHONE_ALREADY_EXISTS"
+    default_detail = _("An account with this phone number already exists.")
+
+
+class EmailAlreadyExistsException(base.BadRequestException):
+    default_code = "EMAIL_ALREADY_EXISTS"
+    default_detail = _("An account with this email already exists.")
+
+
+class InvalidTokenException(base.BaseException):
+    status_code = status.HTTP_401_UNAUTHORIZED
+    default_code = "INVALID_TOKEN"
+    default_detail = _("Token is invalid or expired.")

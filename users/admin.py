@@ -1,39 +1,50 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
-from django.utils.translation import gettext_lazy as _
 
+from .forms import UserChangeForm, UserCreationForm
 from .models import User, UserLoginLog
 
 
 class UserAdmin(BaseUserAdmin):
+    form = UserChangeForm
+    add_form = UserCreationForm
     ordering = ["-id"]
-    list_display = ('email', 'is_staff', 'is_blocked', 'is_active', 'is_pending', 'is_dashboard_user')
-    list_filter = ('is_active', 'is_staff', 'is_dashboard_user', 'is_blocked', 'is_pending')
-    readonly_fields = ('email', 'joined_date', 'last_login',)
+    list_display = ('phone_number', 'email', 'first_name', 'last_name', 'is_staff', 'is_blocked', 'is_active')
+    list_filter = ('is_active', 'is_staff', 'is_blocked')
+    search_fields = ('phone_number', 'email', 'first_name', 'last_name')
+    readonly_fields = ('joined_date', 'last_login', 'updated_at')
 
     fieldsets = (
-        (None, {'fields': ('email', 'password', 'is_superuser', 'is_staff', 'is_active',)}),
-        ('Permissions', {'fields': ('user_permissions', 'groups')}),
-        ('Personal info', {'fields': (
-            'phone_number', 'first_name', 'last_name', 'is_blocked', 'is_dashboard_user', 'is_pending',
-        )}),
+        (None, {'fields': ('phone_number', 'email', 'password')}),
+        ('Personal info', {'fields': ('first_name', 'last_name')}),
+        ('Status', {'fields': ('is_active', 'is_blocked', 'is_staff', 'is_superuser')}),
+        ('Permissions', {'fields': ('groups', 'user_permissions')}),
         ('Important dates', {'fields': ('last_login', 'updated_at', 'joined_date')}),
     )
     add_fieldsets = (
         (None, {
             'classes': ('wide',),
-            'fields': ('email', 'password1', 'password2')
+            'fields': ('phone_number', 'email', 'usable_password', 'password1', 'password2'),
         }),
-        ('Personal info', {
-            'fields': ('phone_number', 'first_name', 'last_name', 'is_dashboard_user', 'is_pending',)
-        })
+        ('Personal info', {'fields': ('first_name', 'last_name')}),
     )
 
 
 class UserLoginLogModelAdmin(admin.ModelAdmin):
-    list_display = ("email", "is_successful")
+    """Read-only audit trail of API login attempts."""
+    list_display = ("identifier", "user", "is_successful", "ip_address", "attempted_time")
     list_filter = ("is_successful",)
-    readonly_fields = ("email", "attempted_time", "ip_address")
+    search_fields = ("identifier",)
+    list_select_related = ("user",)
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
 
 
 admin.site.register(UserLoginLog, UserLoginLogModelAdmin)

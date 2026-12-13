@@ -22,8 +22,9 @@ env = environ.Env(
     # set casting, default value
     DEBUG=(bool, False)
 )
-# Take environment variables from .env file
-# environ.Env.read_env(os.path.join(BASE_DIR, '.envs/.local/'))
+# Load the repo-root .env (see .env.example). Variables already set in the process, e.g. by
+# Docker Compose from the same file, take precedence; a missing file is skipped.
+environ.Env.read_env(BASE_DIR.parent / ".env")
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = env.bool("DEBUG")
 
@@ -51,6 +52,7 @@ THIRD_PARTY_APPS = [
     'django_filters',           # https://django-filter.readthedocs.io/en/stable/
     'django_extensions',        # https://github.com/django-extensions/django-extensions
     'rest_framework_simplejwt',  # https://django-rest-framework-simplejwt.readthedocs.io/
+    'rest_framework_simplejwt.token_blacklist',  # revokes refresh tokens at logout and rotation
 ]
 LOCAL_APPS = [
     'carts',
@@ -162,20 +164,34 @@ AUTH_USER_MODEL = 'users.User'
 
 API_VERSION_NAMESPACE = "api/v1/"
 
+# Login by phone number or email; refuses inactive and blocked users (also for the admin).
+AUTHENTICATION_BACKENDS = ["users.backends.PhoneOrEmailBackend"]
+
 SIMPLE_JWT = {
-    'ACCESS_TOKEN_LIFETIME': timedelta(minutes=5),
-    'REFRESH_TOKEN_LIFETIME': timedelta(days=1),
-    'ROTATE_REFRESH_TOKENS': False,
-    'BLACKLIST_AFTER_ROTATION': False,
-    'UPDATE_LAST_LOGIN': False,
+    # Deployment-tunable; defaults apply when the variables are unset (CI, tests).
+    'ACCESS_TOKEN_LIFETIME': timedelta(minutes=env.int("JWT_ACCESS_TOKEN_LIFETIME_MINUTES", default=15)),
+    'REFRESH_TOKEN_LIFETIME': timedelta(days=env.int("JWT_REFRESH_TOKEN_LIFETIME_DAYS", default=7)),
+    'ROTATE_REFRESH_TOKENS': env.bool("JWT_ROTATE_REFRESH_TOKENS", default=True),
+    'BLACKLIST_AFTER_ROTATION': env.bool("JWT_BLACKLIST_AFTER_ROTATION", default=True),
+    # Kept in code on purpose: the rule enforces blocking on refresh, and the header type is
+    # part of the API contract every client depends on.
+    # Checked on token refresh: blocked or inactive users can't refresh.
+    'USER_AUTHENTICATION_RULE': 'users.authentication.user_can_authenticate',
     'AUTH_HEADER_TYPES': ('JWT',),
+    # last_login is updated by users.services.AuthService.login.
 }
 
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": (
-        "rest_framework_simplejwt.authentication.JWTAuthentication",
+        "users.authentication.JWTAuthentication",
     ),
     'EXCEPTION_HANDLER': 'rest_utils.exceptions.custom_exception_handler',
+    'DEFAULT_THROTTLE_RATES': {
+        'login': '5/min',
+        'signup': '10/hour',
+    },
+    # Throttle by the connecting IP only; X-Forwarded-For is client-controlled until a proxy is added.
+    'NUM_PROXIES': 0,
     # 'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.PageNumberPagination',
     # 'PAGE_SIZE': 100,
 }

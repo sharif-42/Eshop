@@ -17,8 +17,7 @@ services:
       - postgres
       - redis
     env_file:
-      - ./.envs/.local/.django
-      - ./.envs/.local/.postgres
+      - ./.env
     ports:
       - "8000:8000"
     command: /start
@@ -30,7 +29,7 @@ services:
     volumes:
       - eshop_postgres_data:/var/lib/postgresql/data
     env_file:
-      - ./.envs/.local/.postgres
+      - ./.env
 
   redis:
     image: redis:7.0.10-alpine
