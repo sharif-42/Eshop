@@ -2,10 +2,7 @@ from rest_framework import serializers
 
 from catalogs.models import Catalog
 from products.rest_apis.serializers import ProductListSerializer
-from rest_utils.fields import image_url
-
-# Formats prices like the model's DecimalField (5 places, rendered as a string).
-PRICE_FIELD = serializers.DecimalField(max_digits=12, decimal_places=5)
+from rest_utils.fields import format_price, image_url
 
 
 class CatalogSerializer(serializers.ModelSerializer):
@@ -39,4 +36,4 @@ class CatalogProductSerializer(ProductListSerializer):
         fields = ProductListSerializer.Meta.fields + ['price']
 
     def get_price(self, obj):
-        return PRICE_FIELD.to_representation(self.context["prices"][obj.id])
+        return format_price(self.context["prices"][obj.id])

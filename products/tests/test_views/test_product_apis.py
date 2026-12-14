@@ -1,4 +1,5 @@
 from datetime import timedelta
+from decimal import Decimal
 
 import pytest
 from django.conf import settings
@@ -93,6 +94,14 @@ class TestProductDetailsAPI:
             "valid_until",
             "pre_order",
             "images",
+            "price",
         }
         assert response.data.get("code") == PRODUCT_CODE
         assert response.data.get("name") == new_product.name
+
+    def test_details_return_the_current_price(self, new_product, price_factory):
+        assert APIClient().get(PRODUCT_DETAILS_URL).json()["price"] == "100.00000"  # default price
+
+        # The product is now cached; a sale that starts still shows on the next request.
+        price_factory.create(product=new_product, amount=Decimal("80.00"))
+        assert APIClient().get(PRODUCT_DETAILS_URL).json()["price"] == "80.00000"

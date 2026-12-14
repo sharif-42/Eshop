@@ -1,7 +1,7 @@
 from rest_framework import serializers
 
 from products.models import Product
-from rest_utils.fields import product_images
+from rest_utils.fields import format_price, product_images
 
 
 class ProductListSerializer(serializers.ModelSerializer):
@@ -23,7 +23,9 @@ class ProductListSerializer(serializers.ModelSerializer):
 
 
 class ProductDetailsSerializer(serializers.ModelSerializer):
+    """Expects ``context["price"]``: the product's current price as a Decimal."""
     images = serializers.SerializerMethodField(help_text="All images in order: [{url, alt}]; the first is the main image.")
+    price = serializers.SerializerMethodField(help_text="Current price: a running sale price, otherwise the default price.")
 
     class Meta:
         model = Product
@@ -37,7 +39,11 @@ class ProductDetailsSerializer(serializers.ModelSerializer):
             'valid_until',
             'pre_order',
             'images',
+            'price',
         ]
 
     def get_images(self, obj):
         return product_images(obj, self.context.get("request"))
+
+    def get_price(self, obj):
+        return format_price(self.context["price"])
