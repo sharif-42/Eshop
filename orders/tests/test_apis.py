@@ -9,7 +9,7 @@ from rest_framework.test import APIClient
 
 from carts.models import Cart
 from orders.constants import OrderStatus
-from orders.models import DeliverySettings, Order
+from orders.models import DeliveryOption, Order
 from users.models import Address
 
 pytestmark = pytest.mark.django_db
@@ -127,8 +127,8 @@ class TestDelivery:
             "area": area.code, "address_line": "New line", "postcode": "",
         }
 
-    def test_order_copies_saved_address_and_adds_delivery_charge(self, user, filled_cart, saved_address, area):
-        DeliverySettings.objects.update_or_create(pk=1, defaults={"charge": Decimal("60")})
+    def test_order_copies_saved_address_and_adds_the_default_delivery_charge(self, user, filled_cart, saved_address, area):
+        DeliveryOption.objects.filter(code="standard").update(charge=Decimal("60"))
         order_uuid = client_for(user).post(ORDERS_URL, {}).data["uuid"]
 
         # Later changes to the saved address, its area or the charge don't touch the order.
@@ -136,10 +136,11 @@ class TestDelivery:
         saved_address.save()
         area.name = "Renamed Area"
         area.save()
-        DeliverySettings.objects.update(charge=Decimal("99"))
+        DeliveryOption.objects.filter(code="standard").update(charge=Decimal("99"), name="Renamed")
 
         data = client_for(user).get(details_url(order_uuid)).data
         assert (data["subtotal"], data["delivery_charge"], data["total"]) == ("200.00000", "60.00000", "260.00000")
+        assert data["delivery_option"] == {"code": "standard", "name": "Standard delivery"}
         district, division = area.district, area.district.division
         assert data["delivery_address"] == {
             "recipient_name": "Saved Name",

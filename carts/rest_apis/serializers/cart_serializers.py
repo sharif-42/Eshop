@@ -25,7 +25,10 @@ class CartSerializer(serializers.Serializer):
     cart_token = serializers.UUIDField(read_only=True, allow_null=True)
     items = CartItemSerializer(many=True, read_only=True)
     total = money_field()
-    delivery_charge = money_field()
+    delivery_charge = serializers.DecimalField(
+        max_digits=None, decimal_places=5, read_only=True, allow_null=True,
+        help_text="Estimate: the default option that serves every district; null when none does.",
+    )
 
 
 class CartItemCreateSerializer(serializers.Serializer):

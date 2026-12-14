@@ -18,8 +18,9 @@ class CartViewMixin:
         return self.request.headers.get(CART_TOKEN_HEADER)
 
     def cart_response(self, service, cart, status_code=status.HTTP_200_OK):
-        # `total` stays the items total; checkout adds the delivery charge.
-        summary = {**service.get_cart_summary(cart), "delivery_charge": self.delivery_service_class().get_charge()}
+        # `total` stays the items total. The delivery charge is an estimate (the default option that
+        # serves every district); checkout charges the option chosen for the address.
+        summary = {**service.get_cart_summary(cart), "delivery_charge": self.delivery_service_class().get_estimated_charge()}
         data = CartSerializer(summary, context={"request": self.request}).data
         return Response(data, status=status_code)
 

@@ -1,12 +1,13 @@
 from django import forms
 from django.contrib import admin, messages
 from django.contrib.admin import helpers
+from django.db.models import Count
 
 from orders.constants import OrderStatus
 from orders.exceptions import InvalidStatusChangeException
 from orders.services import OrderService
 
-from .models import DeliverySettings, Order, OrderItem, OrderStatusChange
+from .models import DeliveryOption, Order, OrderItem, OrderStatusChange
 
 
 class OrderItemInline(admin.TabularInline):
@@ -50,13 +51,14 @@ class OrderAdmin(admin.ModelAdmin):
     (pending → confirmed → shipped → delivered; cancel before shipping). The note, and the courier
     details while shipped, can be edited here; everything else is read-only.
     """
-    list_display = ("uuid", "user", "status", "total", "courier_name", "created_at")
-    list_filter = ("status",)
+    list_display = ("uuid", "user", "status", "total", "delivery_option_name", "payment_status", "created_at")
+    list_filter = ("status", "payment_status", "delivery_option_code")
     search_fields = ("uuid", "user__email", "user__phone_number", "phone_number", "tracking_number")
     list_select_related = ("user",)
     readonly_fields = (
         "uuid", "user", "status", "subtotal", "delivery_charge", "total", "created_at", "updated_at",
         "cancellation_reason",
+        "delivery_option_name", "delivery_option_code", "payment_method", "payment_status", "paid_at",
         "recipient_name", "phone_number", "address_line", "postcode",
         "area_name", "area_bn_name", "district_name", "district_bn_name", "division_name", "division_bn_name",
     )
@@ -64,6 +66,9 @@ class OrderAdmin(admin.ModelAdmin):
         (None, {"fields": ("uuid", "user", "status", "note", "created_at", "updated_at")}),
         ("Shipping", {"fields": ("courier_name", "tracking_number", "cancellation_reason")}),
         ("Amounts", {"fields": ("subtotal", "delivery_charge", "total")}),
+        ("Delivery & payment", {"fields": (
+            ("delivery_option_name", "delivery_option_code"), "payment_method", ("payment_status", "paid_at"),
+        )}),
         ("Delivery address", {"fields": (
             "recipient_name", "phone_number", "address_line", "postcode",
             ("area_name", "area_bn_name"), ("district_name", "district_bn_name"), ("division_name", "division_bn_name"),
@@ -103,7 +108,7 @@ class OrderAdmin(admin.ModelAdmin):
             courier_name=request.POST.get("courier_name", "").strip(), tracking_number=tracking_number,
         )
 
-    @admin.action(description="Mark selected orders delivered")
+    @admin.action(description="Mark selected orders delivered (cash on delivery: marks them paid)")
     def deliver_orders(self, request, queryset):
         self._change_status(request, queryset, OrderStatus.DELIVERED)
 
@@ -135,20 +140,32 @@ class OrderAdmin(admin.ModelAdmin):
 admin.site.register(Order, OrderAdmin)
 
 
-@admin.register(DeliverySettings)
-class DeliverySettingsAdmin(admin.ModelAdmin):
-    """One row: edit it, never add or delete."""
-    fields = ("charge", "created_by", "created_at", "updated_by", "updated_at")
+@admin.register(DeliveryOption)
+class DeliveryOptionAdmin(admin.ModelAdmin):
+    """Deactivate instead of deleting: orders keep their own copy of the option."""
+    list_display = ("name", "code", "charge", "district_list", "is_active", "sort_order")
+    list_editable = ("is_active", "sort_order")
+    list_filter = ("is_active",)
+    search_fields = ("name", "code")
+    filter_horizontal = ("districts",)
+    fields = (
+        "name", "code", "description", "charge", "districts", "sort_order", "is_active",
+        "created_by", "created_at", "updated_by", "updated_at",
+    )
     readonly_fields = ("created_by", "created_at", "updated_by", "updated_at")
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).annotate(district_count=Count("districts"))
+
+    @admin.display(description="Districts", ordering="district_count")
+    def district_list(self, obj):
+        return obj.district_count or "All"
 
     def save_model(self, request, obj, form, change):
         if obj.created_by_id is None:
             obj.created_by = request.user
         obj.updated_by = request.user
         super().save_model(request, obj, form, change)
-
-    def has_add_permission(self, request):
-        return not DeliverySettings.objects.exists()
 
     def has_delete_permission(self, request, obj=None):
         return False

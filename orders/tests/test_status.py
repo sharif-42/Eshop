@@ -4,7 +4,7 @@ from django.urls import reverse
 from rest_framework import status
 from rest_framework.test import APIClient
 
-from orders.constants import OrderStatus
+from orders.constants import OrderStatus, PaymentStatus
 from orders.models import Order, OrderStatusChange
 from orders.services import OrderService
 
@@ -98,6 +98,18 @@ class TestAdminActions:
             OrderStatus.SHIPPED, "Pathao", "PX-1",
         )
 
+    def test_delivering_a_cash_on_delivery_order_marks_it_paid(self, admin, staff, placed_order):
+        service = OrderService()
+        service.change_status(placed_order, OrderStatus.CONFIRMED, staff)
+        service.change_status(placed_order, OrderStatus.SHIPPED, staff)
+        assert placed_order.payment_status == PaymentStatus.UNPAID
+
+        run_action(admin, "deliver_orders", [placed_order])
+
+        placed_order.refresh_from_db()
+        assert (placed_order.status, placed_order.payment_status) == (OrderStatus.DELIVERED, PaymentStatus.PAID)
+        assert placed_order.paid_at is not None
+
     def test_cancel_with_reason_and_status_is_never_editable_on_the_form(self, admin, staff, placed_order):
         url = f"/admin/orders/order/{placed_order.pk}/change/"
         inline = {
@@ -113,6 +125,7 @@ class TestAdminActions:
 
         placed_order.refresh_from_db()
         assert (placed_order.status, placed_order.cancellation_reason) == (OrderStatus.CANCELLED, "Customer asked by phone")
+        assert (placed_order.payment_status, placed_order.paid_at) == (PaymentStatus.UNPAID, None)
         assert history(placed_order)[-1] == ("cancelled", staff.phone_number, "Customer asked by phone")
 
 

@@ -1,7 +1,7 @@
 from rest_framework import serializers
 
-from orders.constants import OrderStatus
-from orders.models import Order, OrderItem
+from orders.constants import OrderStatus, PaymentMethod
+from orders.models import DeliveryOption, Order, OrderItem
 from users.rest_apis.serializers import AddressWriteSerializer
 
 
@@ -13,10 +13,28 @@ class CheckoutSerializer(serializers.Serializer):
         required=False, default=False, help_text="Also save `address` as the user's default address.",
     )
 
+    delivery_option = serializers.CharField(
+        required=False, max_length=128, help_text="Code from /orders/delivery-options/; the default option without it.",
+    )
+    payment_method = serializers.ChoiceField(
+        choices=PaymentMethod.choices, required=False, default=PaymentMethod.CASH_ON_DELIVERY,
+    )
+
     def validate(self, attrs):
         if attrs["save_as_default"] and "address" not in attrs:
             raise serializers.ValidationError({"save_as_default": ["Only allowed with a new address."]})
         return attrs
+
+
+class DeliveryOptionSerializer(serializers.ModelSerializer):
+    is_default = serializers.SerializerMethodField(help_text="The first option in the list: used when checkout names none.")
+
+    class Meta:
+        model = DeliveryOption
+        fields = ['code', 'name', 'description', 'charge', 'is_default']
+
+    def get_is_default(self, obj):
+        return self.context.get("default_pk") == obj.pk
 
 
 class OrderItemSerializer(serializers.ModelSerializer):
@@ -37,6 +55,7 @@ class OrderListSerializer(serializers.ModelSerializer):
         fields = [
             'uuid',
             'status',
+            'payment_status',
             'subtotal',
             'delivery_charge',
             'total',
@@ -48,6 +67,9 @@ class OrderDetailsSerializer(serializers.ModelSerializer):
     items = OrderItemSerializer(many=True, read_only=True)
     timeline = serializers.SerializerMethodField(help_text="Each status the order reached, oldest first: [{status, at}].")
     can_cancel = serializers.SerializerMethodField(help_text="The customer can cancel it now (only while pending).")
+    delivery_option = serializers.SerializerMethodField(
+        help_text="{code, name} copied at checkout; null for orders placed before delivery options existed.",
+    )
     delivery_address = serializers.SerializerMethodField(
         help_text="The address copied at checkout; null for orders placed before addresses existed.",
     )
@@ -59,6 +81,10 @@ class OrderDetailsSerializer(serializers.ModelSerializer):
             'status',
             'note',
             'delivery_address',
+            'delivery_option',
+            'payment_method',
+            'payment_status',
+            'paid_at',
             'courier_name',
             'tracking_number',
             'cancellation_reason',
@@ -78,6 +104,11 @@ class OrderDetailsSerializer(serializers.ModelSerializer):
 
     def get_can_cancel(self, obj):
         return obj.status == OrderStatus.PENDING
+
+    def get_delivery_option(self, obj):
+        if not obj.delivery_option_code:
+            return None
+        return {"code": obj.delivery_option_code, "name": obj.delivery_option_name}
 
     def get_delivery_address(self, obj):
         if not obj.recipient_name:

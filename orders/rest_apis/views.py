@@ -1,12 +1,12 @@
 from rest_framework import generics, status
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 
 from carts.rest_apis.views import CART_TOKEN_HEADER
 from carts.services import CartService
 from common.paginations import BasePageNumberPagination
-from orders.rest_apis.serializers import CheckoutSerializer, OrderDetailsSerializer, OrderListSerializer
-from orders.services import OrderService
+from orders.rest_apis.serializers import CheckoutSerializer, DeliveryOptionSerializer, OrderDetailsSerializer, OrderListSerializer
+from orders.services import DeliveryService, OrderService
 
 
 class OrderListApiView(generics.ListAPIView):
@@ -35,8 +35,22 @@ class OrderListApiView(generics.ListAPIView):
         data = serializer.validated_data
         order = self.service_class().create_order(
             request.user, cart, data["note"], address=data.get("address"), save_as_default=data["save_as_default"],
+            delivery_option=data.get("delivery_option"), payment_method=data["payment_method"],
         )
         return Response(OrderDetailsSerializer(order).data, status=status.HTTP_201_CREATED)
+
+
+class DeliveryOptionListApiView(generics.ListAPIView):
+    """GET ?area=<code>: the delivery options for an address in that area, default first. Public, unpaginated."""
+    permission_classes = [AllowAny]
+    serializer_class = DeliveryOptionSerializer
+    service_class = DeliveryService
+    pagination_class = None
+
+    def list(self, request, *args, **kwargs):
+        options = list(self.service_class().get_options_for_area(request.query_params.get("area")))
+        context = {"default_pk": options[0].pk if options else None}
+        return Response(self.serializer_class(options, many=True, context=context).data)
 
 
 class OrderDetailsApiView(generics.RetrieveAPIView):

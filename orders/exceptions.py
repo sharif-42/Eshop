@@ -31,3 +31,8 @@ class ProductsNotAvailableException(BadRequestException):
 class AddressRequiredException(BadRequestException):
     default_code = "ADDRESS_REQUIRED"
     default_detail = _("Give a delivery address or save a default address first.")
+
+
+class DeliveryOptionNotAvailableException(BadRequestException):
+    default_code = "DELIVERY_OPTION_NOT_AVAILABLE"
+    default_detail = _("That delivery option isn't available for this address.")

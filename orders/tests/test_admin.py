@@ -3,21 +3,27 @@ from decimal import Decimal
 import pytest
 from django.test import Client
 
-from orders.models import DeliverySettings
+from locations.tests.factories import DistrictFactory
+from orders.models import DeliveryOption
 
 pytestmark = pytest.mark.django_db
 
 
-def test_admin_records_who_created_and_last_changed_the_delivery_charge(django_user_model):
+def test_admin_adds_a_district_limited_option_and_records_who_changed_it(django_user_model):
     first = django_user_model.objects.create_superuser("01799999998", "Admin-Pass-42")
     second = django_user_model.objects.create_superuser("01799999997", "Admin-Pass-42")
-    settings = DeliverySettings.load()  # created on first read, by nobody
-    url = f"/admin/orders/deliverysettings/{settings.pk}/change/"
+    dhaka = DistrictFactory(name="Dhaka")
+    form = {"name": "Instant delivery", "code": "instant", "charge": "300", "districts": [dhaka.pk], "sort_order": 1,
+            "is_active": "on"}
 
-    for admin, charge in ((first, "60"), (second, "80")):
-        client = Client()
-        client.force_login(admin)
-        assert client.post(url, {"charge": charge}).status_code == 302
+    client = Client()
+    client.force_login(first)
+    assert client.post("/admin/orders/deliveryoption/add/", form).status_code == 302
+    option = DeliveryOption.objects.get(code="instant")
+    client.force_login(second)
+    assert client.post(f"/admin/orders/deliveryoption/{option.pk}/change/", {**form, "charge": "250"}).status_code == 302
 
-    settings.refresh_from_db()
-    assert (settings.charge, settings.created_by, settings.updated_by) == (Decimal("80"), first, second)
+    option.refresh_from_db()
+    assert (option.charge, list(option.districts.all()), option.created_by, option.updated_by) == (
+        Decimal("250"), [dhaka], first, second,
+    )

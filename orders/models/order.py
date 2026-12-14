@@ -4,7 +4,7 @@ from django.conf import settings
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 
-from orders.constants import OrderStatus
+from orders.constants import OrderStatus, PaymentMethod, PaymentStatus
 
 
 class Order(models.Model):
@@ -15,6 +15,16 @@ class Order(models.Model):
     subtotal = models.DecimalField(max_digits=16, decimal_places=5, default=0, help_text=_("Sum of line totals."))
     delivery_charge = models.DecimalField(max_digits=12, decimal_places=5, default=0)
     total = models.DecimalField(max_digits=16, decimal_places=5, help_text=_("Subtotal plus delivery charge."))
+
+    # Delivery option, copied at checkout; blank on orders placed before options existed.
+    delivery_option_code = models.CharField(max_length=128, blank=True, default="")
+    delivery_option_name = models.CharField(max_length=64, blank=True, default="")
+
+    payment_method = models.CharField(
+        max_length=32, choices=PaymentMethod.choices, default=PaymentMethod.CASH_ON_DELIVERY,
+    )
+    payment_status = models.CharField(max_length=16, choices=PaymentStatus.choices, default=PaymentStatus.UNPAID)
+    paid_at = models.DateTimeField(null=True, blank=True)
 
     # Delivery address, copied at checkout so later changes to the saved address or the
     # locations don't touch the order. Blank on orders placed before addresses existed.

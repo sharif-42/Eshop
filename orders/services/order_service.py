@@ -1,10 +1,11 @@
 from uuid import UUID
 
 from django.db import transaction
+from django.utils import timezone
 
 from carts.models import Cart
 from carts.services import CartService
-from orders.constants import OrderStatus, can_change_status
+from orders.constants import OrderStatus, PaymentMethod, PaymentStatus, can_change_status
 from orders.exceptions import (
     AddressRequiredException,
     CartEmptyException,
@@ -49,14 +50,18 @@ class OrderService:
     stock_service_class = StockService
 
     @transaction.atomic
-    def create_order(self, user, cart, note="", address=None, save_as_default=False) -> Order:
+    def create_order(
+        self, user, cart, note="", address=None, save_as_default=False,
+        delivery_option=None, payment_method=PaymentMethod.CASH_ON_DELIVERY,
+    ) -> Order:
         """
         Turn ``cart`` into a pending order at current prices plus the delivery charge, then empty the cart.
 
         Delivers to ``address`` (validated address data) when given, and with ``save_as_default``
-        also saves it as the user's default; otherwise to the user's saved address. Fails without
+        also saves it as the user's default; otherwise to the user's saved address. Uses the
+        ``delivery_option`` code, or the default option for the address's district. Fails without
         changing anything if the cart is empty, holds unavailable products, there isn't enough stock,
-        or there is no address. Takes the stock of tracked products.
+        there is no address, or the option doesn't deliver there. Takes the stock of tracked products.
         """
         # Lock the cart so a double-submitted checkout can't order the same cart twice.
         Cart.objects.select_for_update().filter(pk=cart.pk).first()
@@ -76,21 +81,26 @@ class OrderService:
         stock_service.reserve(lines)
 
         address_service = self.address_service_class()
-        if address is None:
+        new_address = address is not None
+        if not new_address:
             address = address_service.find_address(user)
             if address is None:
                 raise AddressRequiredException()
-        elif save_as_default:
+        area = address["area"] if new_address else address.area
+        option = self.delivery_service_class().get_option(area.district, delivery_option)
+        if new_address and save_as_default:
             address_service.save_address(user, address)
 
         subtotal = summary["total"]
-        delivery_charge = self.delivery_service_class().get_charge()
         order = self.model.objects.create(
             user=user,
             note=note,
             subtotal=subtotal,
-            delivery_charge=delivery_charge,
-            total=subtotal + delivery_charge,
+            delivery_option_code=option.code,
+            delivery_option_name=option.name,
+            delivery_charge=option.charge,
+            total=subtotal + option.charge,
+            payment_method=payment_method,
             **address_snapshot(address),
         )
         OrderItem.objects.bulk_create([
@@ -159,7 +169,14 @@ class OrderService:
         order.status = status
         if status == OrderStatus.CANCELLED:
             order.cancellation_reason = note
-        order.save(update_fields=["status", "courier_name", "tracking_number", "cancellation_reason", "updated_at"])
+        if status == OrderStatus.DELIVERED and order.payment_method == PaymentMethod.CASH_ON_DELIVERY:
+            # The courier collected the cash on delivery.
+            order.payment_status = PaymentStatus.PAID
+            order.paid_at = timezone.now()
+        order.save(update_fields=[
+            "status", "courier_name", "tracking_number", "cancellation_reason", "payment_status", "paid_at",
+            "updated_at",
+        ])
         OrderStatusChange.objects.create(order=order, status=status, note=note, changed_by=user)
         if status == OrderStatus.CANCELLED:
             self.stock_service_class().return_for_order(order)

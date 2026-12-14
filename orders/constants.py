@@ -22,3 +22,12 @@ STATUS_TRANSITIONS = {
 
 def can_change_status(current, new) -> bool:
     return new in STATUS_TRANSITIONS[current]
+
+
+class PaymentMethod(models.TextChoices):
+    CASH_ON_DELIVERY = "cash_on_delivery", _("Cash on delivery")
+
+
+class PaymentStatus(models.TextChoices):
+    UNPAID = "unpaid", _("Unpaid")
+    PAID = "paid", _("Paid")
