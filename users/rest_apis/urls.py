@@ -10,4 +10,5 @@ urlpatterns = [
     path('token/refresh/', views.TokenRefreshApiView.as_view(), name='token-refresh'),
     path('logout/', views.LogoutApiView.as_view(), name='logout'),
     path('me/', views.MeApiView.as_view(), name='me'),
+    path('me/address/', views.MeAddressApiView.as_view(), name='me-address'),
 ]

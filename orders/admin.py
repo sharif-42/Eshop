@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Order, OrderItem
+from .models import DeliverySettings, Order, OrderItem
 
 
 class OrderItemInline(admin.TabularInline):
@@ -22,10 +22,21 @@ class OrderAdmin(admin.ModelAdmin):
     """Staff may set any status and edit the note; everything else is read-only."""
     list_display = ("uuid", "user", "status", "total", "created_at")
     list_filter = ("status",)
-    search_fields = ("uuid", "user__email")
+    search_fields = ("uuid", "user__email", "user__phone_number", "phone_number")
     list_select_related = ("user",)
-    fields = ("uuid", "user", "status", "note", "total", "created_at", "updated_at")
-    readonly_fields = ("uuid", "user", "total", "created_at", "updated_at")
+    readonly_fields = (
+        "uuid", "user", "subtotal", "delivery_charge", "total", "created_at", "updated_at",
+        "recipient_name", "phone_number", "address_line", "postcode",
+        "area_name", "area_bn_name", "district_name", "district_bn_name", "division_name", "division_bn_name",
+    )
+    fieldsets = (
+        (None, {"fields": ("uuid", "user", "status", "note", "created_at", "updated_at")}),
+        ("Amounts", {"fields": ("subtotal", "delivery_charge", "total")}),
+        ("Delivery address", {"fields": (
+            "recipient_name", "phone_number", "address_line", "postcode",
+            ("area_name", "area_bn_name"), ("district_name", "district_bn_name"), ("division_name", "division_bn_name"),
+        )}),
+    )
     inlines = (OrderItemInline,)
 
     def has_add_permission(self, request):
@@ -36,3 +47,22 @@ class OrderAdmin(admin.ModelAdmin):
 
 
 admin.site.register(Order, OrderAdmin)
+
+
+@admin.register(DeliverySettings)
+class DeliverySettingsAdmin(admin.ModelAdmin):
+    """One row: edit it, never add or delete."""
+    fields = ("charge", "created_by", "created_at", "updated_by", "updated_at")
+    readonly_fields = ("created_by", "created_at", "updated_by", "updated_at")
+
+    def save_model(self, request, obj, form, change):
+        if obj.created_by_id is None:
+            obj.created_by = request.user
+        obj.updated_by = request.user
+        super().save_model(request, obj, form, change)
+
+    def has_add_permission(self, request):
+        return not DeliverySettings.objects.exists()
+
+    def has_delete_permission(self, request, obj=None):
+        return False

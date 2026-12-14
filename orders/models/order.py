@@ -12,7 +12,22 @@ class Order(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="orders")
     status = models.CharField(max_length=16, choices=OrderStatus.choices, default=OrderStatus.PENDING)
     note = models.TextField(blank=True, default="", help_text=_("Note from the customer."))
-    total = models.DecimalField(max_digits=16, decimal_places=5, help_text=_("Sum of line totals."))
+    subtotal = models.DecimalField(max_digits=16, decimal_places=5, default=0, help_text=_("Sum of line totals."))
+    delivery_charge = models.DecimalField(max_digits=12, decimal_places=5, default=0)
+    total = models.DecimalField(max_digits=16, decimal_places=5, help_text=_("Subtotal plus delivery charge."))
+
+    # Delivery address, copied at checkout so later changes to the saved address or the
+    # locations don't touch the order. Blank on orders placed before addresses existed.
+    recipient_name = models.CharField(max_length=255, blank=True, default="")
+    phone_number = models.CharField(max_length=14, blank=True, default="")
+    address_line = models.CharField(max_length=512, blank=True, default="")
+    postcode = models.CharField(max_length=4, blank=True, default="")
+    area_name = models.CharField(max_length=64, blank=True, default="")
+    area_bn_name = models.CharField(max_length=64, blank=True, default="")
+    district_name = models.CharField(max_length=64, blank=True, default="")
+    district_bn_name = models.CharField(max_length=64, blank=True, default="")
+    division_name = models.CharField(max_length=64, blank=True, default="")
+    division_bn_name = models.CharField(max_length=64, blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

@@ -19,3 +19,9 @@ def make_user(django_user_model):
 @pytest.fixture
 def user(make_user):
     return make_user(email="shopper@example.com")
+
+
+@pytest.fixture
+def area(db):
+    from locations.tests.factories import AreaFactory
+    return AreaFactory(code="test-area", name="Test Area", bn_name="পরীক্ষা")

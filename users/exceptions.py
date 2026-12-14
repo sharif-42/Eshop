@@ -37,3 +37,8 @@ class InvalidTokenException(base.BaseException):
     status_code = status.HTTP_401_UNAUTHORIZED
     default_code = "INVALID_TOKEN"
     default_detail = _("Token is invalid or expired.")
+
+
+class AddressNotFoundException(base.NotFoundException):
+    default_code = "ADDRESS_NOT_FOUND"
+    default_detail = _("No saved address.")

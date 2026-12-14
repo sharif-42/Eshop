@@ -21,3 +21,8 @@ class CartEmptyException(BadRequestException):
 class ProductsNotAvailableException(BadRequestException):
     default_code = "PRODUCTS_NOT_AVAILABLE"
     default_detail = _("Some products in the cart are not available.")
+
+
+class AddressRequiredException(BadRequestException):
+    default_code = "ADDRESS_REQUIRED"
+    default_detail = _("Give a delivery address or save a default address first.")

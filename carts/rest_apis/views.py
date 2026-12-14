@@ -4,6 +4,7 @@ from rest_framework.response import Response
 from carts.exceptions import CartItemNotFoundException
 from carts.rest_apis.serializers import CartSerializer, CartItemCreateSerializer, CartItemUpdateSerializer
 from carts.services import CartService
+from orders.services import DeliveryService
 
 CART_TOKEN_HEADER = "X-Cart-Token"
 
@@ -11,12 +12,15 @@ CART_TOKEN_HEADER = "X-Cart-Token"
 class CartViewMixin:
     """Shared plumbing: read the guest token and render the cart."""
     service_class = CartService
+    delivery_service_class = DeliveryService
 
     def get_cart_token(self):
         return self.request.headers.get(CART_TOKEN_HEADER)
 
     def cart_response(self, service, cart, status_code=status.HTTP_200_OK):
-        data = CartSerializer(service.get_cart_summary(cart), context={"request": self.request}).data
+        # `total` stays the items total; checkout adds the delivery charge.
+        summary = {**service.get_cart_summary(cart), "delivery_charge": self.delivery_service_class().get_charge()}
+        data = CartSerializer(summary, context={"request": self.request}).data
         return Response(data, status=status_code)
 
 

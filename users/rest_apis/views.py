@@ -3,8 +3,15 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 
-from users.rest_apis.serializers import LoginSerializer, RefreshTokenSerializer, SignupSerializer, UserSerializer
-from users.services import AuthService
+from users.rest_apis.serializers import (
+    AddressSerializer,
+    AddressWriteSerializer,
+    LoginSerializer,
+    RefreshTokenSerializer,
+    SignupSerializer,
+    UserSerializer,
+)
+from users.services import AddressService, AuthService
 
 
 def auth_response(user, tokens):
@@ -77,3 +84,28 @@ class MeApiView(generics.RetrieveAPIView):
 
     def get(self, request, *args, **kwargs):
         return Response(self.serializer_class(request.user).data, status=status.HTTP_200_OK)
+
+
+class MeAddressApiView(generics.GenericAPIView):
+    """GET, PUT (create or replace) and DELETE the user's saved delivery address."""
+    permission_classes = [IsAuthenticated]
+    service_class = AddressService
+
+    def get_serializer_class(self):
+        if self.request.method == "PUT":
+            return AddressWriteSerializer
+        return AddressSerializer
+
+    def get(self, request, *args, **kwargs):
+        address = self.service_class().get_address(request.user)
+        return Response(AddressSerializer(address).data, status=status.HTTP_200_OK)
+
+    def put(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        address = self.service_class().save_address(request.user, serializer.validated_data)
+        return Response(AddressSerializer(address).data, status=status.HTTP_200_OK)
+
+    def delete(self, request, *args, **kwargs):
+        self.service_class().delete_address(request.user)
+        return Response(status=status.HTTP_204_NO_CONTENT)

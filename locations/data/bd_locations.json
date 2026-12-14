@@ -1,0 +1,3983 @@
+{
+ "source": "Divisions, districts and upazilas: github.com/nuhil/bangladesh-geocode (MIT). Metropolitan thanas of Dhaka, Chattogram, Khulna and Rajshahi: added by hand.",
+ "divisions": [
+  {
+   "code": "barishal",
+   "name": "Barishal",
+   "bn_name": "বরিশাল",
+   "districts": [
+    {
+     "code": "barguna",
+     "name": "Barguna",
+     "bn_name": "বরগুনা",
+     "areas": [
+      {
+       "code": "barguna-amtali",
+       "name": "Amtali",
+       "bn_name": "আমতলী",
+       "kind": "upazila"
+      },
+      {
+       "code": "barguna-bamna",
+       "name": "Bamna",
+       "bn_name": "বামনা",
+       "kind": "upazila"
+      },
+      {
+       "code": "barguna-barguna-sadar",
+       "name": "Barguna Sadar",
+       "bn_name": "বরগুনা সদর",
+       "kind": "upazila"
+      },
+      {
+       "code": "barguna-betagi",
+       "name": "Betagi",
+       "bn_name": "বেতাগী",
+       "kind": "upazila"
+      },
+      {
+       "code": "barguna-patharghata",
+       "name": "Patharghata",
+       "bn_name": "পাথরঘাটা",
+       "kind": "upazila"
+      },
+      {
+       "code": "barguna-taltali",
+       "name": "Taltali",
+       "bn_name": "তালতলি",
+       "kind": "upazila"
+      }
+     ]
+    },
+    {
+     "code": "barishal",
+     "name": "Barishal",
+     "bn_name": "বরিশাল",
+     "areas": [
+      {
+       "code": "barishal-agailjhara",
+       "name": "Agailjhara",
+       "bn_name": "আগৈলঝাড়া",
+       "kind": "upazila"
+      },
+      {
+       "code": "barishal-babuganj",
+       "name": "Babuganj",
+       "bn_name": "বাবুগঞ্জ",
+       "kind": "upazila"
+      },
+      {
+       "code": "barishal-bakerganj",
+       "name": "Bakerganj",
+       "bn_name": "বাকেরগঞ্জ",
+       "kind": "upazila"
+      },
+      {
+       "code": "barishal-banaripara",
+       "name": "Banaripara",
+       "bn_name": "বানারীপাড়া",
+       "kind": "upazila"
+      },
+      {
+       "code": "barishal-barishal-sadar-kotwali",
+       "name": "Barishal Sadar (Kotwali)",
+       "bn_name": "বরিশাল সদর",
+       "kind": "upazila"
+      },
+      {
+       "code": "barishal-gaurnadi",
+       "name": "Gaurnadi",
+       "bn_name": "গৌরনদী",
+       "kind": "upazila"
+      },
+      {
+       "code": "barishal-hijla",
+       "name": "Hijla",
+       "bn_name": "হিজলা",
+       "kind": "upazila"
+      },
+      {
+       "code": "barishal-mehendiganj",
+       "name": "Mehendiganj",
+       "bn_name": "মেহেন্দিগঞ্জ",
+       "kind": "upazila"
+      },
+      {
+       "code": "barishal-muladi",
+       "name": "Muladi",
+       "bn_name": "মুলাদী",
+       "kind": "upazila"
+      },
+      {
+       "code": "barishal-ujirpur",
+       "name": "Ujirpur",
+       "bn_name": "উজিরপুর",
+       "kind": "upazila"
+      }
+     ]
+    },
+    {
+     "code": "bhola",
+     "name": "Bhola",
+     "bn_name": "ভোলা",
+     "areas": [
+      {
+       "code": "bhola-bhola-sadar",
+       "name": "Bhola Sadar",
+       "bn_name": "ভোলা সদর",
+       "kind": "upazila"
+      },
+      {
+       "code": "bhola-borhanuddin",
+       "name": "Borhanuddin",
+       "bn_name": "বোরহান উদ্দিন",
+       "kind": "upazila"
+      },
+      {
+       "code": "bhola-charfasson",
+       "name": "Charfasson",
+       "bn_name": "চরফ্যাশন",
+       "kind": "upazila"
+      },
+      {
+       "code": "bhola-daulatkhan",
+       "name": "Daulatkhan",
+       "bn_name": "দৌলতখান",
+       "kind": "upazila"
+      },
+      {
+       "code": "bhola-lalmohan",
+       "name": "Lalmohan",
+       "bn_name": "লালমোহন",
+       "kind": "upazila"
+      },
+      {
+       "code": "bhola-monpura",
+       "name": "Monpura",
+       "bn_name": "মনপুরা",
+       "kind": "upazila"
+      },
+      {
+       "code": "bhola-tazumuddin",
+       "name": "Tazumuddin",
+       "bn_name": "তজুমদ্দিন",
+       "kind": "upazila"
+      }
+     ]
+    },
+    {
+     "code": "jhalokati",
+     "name": "Jhalokati",
+     "bn_name": "ঝালকাঠি",
+     "areas": [
+      {
+       "code": "jhalokati-jhalokathi-sadar",
+       "name": "Jhalokathi Sadar",
+       "bn_name": "ঝালকাঠি সদর",
+       "kind": "upazila"
+      },
+      {
+       "code": "jhalokati-kanthalia",
+       "name": "Kanthalia",
+       "bn_name": "কাঠালিয়া",
+       "kind": "upazila"
+      },
+      {
+       "code": "jhalokati-nalchhity",
+       "name": "Nalchhity",
+       "bn_name": "নলছিটি",
+       "kind": "upazila"
+      },
+      {
+       "code": "jhalokati-rajapur",
+       "name": "Rajapur",
+       "bn_name": "রাজাপুর",
+       "kind": "upazila"
+      }
+     ]
+    },
+    {
+     "code": "patuakhali",
+     "name": "Patuakhali",
+     "bn_name": "পটুয়াখালী",
+     "areas": [
+      {
+       "code": "patuakhali-bauphal",
+       "name": "Bauphal",
+       "bn_name": "বাউফল",
+       "kind": "upazila"
+      },
+      {
+       "code": "patuakhali-dashmina",
+       "name": "Dashmina",
+       "bn_name": "দশমিনা",
+       "kind": "upazila"
+      },
+      {
+       "code": "patuakhali-dumki",
+       "name": "Dumki",
+       "bn_name": "দুমকি",
+       "kind": "upazila"
+      },
+      {
+       "code": "patuakhali-galachipa",
+       "name": "Galachipa",
+       "bn_name": "গলাচিপা",
+       "kind": "upazila"
+      },
+      {
+       "code": "patuakhali-kalapara",
+       "name": "Kalapara",
+       "bn_name": "কলাপাড়া",
+       "kind": "upazila"
+      },
+      {
+       "code": "patuakhali-mirzaganj",
+       "name": "Mirzaganj",
+       "bn_name": "মির্জাগঞ্জ",
+       "kind": "upazila"
+      },
+      {
+       "code": "patuakhali-patuakhali-sadar",
+       "name": "Patuakhali Sadar",
+       "bn_name": "পটুয়াখালী সদর",
+       "kind": "upazila"
+      },
+      {
+       "code": "patuakhali-rangabali",
+       "name": "Rangabali",
+       "bn_name": "রাঙ্গাবালী",
+       "kind": "upazila"
+      }
+     ]
+    },
+    {
+     "code": "pirojpur",
+     "name": "Pirojpur",
+     "bn_name": "পিরোজপুর",
+     "areas": [
+      {
+       "code": "pirojpur-bhandaria",
+       "name": "Bhandaria",
+       "bn_name": "ভান্ডারিয়া",
+       "kind": "upazila"
+      },
+      {
+       "code": "pirojpur-indurkani",
+       "name": "Indurkani",
+       "bn_name": "ইন্দুরকানী",
+       "kind": "upazila"
+      },
+      {
+       "code": "pirojpur-kawkhali",
+       "name": "Kawkhali",
+       "bn_name": "কাউখালী",
+       "kind": "upazila"
+      },
+      {
+       "code": "pirojpur-mathbaria",
+       "name": "Mathbaria",
+       "bn_name": "মঠবাড়ীয়া",
+       "kind": "upazila"
+      },
+      {
+       "code": "pirojpur-nazirpur",
+       "name": "Nazirpur",
+       "bn_name": "নাজিরপুর",
+       "kind": "upazila"
+      },
+      {
+       "code": "pirojpur-nesarabad-swarupkathi",
+       "name": "Nesarabad (Swarupkathi)",
+       "bn_name": "নেছারাবাদ",
+       "kind": "upazila"
+      },
+      {
+       "code": "pirojpur-pirojpur-sadar",
+       "name": "Pirojpur Sadar",
+       "bn_name": "পিরোজপুর সদর",
+       "kind": "upazila"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "code": "chattogram",
+   "name": "Chattogram",
+   "bn_name": "চট্টগ্রাম",
+   "districts": [
+    {
+     "code": "bandarban",
+     "name": "Bandarban",
+     "bn_name": "বান্দরবান",
+     "areas": [
+      {
+       "code": "bandarban-alikadam",
+       "name": "Alikadam",
+       "bn_name": "আলীকদম",
+       "kind": "upazila"
+      },
+      {
+       "code": "bandarban-bandarban-sadar",
+       "name": "Bandarban Sadar",
+       "bn_name": "বান্দরবান সদর",
+       "kind": "upazila"
+      },
+      {
+       "code": "bandarban-lama",
+       "name": "Lama",
+       "bn_name": "লামা",
+       "kind": "upazila"
+      },
+      {
+       "code": "bandarban-naikkhongchhari",
+       "name": "Naikkhongchhari",
+       "bn_name": "নাইক্ষ্যংছড়ি",
+       "kind": "upazila"
+      },
+      {
+       "code": "bandarban-rowangchhari",
+       "name": "Rowangchhari",
+       "bn_name": "রোয়াংছড়ি",
+       "kind": "upazila"
+      },
+      {
+       "code": "bandarban-ruma",
+       "name": "Ruma",
+       "bn_name": "রুমা",
+       "kind": "upazila"
+      },
+      {
+       "code": "bandarban-thanchi",
+       "name": "Thanchi",
+       "bn_name": "থানচি",
+       "kind": "upazila"
+      }
+     ]
+    },
+    {
+     "code": "brahmanbaria",
+     "name": "Brahmanbaria",
+     "bn_name": "ব্রাহ্মণবাড়িয়া",
+     "areas": [
+      {
+       "code": "brahmanbaria-akhaura",
+       "name": "Akhaura",
+       "bn_name": "আখাউড়া",
+       "kind": "upazila"
+      },
+      {
+       "code": "brahmanbaria-ashuganj",
+       "name": "Ashuganj",
+       "bn_name": "আশুগঞ্জ",
+       "kind": "upazila"
+      },
+      {
+       "code": "brahmanbaria-banchharampur",
+       "name": "Banchharampur",
+       "bn_name": "বাঞ্ছারামপুর",
+       "kind": "upazila"
+      },
+      {
+       "code": "brahmanbaria-bijoynagar",
+       "name": "Bijoynagar",
+       "bn_name": "বিজয়নগর",
+       "kind": "upazila"
+      },
+      {
+       "code": "brahmanbaria-brahmanbaria-sadar",
+       "name": "Brahmanbaria Sadar",
+       "bn_name": "ব্রাহ্মণবাড়িয়া সদর",
+       "kind": "upazila"
+      },
+      {
+       "code": "brahmanbaria-kasba",
+       "name": "Kasba",
+       "bn_name": "কসবা",
+       "kind": "upazila"
+      },
+      {
+       "code": "brahmanbaria-nabinagar",
+       "name": "Nabinagar",
+       "bn_name": "নবীনগর",
+       "kind": "upazila"
+      },
+      {
+       "code": "brahmanbaria-nasirnagar",
+       "name": "Nasirnagar",
+       "bn_name": "নাসিরনগর",
+       "kind": "upazila"
+      },
+      {
+       "code": "brahmanbaria-sarail",
+       "name": "Sarail",
+       "bn_name": "সরাইল",
+       "kind": "upazila"
+      }
+     ]
+    },
+    {
+     "code": "chandpur",
+     "name": "Chandpur",
+     "bn_name": "চাঁদপুর",
+     "areas": [
+      {
+       "code": "chandpur-chandpur-sadar",
+       "name": "Chandpur Sadar",
+       "bn_name": "চাঁদপুর সদর",
+       "kind": "upazila"
+      },
+      {
+       "code": "chandpur-faridganj",
+       "name": "Faridganj",
+       "bn_name": "ফরিদগঞ্জ",
+       "kind": "upazila"
+      },
+      {
+       "code": "chandpur-haimchar",
+       "name": "Haimchar",
+       "bn_name": "হাইমচর",
+       "kind": "upazila"
+      },
+      {
+       "code": "chandpur-hajiganj",
+       "name": "Hajiganj",
+       "bn_name": "হাজীগঞ্জ",
+       "kind": "upazila"
+      },
+      {
+       "code": "chandpur-kachua",
+       "name": "Kachua",
+       "bn_name": "কচুয়া",
+       "kind": "upazila"
+      },
+      {
+       "code": "chandpur-matlab-dakkhin",
+       "name": "Matlab Dakkhin",
+       "bn_name": "মতলব দক্ষিণ",
+       "kind": "upazila"
+      },
+      {
+       "code": "chandpur-matlab-uttar",
+       "name": "Matlab Uttar",
+       "bn_name": "মতলব উত্তর",
+       "kind": "upazila"
+      },
+      {
+       "code": "chandpur-shahrasti",
+       "name": "Shahrasti",
+       "bn_name": "শাহরাস্তি\t",
+       "kind": "upazila"
+      }
+     ]
+    },
+    {
+     "code": "chattogram",
+     "name": "Chattogram",
+     "bn_name": "চট্টগ্রাম",
+     "areas": [
+      {
+       "code": "chattogram-akbar-shah",
+       "name": "Akbar Shah",
+       "bn_name": "আকবর শাহ",
+       "kind": "thana"
+      },
+      {
+       "code": "chattogram-anwara",
+       "name": "Anwara",
+       "bn_name": "আনোয়ারা",
+       "kind": "upazila"
+      },
+      {
+       "code": "chattogram-bakalia",
+       "name": "Bakalia",
+       "bn_name": "বাকলিয়া",
+       "kind": "thana"
+      },
+      {
+       "code": "chattogram-bandar",
+       "name": "Bandar",
+       "bn_name": "বন্দর",
+       "kind": "thana"
+      },
+      {
+       "code": "chattogram-banshkhali",
+       "name": "Banshkhali",
+       "bn_name": "বাঁশখালী",
+       "kind": "upazila"
+      },
+      {
+       "code": "chattogram-bayazid-bostami",
+       "name": "Bayazid Bostami",
+       "bn_name": "বায়েজিদ বোস্তামী",
+       "kind": "thana"
+      },
+      {
+       "code": "chattogram-boalkhali",
+       "name": "Boalkhali",
+       "bn_name": "বোয়ালখালী",
+       "kind": "upazila"
+      },
+      {
+       "code": "chattogram-chandanaish",
+       "name": "Chandanaish",
+       "bn_name": "চন্দনাইশ",
+       "kind": "upazila"
+      },
+      {
+       "code": "chattogram-chandgaon",
+       "name": "Chandgaon",
+       "bn_name": "চান্দগাঁও",
+       "kind": "thana"
+      },
+      {
+       "code": "chattogram-chawkbazar",
+       "name": "Chawkbazar",
+       "bn_name": "চকবাজার",
+       "kind": "thana"
+      },
+      {
+       "code": "chattogram-double-mooring",
+       "name": "Double Mooring",
+       "bn_name": "ডবলমুরিং",
+       "kind": "thana"
+      },
+      {
+       "code": "chattogram-epz",
+       "name": "EPZ",
+       "bn_name": "ইপিজেড",
+       "kind": "thana"
+      },
+      {
+       "code": "chattogram-fatikchhari",
+       "name": "Fatikchhari",
+       "bn_name": "ফটিকছড়ি",
+       "kind": "upazila"
+      },
+      {
+       "code": "chattogram-halishahar",
+       "name": "Halishahar",
+       "bn_name": "হালিশহর",
+       "kind": "thana"
+      },
+      {
+       "code": "chattogram-hathazari",
+       "name": "Hathazari",
+       "bn_name": "হাটহাজারী",
+       "kind": "upazila"
+      },
+      {
+       "code": "chattogram-karnaphuli",
+       "name": "Karnaphuli",
+       "bn_name": "কর্ণফুলী",
+       "kind": "upazila"
+      },
+      {
+       "code": "chattogram-khulshi",
+       "name": "Khulshi",
+       "bn_name": "খুলশী",
+       "kind": "thana"
+      },
+      {
+       "code": "chattogram-kotwali",
+       "name": "Kotwali",
+       "bn_name": "কোতোয়ালী",
+       "kind": "thana"
+      },
+      {
+       "code": "chattogram-lohagara",
+       "name": "Lohagara",
+       "bn_name": "লোহাগাড়া",
+       "kind": "upazila"
+      },
+      {
+       "code": "chattogram-mirsarai",
+       "name": "Mirsarai",
+       "bn_name": "মীরসরাই",
+       "kind": "upazila"
+      },
+      {
+       "code": "chattogram-pahartali",
+       "name": "Pahartali",
+       "bn_name": "পাহাড়তলী",
+       "kind": "thana"
+      },
+      {
+       "code": "chattogram-panchlaish",
+       "name": "Panchlaish",
+       "bn_name": "পাঁচলাইশ",
+       "kind": "thana"
+      },
+      {
+       "code": "chattogram-patenga",
+       "name": "Patenga",
+       "bn_name": "পতেঙ্গা",
+       "kind": "thana"
+      },
+      {
+       "code": "chattogram-patiya",
+       "name": "Patiya",
+       "bn_name": "পটিয়া",
+       "kind": "upazila"
+      },
+      {
+       "code": "chattogram-rangunia",
+       "name": "Rangunia",
+       "bn_name": "রাঙ্গুনিয়া",
+       "kind": "upazila"
+      },
+      {
+       "code": "chattogram-raozan",
+       "name": "Raozan",
+       "bn_name": "রাউজান",
+       "kind": "upazila"
+      },
+      {
+       "code": "chattogram-sadarghat",
+       "name": "Sadarghat",
+       "bn_name": "সদরঘাট",
+       "kind": "thana"
+      },
+      {
+       "code": "chattogram-sandwip",
+       "name": "Sandwip",
+       "bn_name": "সন্দ্বীপ",
+       "kind": "upazila"
+      },
+      {
+       "code": "chattogram-satkania",
+       "name": "Satkania",
+       "bn_name": "সাতকানিয়া",
+       "kind": "upazila"
+      },
+      {
+       "code": "chattogram-sitakunda",
+       "name": "Sitakunda",
+       "bn_name": "সীতাকুন্ড",
+       "kind": "upazila"
+      }
+     ]
+    },
+    {
+     "code": "coxs-bazar",
+     "name": "Cox's Bazar",
+     "bn_name": "কক্সবাজার",
+     "areas": [
+      {
+       "code": "coxs-bazar-chakaria",
+       "name": "Chakaria",
+       "bn_name": "চকরিয়া",
+       "kind": "upazila"
+      },
+      {
+       "code": "coxs-bazar-coxs-bazar-sadar",
+       "name": "Coxs Bazar Sadar",
+       "bn_name": "কক্সবাজার সদর",
+       "kind": "upazila"
+      },
+      {
+       "code": "coxs-bazar-eidgaon",
+       "name": "Eidgaon",
+       "bn_name": "ঈদগাঁও",
+       "kind": "upazila"
+      },
+      {
+       "code": "coxs-bazar-kutubdia",
+       "name": "Kutubdia",
+       "bn_name": "কুতুবদিয়া",
+       "kind": "upazila"
+      },
+      {
+       "code": "coxs-bazar-maheshkhali",
+       "name": "Maheshkhali",
+       "bn_name": "মহেশখালী",
+       "kind": "upazila"
+      },
+      {
+       "code": "coxs-bazar-pekua",
+       "name": "Pekua",
+       "bn_name": "পেকুয়া",
+       "kind": "upazila"
+      },
+      {
+       "code": "coxs-bazar-ramu",
+       "name": "Ramu",
+       "bn_name": "রামু",
+       "kind": "upazila"
+      },
+      {
+       "code": "coxs-bazar-teknaf",
+       "name": "Teknaf",
+       "bn_name": "টেকনাফ",
+       "kind": "upazila"
+      },
+      {
+       "code": "coxs-bazar-ukhia",
+       "name": "Ukhia",
+       "bn_name": "উখিয়া",
+       "kind": "upazila"
+      }
+     ]
+    },
+    {
+     "code": "cumilla",
+     "name": "Cumilla",
+     "bn_name": "কুমিল্লা",
+     "areas": [
+      {
+       "code": "cumilla-adarsha-sadar",
+       "name": "Adarsha Sadar",
+       "bn_name": "কুমিল্লা আদর্শ সদর",
+       "kind": "upazila"
+      },
+      {
+       "code": "cumilla-barura",
+       "name": "Barura",
+       "bn_name": "বরুড়া",
+       "kind": "upazila"
+      },
+      {
+       "code": "cumilla-brahmanpara",
+       "name": "Brahmanpara",
+       "bn_name": "ব্রাহ্মণপাড়া",
+       "kind": "upazila"
+      },
+      {
+       "code": "cumilla-burichang",
+       "name": "Burichang",
+       "bn_name": "বুড়িচং",
+       "kind": "upazila"
+      },
+      {
+       "code": "cumilla-chandina",
+       "name": "Chandina",
+       "bn_name": "চান্দিনা",
+       "kind": "upazila"
+      },
+      {
+       "code": "cumilla-chauddagram",
+       "name": "Chauddagram",
+       "bn_name": "চৌদ্দগ্রাম",
+       "kind": "upazila"
+      },
+      {
+       "code": "cumilla-daudkandi",
+       "name": "Daudkandi",
+       "bn_name": "দাউদকান্দি",
+       "kind": "upazila"
+      },
+      {
+       "code": "cumilla-debidwar",
+       "name": "Debidwar",
+       "bn_name": "দেবিদ্বার",
+       "kind": "upazila"
+      },
+      {
+       "code": "cumilla-homna",
+       "name": "Homna",
+       "bn_name": "হোমনা",
+       "kind": "upazila"
+      },
+      {
+       "code": "cumilla-laksam",
+       "name": "Laksam",
+       "bn_name": "লাকসাম",
+       "kind": "upazila"
+      },
+      {
+       "code": "cumilla-lalmai",
+       "name": "Lalmai",
+       "bn_name": "লালমাই",
+       "kind": "upazila"
+      },
+      {
+       "code": "cumilla-manoharganj",
+       "name": "Manoharganj",
+       "bn_name": "মনোহরগঞ্জ",
+       "kind": "upazila"
+      },
+      {
+       "code": "cumilla-meghna",
+       "name": "Meghna",
+       "bn_name": "মেঘনা",
+       "kind": "upazila"
+      },
+      {
+       "code": "cumilla-muradnagar",
+       "name": "Muradnagar",
+       "bn_name": "মুরাদনগর",
+       "kind": "upazila"
+      },
+      {
+       "code": "cumilla-nangalkot",
+       "name": "Nangalkot",
+       "bn_name": "নাঙ্গলকোট",
+       "kind": "upazila"
+      },
+      {
+       "code": "cumilla-sadar-dakkhin",
+       "name": "Sadar Dakkhin",
+       "bn_name": "সদর দক্ষিণ",
+       "kind": "upazila"
+      },
+      {
+       "code": "cumilla-titas",
+       "name": "Titas",
+       "bn_name": "তিতাস",
+       "kind": "upazila"
+      }
+     ]
+    },
+    {
+     "code": "feni",
+     "name": "Feni",
+     "bn_name": "ফেনী",
+     "areas": [
+      {
+       "code": "feni-chhagalnaiya",
+       "name": "Chhagalnaiya",
+       "bn_name": "ছাগলনাইয়া",
+       "kind": "upazila"
+      },
+      {
+       "code": "feni-daganbhuiyan",
+       "name": "Daganbhuiyan",
+       "bn_name": "দাগনভূঞা",
+       "kind": "upazila"
+      },
+      {
+       "code": "feni-feni-sadar",
+       "name": "Feni Sadar",
+       "bn_name": "ফেনী সদর",
+       "kind": "upazila"
+      },
+      {
+       "code": "feni-fulgazi",
+       "name": "Fulgazi",
+       "bn_name": "ফুলগাজী",
+       "kind": "upazila"
+      },
+      {
+       "code": "feni-parashuram",
+       "name": "Parashuram",
+       "bn_name": "পরশুরাম",
+       "kind": "upazila"
+      },
+      {
+       "code": "feni-sonagazi",
+       "name": "Sonagazi",
+       "bn_name": "সোনাগাজী",
+       "kind": "upazila"
+      }
+     ]
+    },
+    {
+     "code": "khagrachhari",
+     "name": "Khagrachhari",
+     "bn_name": "খাগড়াছড়ি",
+     "areas": [
+      {
+       "code": "khagrachhari-dighinala",
+       "name": "Dighinala",
+       "bn_name": "দিঘীনালা",
+       "kind": "upazila"
+      },
+      {
+       "code": "khagrachhari-guimara",
+       "name": "Guimara",
+       "bn_name": "গুইমারা",
+       "kind": "upazila"
+      },
+      {
+       "code": "khagrachhari-khagrachhari-sadar",
+       "name": "Khagrachhari Sadar",
+       "bn_name": "খাগড়াছড়ি সদর",
+       "kind": "upazila"
+      },
+      {
+       "code": "khagrachhari-lakkhichhari",
+       "name": "Lakkhichhari",
+       "bn_name": "লক্ষীছড়ি",
+       "kind": "upazila"
+      },
+      {
+       "code": "khagrachhari-mahalchhari",
+       "name": "Mahalchhari",
+       "bn_name": "মহালছড়ি",
+       "kind": "upazila"
+      },
+      {
+       "code": "khagrachhari-manikchhari",
+       "name": "Manikchhari",
+       "bn_name": "মানিকছড়ি",
+       "kind": "upazila"
+      },
+      {
+       "code": "khagrachhari-matiranga",
+       "name": "Matiranga",
+       "bn_name": "মাটিরাঙ্গা",
+       "kind": "upazila"
+      },
+      {
+       "code": "khagrachhari-panchhari",
+       "name": "Panchhari",
+       "bn_name": "পানছড়ি",
+       "kind": "upazila"
+      },
+      {
+       "code": "khagrachhari-ramgarh",
+       "name": "Ramgarh",
+       "bn_name": "রামগড়",
+       "kind": "upazila"
+      }
+     ]
+    },
+    {
+     "code": "lakshmipur",
+     "name": "Lakshmipur",
+     "bn_name": "লক্ষ্মীপুর",
+     "areas": [
+      {
+       "code": "lakshmipur-kamalnagar",
+       "name": "Kamalnagar",
+       "bn_name": "কমলনগর",
+       "kind": "upazila"
+      },
+      {
+       "code": "lakshmipur-lakshmipur-sadar",
+       "name": "Lakshmipur Sadar",
+       "bn_name": "লক্ষ্মীপুর সদর",
+       "kind": "upazila"
+      },
+      {
+       "code": "lakshmipur-raipur",
+       "name": "Raipur",
+       "bn_name": "রায়পুর",
+       "kind": "upazila"
+      },
+      {
+       "code": "lakshmipur-ramganj",
+       "name": "Ramganj",
+       "bn_name": "রামগঞ্জ",
+       "kind": "upazila"
+      },
+      {
+       "code": "lakshmipur-ramgati",
+       "name": "Ramgati",
+       "bn_name": "রামগতি",
+       "kind": "upazila"
+      }
+     ]
+    },
+    {
+     "code": "noakhali",
+     "name": "Noakhali",
+     "bn_name": "নোয়াখালী",
+     "areas": [
+      {
+       "code": "noakhali-begumganj",
+       "name": "Begumganj",
+       "bn_name": "বেগমগঞ্জ",
+       "kind": "upazila"
+      },
+      {
+       "code": "noakhali-chatkhil",
+       "name": "Chatkhil",
+       "bn_name": "চাটখিল",
+       "kind": "upazila"
+      },
+      {
+       "code": "noakhali-companiganj",
+       "name": "Companiganj",
+       "bn_name": "কোম্পানীগঞ্জ",
+       "kind": "upazila"
+      },
+      {
+       "code": "noakhali-hatiya",
+       "name": "Hatiya",
+       "bn_name": "হাতিয়া",
+       "kind": "upazila"
+      },
+      {
+       "code": "noakhali-kabirhat",
+       "name": "Kabirhat",
+       "bn_name": "কবিরহাট",
+       "kind": "upazila"
+      },
+      {
+       "code": "noakhali-noakhali-sadar",
+       "name": "Noakhali Sadar",
+       "bn_name": "নোয়াখালী সদর",
+       "kind": "upazila"
+      },
+      {
+       "code": "noakhali-senbag",
+       "name": "Senbag",
+       "bn_name": "সেনবাগ",
+       "kind": "upazila"
+      },
+      {
+       "code": "noakhali-sonaimuri",
+       "name": "Sonaimuri",
+       "bn_name": "সোনাইমুড়ী",
+       "kind": "upazila"
+      },
+      {
+       "code": "noakhali-subarnachar",
+       "name": "Subarnachar",
+       "bn_name": "সুবর্ণচর",
+       "kind": "upazila"
+      }
+     ]
+    },
+    {
+     "code": "rangamati",
+     "name": "Rangamati",
+     "bn_name": "রাঙ্গামাটি",
+     "areas": [
+      {
+       "code": "rangamati-baghaichhari",
+       "name": "Baghaichhari",
+       "bn_name": "বাঘাইছড়ি",
+       "kind": "upazila"
+      },
+      {
+       "code": "rangamati-barkal",
+       "name": "Barkal",
+       "bn_name": "বরকল",
+       "kind": "upazila"
+      },
+      {
+       "code": "rangamati-belaichhari",
+       "name": "Belaichhari",
+       "bn_name": "বিলাইছড়ি",
+       "kind": "upazila"
+      },
+      {
+       "code": "rangamati-jurachhari",
+       "name": "Jurachhari",
+       "bn_name": "জুরাছড়ি",
+       "kind": "upazila"
+      },
+      {
+       "code": "rangamati-kaptai",
+       "name": "Kaptai",
+       "bn_name": "কাপ্তাই",
+       "kind": "upazila"
+      },
+      {
+       "code": "rangamati-kawkhali",
+       "name": "Kawkhali",
+       "bn_name": "কাউখালী",
+       "kind": "upazila"
+      },
+      {
+       "code": "rangamati-langadu",
+       "name": "Langadu",
+       "bn_name": "লংগদু",
+       "kind": "upazila"
+      },
+      {
+       "code": "rangamati-naniarchar",
+       "name": "Naniarchar",
+       "bn_name": "নানিয়ারচর",
+       "kind": "upazila"
+      },
+      {
+       "code": "rangamati-rajasthali",
+       "name": "Rajasthali",
+       "bn_name": "রাজস্থলী",
+       "kind": "upazila"
+      },
+      {
+       "code": "rangamati-rangamati-sadar",
+       "name": "Rangamati Sadar",
+       "bn_name": "রাঙ্গামাটি সদর",
+       "kind": "upazila"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "code": "dhaka",
+   "name": "Dhaka",
+   "bn_name": "ঢাকা",
+   "districts": [
+    {
+     "code": "dhaka",
+     "name": "Dhaka",
+     "bn_name": "ঢাকা",
+     "areas": [
+      {
+       "code": "dhaka-adabor",
+       "name": "Adabor",
+       "bn_name": "আদাবর",
+       "kind": "thana"
+      },
+      {
+       "code": "dhaka-badda",
+       "name": "Badda",
+       "bn_name": "বাড্ডা",
+       "kind": "thana"
+      },
+      {
+       "code": "dhaka-banani",
+       "name": "Banani",
+       "bn_name": "বনানী",
+       "kind": "thana"
+      },
+      {
+       "code": "dhaka-bangshal",
+       "name": "Bangshal",
+       "bn_name": "বংশাল",
+       "kind": "thana"
+      },
+      {
+       "code": "dhaka-bhashantek",
+       "name": "Bhashantek",
+       "bn_name": "ভাসানটেক",
+       "kind": "thana"
+      },
+      {
+       "code": "dhaka-biman-bandar",
+       "name": "Biman Bandar",
+       "bn_name": "বিমানবন্দর",
+       "kind": "thana"
+      },
+      {
+       "code": "dhaka-cantonment",
+       "name": "Cantonment",
+       "bn_name": "ক্যান্টনমেন্ট",
+       "kind": "thana"
+      },
+      {
+       "code": "dhaka-chawkbazar",
+       "name": "Chawkbazar",
+       "bn_name": "চকবাজার",
+       "kind": "thana"
+      },
+      {
+       "code": "dhaka-dakshinkhan",
+       "name": "Dakshinkhan",
+       "bn_name": "দক্ষিণখান",
+       "kind": "thana"
+      },
+      {
+       "code": "dhaka-darus-salam",
+       "name": "Darus Salam",
+       "bn_name": "দারুস সালাম",
+       "kind": "thana"
+      },
+      {
+       "code": "dhaka-demra",
+       "name": "Demra",
+       "bn_name": "ডেমরা",
+       "kind": "thana"
+      },
+      {
+       "code": "dhaka-dhamrai",
+       "name": "Dhamrai",
+       "bn_name": "ধামরাই",
+       "kind": "upazila"
+      },
+      {
+       "code": "dhaka-dhanmondi",
+       "name": "Dhanmondi",
+       "bn_name": "ধানমন্ডি",
+       "kind": "thana"
+      },
+      {
+       "code": "dhaka-dohar",
+       "name": "Dohar",
+       "bn_name": "দোহার",
+       "kind": "upazila"
+      },
+      {
+       "code": "dhaka-gendaria",
+       "name": "Gendaria",
+       "bn_name": "গেন্ডারিয়া",
+       "kind": "thana"
+      },
+      {
+       "code": "dhaka-gulshan",
+       "name": "Gulshan",
+       "bn_name": "গুলশান",
+       "kind": "thana"
+      },
+      {
+       "code": "dhaka-hatirjheel",
+       "name": "Hatirjheel",
+       "bn_name": "হাতিরঝিল",
+       "kind": "thana"
+      },
+      {
+       "code": "dhaka-hazaribagh",
+       "name": "Hazaribagh",
+       "bn_name": "হাজারীবাগ",
+       "kind": "thana"
+      },
+      {
+       "code": "dhaka-jatrabari",
+       "name": "Jatrabari",
+       "bn_name": "যাত্রাবাড়ী",
+       "kind": "thana"
+      },
+      {
+       "code": "dhaka-kadamtali",
+       "name": "Kadamtali",
+       "bn_name": "কদমতলী",
+       "kind": "thana"
+      },
+      {
+       "code": "dhaka-kafrul",
+       "name": "Kafrul",
+       "bn_name": "কাফরুল",
+       "kind": "thana"
+      },
+      {
+       "code": "dhaka-kalabagan",
+       "name": "Kalabagan",
+       "bn_name": "কলাবাগান",
+       "kind": "thana"
+      },
+      {
+       "code": "dhaka-kamrangirchar",
+       "name": "Kamrangirchar",
+       "bn_name": "কামরাঙ্গীরচর",
+       "kind": "thana"
+      },
+      {
+       "code": "dhaka-keraniganj",
+       "name": "Keraniganj",
+       "bn_name": "কেরাণীগঞ্জ",
+       "kind": "upazila"
+      },
+      {
+       "code": "dhaka-khilgaon",
+       "name": "Khilgaon",
+       "bn_name": "খিলগাঁও",
+       "kind": "thana"
+      },
+      {
+       "code": "dhaka-khilkhet",
+       "name": "Khilkhet",
+       "bn_name": "খিলক্ষেত",
+       "kind": "thana"
+      },
+      {
+       "code": "dhaka-kotwali",
+       "name": "Kotwali",
+       "bn_name": "কোতোয়ালী",
+       "kind": "thana"
+      },
+      {
+       "code": "dhaka-lalbagh",
+       "name": "Lalbagh",
+       "bn_name": "লালবাগ",
+       "kind": "thana"
+      },
+      {
+       "code": "dhaka-mirpur",
+       "name": "Mirpur",
+       "bn_name": "মিরপুর",
+       "kind": "thana"
+      },
+      {
+       "code": "dhaka-mohammadpur",
+       "name": "Mohammadpur",
+       "bn_name": "মোহাম্মদপুর",
+       "kind": "thana"
+      },
+      {
+       "code": "dhaka-motijheel",
+       "name": "Motijheel",
+       "bn_name": "মতিঝিল",
+       "kind": "thana"
+      },
+      {
+       "code": "dhaka-mugda",
+       "name": "Mugda",
+       "bn_name": "মুগদা",
+       "kind": "thana"
+      },
+      {
+       "code": "dhaka-nawabganj",
+       "name": "Nawabganj",
+       "bn_name": "নবাবগঞ্জ",
+       "kind": "upazila"
+      },
+      {
+       "code": "dhaka-new-market",
+       "name": "New Market",
+       "bn_name": "নিউ মার্কেট",
+       "kind": "thana"
+      },
+      {
+       "code": "dhaka-pallabi",
+       "name": "Pallabi",
+       "bn_name": "পল্লবী",
+       "kind": "thana"
+      },
+      {
+       "code": "dhaka-paltan",
+       "name": "Paltan",
+       "bn_name": "পল্টন",
+       "kind": "thana"
+      },
+      {
+       "code": "dhaka-ramna",
+       "name": "Ramna",
+       "bn_name": "রমনা",
+       "kind": "thana"
+      },
+      {
+       "code": "dhaka-rampura",
+       "name": "Rampura",
+       "bn_name": "রামপুরা",
+       "kind": "thana"
+      },
+      {
+       "code": "dhaka-rupnagar",
+       "name": "Rupnagar",
+       "bn_name": "রূপনগর",
+       "kind": "thana"
+      },
+      {
+       "code": "dhaka-sabujbagh",
+       "name": "Sabujbagh",
+       "bn_name": "সবুজবাগ",
+       "kind": "thana"
+      },
+      {
+       "code": "dhaka-savar",
+       "name": "Savar",
+       "bn_name": "সাভার",
+       "kind": "upazila"
+      },
+      {
+       "code": "dhaka-shah-ali",
+       "name": "Shah Ali",
+       "bn_name": "শাহ আলী",
+       "kind": "thana"
+      },
+      {
+       "code": "dhaka-shahbagh",
+       "name": "Shahbagh",
+       "bn_name": "শাহবাগ",
+       "kind": "thana"
+      },
+      {
+       "code": "dhaka-shahjahanpur",
+       "name": "Shahjahanpur",
+       "bn_name": "শাহজাহানপুর",
+       "kind": "thana"
+      },
+      {
+       "code": "dhaka-sher-e-bangla-nagar",
+       "name": "Sher-e-Bangla Nagar",
+       "bn_name": "শেরেবাংলা নগর",
+       "kind": "thana"
+      },
+      {
+       "code": "dhaka-shyampur",
+       "name": "Shyampur",
+       "bn_name": "শ্যামপুর",
+       "kind": "thana"
+      },
+      {
+       "code": "dhaka-sutrapur",
+       "name": "Sutrapur",
+       "bn_name": "সূত্রাপুর",
+       "kind": "thana"
+      },
+      {
+       "code": "dhaka-tejgaon",
+       "name": "Tejgaon",
+       "bn_name": "তেজগাঁও",
+       "kind": "thana"
+      },
+      {
+       "code": "dhaka-tejgaon-industrial-area",
+       "name": "Tejgaon Industrial Area",
+       "bn_name": "তেজগাঁও শিল্পাঞ্চল",
+       "kind": "thana"
+      },
+      {
+       "code": "dhaka-turag",
+       "name": "Turag",
+       "bn_name": "তুরাগ",
+       "kind": "thana"
+      },
+      {
+       "code": "dhaka-uttara-east",
+       "name": "Uttara East",
+       "bn_name": "উত্তরা পূর্ব",
+       "kind": "thana"
+      },
+      {
+       "code": "dhaka-uttara-west",
+       "name": "Uttara West",
+       "bn_name": "উত্তরা পশ্চিম",
+       "kind": "thana"
+      },
+      {
+       "code": "dhaka-uttarkhan",
+       "name": "Uttarkhan",
+       "bn_name": "উত্তরখান",
+       "kind": "thana"
+      },
+      {
+       "code": "dhaka-vatara",
+       "name": "Vatara",
+       "bn_name": "ভাটারা",
+       "kind": "thana"
+      },
+      {
+       "code": "dhaka-wari",
+       "name": "Wari",
+       "bn_name": "ওয়ারী",
+       "kind": "thana"
+      }
+     ]
+    },
+    {
+     "code": "faridpur",
+     "name": "Faridpur",
+     "bn_name": "ফরিদপুর",
+     "areas": [
+      {
+       "code": "faridpur-alfadanga",
+       "name": "Alfadanga",
+       "bn_name": "আলফাডাঙ্গা",
+       "kind": "upazila"
+      },
+      {
+       "code": "faridpur-bhanga",
+       "name": "Bhanga",
+       "bn_name": "ভাঙ্গা",
+       "kind": "upazila"
+      },
+      {
+       "code": "faridpur-boalmari",
+       "name": "Boalmari",
+       "bn_name": "বোয়ালমারী",
+       "kind": "upazila"
+      },
+      {
+       "code": "faridpur-char-bhadrasan",
+       "name": "Char Bhadrasan",
+       "bn_name": "চরভদ্রাসন",
+       "kind": "upazila"
+      },
+      {
+       "code": "faridpur-faridpur-sadar",
+       "name": "Faridpur Sadar",
+       "bn_name": "ফরিদপুর সদর",
+       "kind": "upazila"
+      },
+      {
+       "code": "faridpur-madhukhali",
+       "name": "Madhukhali",
+       "bn_name": "মধুখালী",
+       "kind": "upazila"
+      },
+      {
+       "code": "faridpur-nagarkanda",
+       "name": "Nagarkanda",
+       "bn_name": "নগরকান্দা",
+       "kind": "upazila"
+      },
+      {
+       "code": "faridpur-sadarpur",
+       "name": "Sadarpur",
+       "bn_name": "সদরপুর",
+       "kind": "upazila"
+      },
+      {
+       "code": "faridpur-saltha",
+       "name": "Saltha",
+       "bn_name": "সালথা",
+       "kind": "upazila"
+      }
+     ]
+    },
+    {
+     "code": "gazipur",
+     "name": "Gazipur",
+     "bn_name": "গাজীপুর",
+     "areas": [
+      {
+       "code": "gazipur-gazipur-sadar",
+       "name": "Gazipur Sadar",
+       "bn_name": "গাজীপুর সদর",
+       "kind": "upazila"
+      },
+      {
+       "code": "gazipur-kaliakair",
+       "name": "Kaliakair",
+       "bn_name": "কালিয়াকৈর",
+       "kind": "upazila"
+      },
+      {
+       "code": "gazipur-kaliganj",
+       "name": "Kaliganj",
+       "bn_name": "কালীগঞ্জ",
+       "kind": "upazila"
+      },
+      {
+       "code": "gazipur-kapasia",
+       "name": "Kapasia",
+       "bn_name": "কাপাসিয়া",
+       "kind": "upazila"
+      },
+      {
+       "code": "gazipur-sreepur",
+       "name": "Sreepur",
+       "bn_name": "শ্রীপুর",
+       "kind": "upazila"
+      }
+     ]
+    },
+    {
+     "code": "gopalganj",
+     "name": "Gopalganj",
+     "bn_name": "গোপালগঞ্জ",
+     "areas": [
+      {
+       "code": "gopalganj-gopalganj-sadar",
+       "name": "Gopalganj Sadar",
+       "bn_name": "গোপালগঞ্জ সদর",
+       "kind": "upazila"
+      },
+      {
+       "code": "gopalganj-kashiani",
+       "name": "Kashiani",
+       "bn_name": "কাশিয়ানী",
+       "kind": "upazila"
+      },
+      {
+       "code": "gopalganj-kotalipara",
+       "name": "Kotalipara",
+       "bn_name": "কোটালীপাড়া",
+       "kind": "upazila"
+      },
+      {
+       "code": "gopalganj-muksudpur",
+       "name": "Muksudpur",
+       "bn_name": "মুকসুদপুর",
+       "kind": "upazila"
+      },
+      {
+       "code": "gopalganj-tungipara",
+       "name": "Tungipara",
+       "bn_name": "টুংগীপাড়া",
+       "kind": "upazila"
+      }
+     ]
+    },
+    {
+     "code": "kishoreganj",
+     "name": "Kishoreganj",
+     "bn_name": "কিশোরগঞ্জ",
+     "areas": [
+      {
+       "code": "kishoreganj-austagram",
+       "name": "Austagram",
+       "bn_name": "অষ্টগ্রাম",
+       "kind": "upazila"
+      },
+      {
+       "code": "kishoreganj-bajitpur",
+       "name": "Bajitpur",
+       "bn_name": "বাজিতপুর",
+       "kind": "upazila"
+      },
+      {
+       "code": "kishoreganj-bhairab",
+       "name": "Bhairab",
+       "bn_name": "ভৈরব",
+       "kind": "upazila"
+      },
+      {
+       "code": "kishoreganj-hossainpur",
+       "name": "Hossainpur",
+       "bn_name": "হোসেনপুর",
+       "kind": "upazila"
+      },
+      {
+       "code": "kishoreganj-itna",
+       "name": "Itna",
+       "bn_name": "ইটনা",
+       "kind": "upazila"
+      },
+      {
+       "code": "kishoreganj-karimganj",
+       "name": "Karimganj",
+       "bn_name": "করিমগঞ্জ",
+       "kind": "upazila"
+      },
+      {
+       "code": "kishoreganj-katiadi",
+       "name": "Katiadi",
+       "bn_name": "কটিয়াদী",
+       "kind": "upazila"
+      },
+      {
+       "code": "kishoreganj-kishoreganj-sadar",
+       "name": "Kishoreganj Sadar",
+       "bn_name": "কিশোরগঞ্জ সদর",
+       "kind": "upazila"
+      },
+      {
+       "code": "kishoreganj-kuliarchar",
+       "name": "Kuliarchar",
+       "bn_name": "কুলিয়ারচর",
+       "kind": "upazila"
+      },
+      {
+       "code": "kishoreganj-mithamain",
+       "name": "Mithamain",
+       "bn_name": "মিঠামইন",
+       "kind": "upazila"
+      },
+      {
+       "code": "kishoreganj-nikli",
+       "name": "Nikli",
+       "bn_name": "নিকলী",
+       "kind": "upazila"
+      },
+      {
+       "code": "kishoreganj-pakundia",
+       "name": "Pakundia",
+       "bn_name": "পাকুন্দিয়া",
+       "kind": "upazila"
+      },
+      {
+       "code": "kishoreganj-tarail",
+       "name": "Tarail",
+       "bn_name": "তাড়াইল",
+       "kind": "upazila"
+      }
+     ]
+    },
+    {
+     "code": "madaripur",
+     "name": "Madaripur",
+     "bn_name": "মাদারীপুর",
+     "areas": [
+      {
+       "code": "madaripur-dasar",
+       "name": "Dasar",
+       "bn_name": "ডাসার",
+       "kind": "upazila"
+      },
+      {
+       "code": "madaripur-kalkini",
+       "name": "Kalkini",
+       "bn_name": "কালকিনি",
+       "kind": "upazila"
+      },
+      {
+       "code": "madaripur-madaripur-sadar",
+       "name": "Madaripur Sadar",
+       "bn_name": "মাদারীপুর সদর",
+       "kind": "upazila"
+      },
+      {
+       "code": "madaripur-rajoir",
+       "name": "Rajoir",
+       "bn_name": "রাজৈর",
+       "kind": "upazila"
+      },
+      {
+       "code": "madaripur-shibchar",
+       "name": "Shibchar",
+       "bn_name": "শিবচর",
+       "kind": "upazila"
+      }
+     ]
+    },
+    {
+     "code": "manikganj",
+     "name": "Manikganj",
+     "bn_name": "মানিকগঞ্জ",
+     "areas": [
+      {
+       "code": "manikganj-daulatpur",
+       "name": "Daulatpur",
+       "bn_name": "দৌলতপুর",
+       "kind": "upazila"
+      },
+      {
+       "code": "manikganj-ghior",
+       "name": "Ghior",
+       "bn_name": "ঘিওর",
+       "kind": "upazila"
+      },
+      {
+       "code": "manikganj-harirampur",
+       "name": "Harirampur",
+       "bn_name": "হরিরামপুর",
+       "kind": "upazila"
+      },
+      {
+       "code": "manikganj-manikganj-sadar",
+       "name": "Manikganj Sadar",
+       "bn_name": "মানিকগঞ্জ সদর",
+       "kind": "upazila"
+      },
+      {
+       "code": "manikganj-saturia",
+       "name": "Saturia",
+       "bn_name": "সাটুরিয়া",
+       "kind": "upazila"
+      },
+      {
+       "code": "manikganj-shibalay",
+       "name": "Shibalay",
+       "bn_name": "শিবালয়",
+       "kind": "upazila"
+      },
+      {
+       "code": "manikganj-singair",
+       "name": "Singair",
+       "bn_name": "সিংগাইর",
+       "kind": "upazila"
+      }
+     ]
+    },
+    {
+     "code": "munshiganj",
+     "name": "Munshiganj",
+     "bn_name": "মুন্সিগঞ্জ",
+     "areas": [
+      {
+       "code": "munshiganj-gazaria",
+       "name": "Gazaria",
+       "bn_name": "গজারিয়া",
+       "kind": "upazila"
+      },
+      {
+       "code": "munshiganj-louhajang",
+       "name": "Louhajang",
+       "bn_name": "লৌহজং",
+       "kind": "upazila"
+      },
+      {
+       "code": "munshiganj-munshiganj-sadar",
+       "name": "Munshiganj Sadar",
+       "bn_name": "মুন্সিগঞ্জ সদর",
+       "kind": "upazila"
+      },
+      {
+       "code": "munshiganj-sirajdikhan",
+       "name": "Sirajdikhan",
+       "bn_name": "সিরাজদিখান",
+       "kind": "upazila"
+      },
+      {
+       "code": "munshiganj-sreenagar",
+       "name": "Sreenagar",
+       "bn_name": "শ্রীনগর",
+       "kind": "upazila"
+      },
+      {
+       "code": "munshiganj-tongibari",
+       "name": "Tongibari",
+       "bn_name": "টংগীবাড়ি",
+       "kind": "upazila"
+      }
+     ]
+    },
+    {
+     "code": "narayanganj",
+     "name": "Narayanganj",
+     "bn_name": "নারায়ণগঞ্জ",
+     "areas": [
+      {
+       "code": "narayanganj-araihazar",
+       "name": "Araihazar",
+       "bn_name": "আড়াইহাজার",
+       "kind": "upazila"
+      },
+      {
+       "code": "narayanganj-bandar",
+       "name": "Bandar",
+       "bn_name": "বন্দর",
+       "kind": "upazila"
+      },
+      {
+       "code": "narayanganj-narayanganj-sadar",
+       "name": "Narayanganj Sadar",
+       "bn_name": "নারায়নগঞ্জ সদর",
+       "kind": "upazila"
+      },
+      {
+       "code": "narayanganj-rupganj",
+       "name": "Rupganj",
+       "bn_name": "রূপগঞ্জ",
+       "kind": "upazila"
+      },
+      {
+       "code": "narayanganj-sonargaon",
+       "name": "Sonargaon",
+       "bn_name": "সোনারগাঁ",
+       "kind": "upazila"
+      }
+     ]
+    },
+    {
+     "code": "narsingdi",
+     "name": "Narsingdi",
+     "bn_name": "নরসিংদী",
+     "areas": [
+      {
+       "code": "narsingdi-belabo",
+       "name": "Belabo",
+       "bn_name": "বেলাবো",
+       "kind": "upazila"
+      },
+      {
+       "code": "narsingdi-manohardi",
+       "name": "Manohardi",
+       "bn_name": "মনোহরদী",
+       "kind": "upazila"
+      },
+      {
+       "code": "narsingdi-narsingdi-sadar",
+       "name": "Narsingdi Sadar",
+       "bn_name": "নরসিংদী সদর",
+       "kind": "upazila"
+      },
+      {
+       "code": "narsingdi-palash",
+       "name": "Palash",
+       "bn_name": "পলাশ",
+       "kind": "upazila"
+      },
+      {
+       "code": "narsingdi-raipura",
+       "name": "Raipura",
+       "bn_name": "রায়পুরা",
+       "kind": "upazila"
+      },
+      {
+       "code": "narsingdi-shibpur",
+       "name": "Shibpur",
+       "bn_name": "শিবপুর",
+       "kind": "upazila"
+      }
+     ]
+    },
+    {
+     "code": "rajbari",
+     "name": "Rajbari",
+     "bn_name": "রাজবাড়ী",
+     "areas": [
+      {
+       "code": "rajbari-baliakandi",
+       "name": "Baliakandi",
+       "bn_name": "বালিয়াকান্দি",
+       "kind": "upazila"
+      },
+      {
+       "code": "rajbari-goalanda",
+       "name": "Goalanda",
+       "bn_name": "গোয়ালন্দ",
+       "kind": "upazila"
+      },
+      {
+       "code": "rajbari-kalukhali",
+       "name": "Kalukhali",
+       "bn_name": "কালুখালী",
+       "kind": "upazila"
+      },
+      {
+       "code": "rajbari-pangsha",
+       "name": "Pangsha",
+       "bn_name": "পাংশা",
+       "kind": "upazila"
+      },
+      {
+       "code": "rajbari-rajbari-sadar",
+       "name": "Rajbari Sadar",
+       "bn_name": "রাজবাড়ী সদর",
+       "kind": "upazila"
+      }
+     ]
+    },
+    {
+     "code": "shariatpur",
+     "name": "Shariatpur",
+     "bn_name": "শরীয়তপুর",
+     "areas": [
+      {
+       "code": "shariatpur-bhedarganj",
+       "name": "Bhedarganj",
+       "bn_name": "ভেদরগঞ্জ",
+       "kind": "upazila"
+      },
+      {
+       "code": "shariatpur-damudya",
+       "name": "Damudya",
+       "bn_name": "ডামুড্যা",
+       "kind": "upazila"
+      },
+      {
+       "code": "shariatpur-gosairhat",
+       "name": "Gosairhat",
+       "bn_name": "গোসাইরহাট",
+       "kind": "upazila"
+      },
+      {
+       "code": "shariatpur-naria",
+       "name": "Naria",
+       "bn_name": "নড়িয়া",
+       "kind": "upazila"
+      },
+      {
+       "code": "shariatpur-shariatpur-sadar",
+       "name": "Shariatpur Sadar",
+       "bn_name": "শরিয়তপুর সদর",
+       "kind": "upazila"
+      },
+      {
+       "code": "shariatpur-zajira",
+       "name": "Zajira",
+       "bn_name": "জাজিরা",
+       "kind": "upazila"
+      }
+     ]
+    },
+    {
+     "code": "tangail",
+     "name": "Tangail",
+     "bn_name": "টাঙ্গাইল",
+     "areas": [
+      {
+       "code": "tangail-basail",
+       "name": "Basail",
+       "bn_name": "বাসাইল",
+       "kind": "upazila"
+      },
+      {
+       "code": "tangail-bhuanpur",
+       "name": "Bhuanpur",
+       "bn_name": "ভুয়াপুর",
+       "kind": "upazila"
+      },
+      {
+       "code": "tangail-delduar",
+       "name": "Delduar",
+       "bn_name": "দেলদুয়ার",
+       "kind": "upazila"
+      },
+      {
+       "code": "tangail-dhanbari",
+       "name": "Dhanbari",
+       "bn_name": "ধনবাড়ী",
+       "kind": "upazila"
+      },
+      {
+       "code": "tangail-ghatail",
+       "name": "Ghatail",
+       "bn_name": "ঘাটাইল",
+       "kind": "upazila"
+      },
+      {
+       "code": "tangail-gopalpur",
+       "name": "Gopalpur",
+       "bn_name": "গোপালপুর",
+       "kind": "upazila"
+      },
+      {
+       "code": "tangail-kalihati",
+       "name": "Kalihati",
+       "bn_name": "কালিহাতী",
+       "kind": "upazila"
+      },
+      {
+       "code": "tangail-madhupur",
+       "name": "Madhupur",
+       "bn_name": "মধুপুর",
+       "kind": "upazila"
+      },
+      {
+       "code": "tangail-mirzapur",
+       "name": "Mirzapur",
+       "bn_name": "মির্জাপুর",
+       "kind": "upazila"
+      },
+      {
+       "code": "tangail-nagarpur",
+       "name": "Nagarpur",
+       "bn_name": "নাগরপুর",
+       "kind": "upazila"
+      },
+      {
+       "code": "tangail-sakhipur",
+       "name": "Sakhipur",
+       "bn_name": "সখিপুর",
+       "kind": "upazila"
+      },
+      {
+       "code": "tangail-tangail-sadar",
+       "name": "Tangail Sadar",
+       "bn_name": "টাঙ্গাইল সদর",
+       "kind": "upazila"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "code": "khulna",
+   "name": "Khulna",
+   "bn_name": "খুলনা",
+   "districts": [
+    {
+     "code": "bagerhat",
+     "name": "Bagerhat",
+     "bn_name": "বাগেরহাট",
+     "areas": [
+      {
+       "code": "bagerhat-bagerhat-sadar",
+       "name": "Bagerhat Sadar",
+       "bn_name": "বাগেরহাট সদর",
+       "kind": "upazila"
+      },
+      {
+       "code": "bagerhat-chitalmari",
+       "name": "Chitalmari",
+       "bn_name": "চিতলমারী",
+       "kind": "upazila"
+      },
+      {
+       "code": "bagerhat-fakirhat",
+       "name": "Fakirhat",
+       "bn_name": "ফকিরহাট",
+       "kind": "upazila"
+      },
+      {
+       "code": "bagerhat-kachua",
+       "name": "Kachua",
+       "bn_name": "কচুয়া",
+       "kind": "upazila"
+      },
+      {
+       "code": "bagerhat-mollahat",
+       "name": "Mollahat",
+       "bn_name": "মোল্লাহাট",
+       "kind": "upazila"
+      },
+      {
+       "code": "bagerhat-mongla",
+       "name": "Mongla",
+       "bn_name": "মোংলা",
+       "kind": "upazila"
+      },
+      {
+       "code": "bagerhat-morelganj",
+       "name": "Morelganj",
+       "bn_name": "মোড়েলগঞ্জ",
+       "kind": "upazila"
+      },
+      {
+       "code": "bagerhat-rampal",
+       "name": "Rampal",
+       "bn_name": "রামপাল",
+       "kind": "upazila"
+      },
+      {
+       "code": "bagerhat-sharankhola",
+       "name": "Sharankhola",
+       "bn_name": "শরণখোলা",
+       "kind": "upazila"
+      }
+     ]
+    },
+    {
+     "code": "chuadanga",
+     "name": "Chuadanga",
+     "bn_name": "চুয়াডাঙ্গা",
+     "areas": [
+      {
+       "code": "chuadanga-alamdanga",
+       "name": "Alamdanga",
+       "bn_name": "আলমডাঙ্গা",
+       "kind": "upazila"
+      },
+      {
+       "code": "chuadanga-chuadanga-sadar",
+       "name": "Chuadanga Sadar",
+       "bn_name": "চুয়াডাঙ্গা সদর",
+       "kind": "upazila"
+      },
+      {
+       "code": "chuadanga-damurhuda",
+       "name": "Damurhuda",
+       "bn_name": "দামুড়হুদা",
+       "kind": "upazila"
+      },
+      {
+       "code": "chuadanga-jibannagar",
+       "name": "Jibannagar",
+       "bn_name": "জীবননগর",
+       "kind": "upazila"
+      }
+     ]
+    },
+    {
+     "code": "jashore",
+     "name": "Jashore",
+     "bn_name": "যশোর",
+     "areas": [
+      {
+       "code": "jashore-abhaynagar",
+       "name": "Abhaynagar",
+       "bn_name": "অভয়নগর",
+       "kind": "upazila"
+      },
+      {
+       "code": "jashore-bagharpara",
+       "name": "Bagharpara",
+       "bn_name": "বাঘারপাড়া",
+       "kind": "upazila"
+      },
+      {
+       "code": "jashore-chaugachha",
+       "name": "Chaugachha",
+       "bn_name": "চৌগাছা",
+       "kind": "upazila"
+      },
+      {
+       "code": "jashore-jashore-sadar",
+       "name": "Jashore Sadar",
+       "bn_name": "যশোর সদর",
+       "kind": "upazila"
+      },
+      {
+       "code": "jashore-jhikargachha",
+       "name": "Jhikargachha",
+       "bn_name": "ঝিকরগাছা",
+       "kind": "upazila"
+      },
+      {
+       "code": "jashore-keshabpur",
+       "name": "Keshabpur",
+       "bn_name": "কেশবপুর",
+       "kind": "upazila"
+      },
+      {
+       "code": "jashore-manirampur",
+       "name": "Manirampur",
+       "bn_name": "মণিরামপুর",
+       "kind": "upazila"
+      },
+      {
+       "code": "jashore-sharsha",
+       "name": "Sharsha",
+       "bn_name": "শার্শা",
+       "kind": "upazila"
+      }
+     ]
+    },
+    {
+     "code": "jhenaidah",
+     "name": "Jhenaidah",
+     "bn_name": "ঝিনাইদহ",
+     "areas": [
+      {
+       "code": "jhenaidah-harinakundu",
+       "name": "Harinakundu",
+       "bn_name": "হরিণাকুন্ডু",
+       "kind": "upazila"
+      },
+      {
+       "code": "jhenaidah-jhenaidah-sadar",
+       "name": "Jhenaidah Sadar",
+       "bn_name": "ঝিনাইদহ সদর",
+       "kind": "upazila"
+      },
+      {
+       "code": "jhenaidah-kaliganj",
+       "name": "Kaliganj",
+       "bn_name": "কালীগঞ্জ",
+       "kind": "upazila"
+      },
+      {
+       "code": "jhenaidah-kotchandpur",
+       "name": "Kotchandpur",
+       "bn_name": "কোটচাঁদপুর",
+       "kind": "upazila"
+      },
+      {
+       "code": "jhenaidah-maheshpur",
+       "name": "Maheshpur",
+       "bn_name": "মহেশপুর",
+       "kind": "upazila"
+      },
+      {
+       "code": "jhenaidah-shailkupa",
+       "name": "Shailkupa",
+       "bn_name": "শৈলকুপা",
+       "kind": "upazila"
+      }
+     ]
+    },
+    {
+     "code": "khulna",
+     "name": "Khulna",
+     "bn_name": "খুলনা",
+     "areas": [
+      {
+       "code": "khulna-aranghata",
+       "name": "Aranghata",
+       "bn_name": "আড়ংঘাটা",
+       "kind": "thana"
+      },
+      {
+       "code": "khulna-batiaghata",
+       "name": "Batiaghata",
+       "bn_name": "বটিয়াঘাটা",
+       "kind": "upazila"
+      },
+      {
+       "code": "khulna-dacope",
+       "name": "Dacope",
+       "bn_name": "দাকোপ",
+       "kind": "upazila"
+      },
+      {
+       "code": "khulna-daulatpur",
+       "name": "Daulatpur",
+       "bn_name": "দৌলতপুর",
+       "kind": "thana"
+      },
+      {
+       "code": "khulna-dighalia",
+       "name": "Dighalia",
+       "bn_name": "দিঘলিয়া",
+       "kind": "upazila"
+      },
+      {
+       "code": "khulna-dumuria",
+       "name": "Dumuria",
+       "bn_name": "ডুমুরিয়া",
+       "kind": "upazila"
+      },
+      {
+       "code": "khulna-harintana",
+       "name": "Harintana",
+       "bn_name": "হরিণটানা",
+       "kind": "thana"
+      },
+      {
+       "code": "khulna-khalishpur",
+       "name": "Khalishpur",
+       "bn_name": "খালিশপুর",
+       "kind": "thana"
+      },
+      {
+       "code": "khulna-khan-jahan-ali",
+       "name": "Khan Jahan Ali",
+       "bn_name": "খানজাহান আলী",
+       "kind": "thana"
+      },
+      {
+       "code": "khulna-khulna-sadar",
+       "name": "Khulna Sadar",
+       "bn_name": "খুলনা সদর",
+       "kind": "thana"
+      },
+      {
+       "code": "khulna-koyra",
+       "name": "Koyra",
+       "bn_name": "কয়রা",
+       "kind": "upazila"
+      },
+      {
+       "code": "khulna-labanchara",
+       "name": "Labanchara",
+       "bn_name": "লবণচরা",
+       "kind": "thana"
+      },
+      {
+       "code": "khulna-paikgachha",
+       "name": "Paikgachha",
+       "bn_name": "পাইকগাছা",
+       "kind": "upazila"
+      },
+      {
+       "code": "khulna-phultala",
+       "name": "Phultala",
+       "bn_name": "ফুলতলা",
+       "kind": "upazila"
+      },
+      {
+       "code": "khulna-rupsa",
+       "name": "Rupsa",
+       "bn_name": "রূপসা",
+       "kind": "upazila"
+      },
+      {
+       "code": "khulna-sonadanga",
+       "name": "Sonadanga",
+       "bn_name": "সোনাডাঙ্গা",
+       "kind": "thana"
+      },
+      {
+       "code": "khulna-terokhada",
+       "name": "Terokhada",
+       "bn_name": "তেরখাদা",
+       "kind": "upazila"
+      }
+     ]
+    },
+    {
+     "code": "kushtia",
+     "name": "Kushtia",
+     "bn_name": "কুষ্টিয়া",
+     "areas": [
+      {
+       "code": "kushtia-bheramara",
+       "name": "Bheramara",
+       "bn_name": "ভেড়ামারা",
+       "kind": "upazila"
+      },
+      {
+       "code": "kushtia-daulatpur",
+       "name": "Daulatpur",
+       "bn_name": "দৌলতপুর",
+       "kind": "upazila"
+      },
+      {
+       "code": "kushtia-khoksa",
+       "name": "Khoksa",
+       "bn_name": "খোকসা",
+       "kind": "upazila"
+      },
+      {
+       "code": "kushtia-kumarkhali",
+       "name": "Kumarkhali",
+       "bn_name": "কুমারখালী",
+       "kind": "upazila"
+      },
+      {
+       "code": "kushtia-kushtia-sadar",
+       "name": "Kushtia Sadar",
+       "bn_name": "কুষ্টিয়া সদর",
+       "kind": "upazila"
+      },
+      {
+       "code": "kushtia-mirpur",
+       "name": "Mirpur",
+       "bn_name": "মিরপুর",
+       "kind": "upazila"
+      }
+     ]
+    },
+    {
+     "code": "magura",
+     "name": "Magura",
+     "bn_name": "মাগুরা",
+     "areas": [
+      {
+       "code": "magura-magura-sadar",
+       "name": "Magura Sadar",
+       "bn_name": "মাগুরা সদর",
+       "kind": "upazila"
+      },
+      {
+       "code": "magura-mohammadpur",
+       "name": "Mohammadpur",
+       "bn_name": "মহম্মদপুর",
+       "kind": "upazila"
+      },
+      {
+       "code": "magura-shalikha",
+       "name": "Shalikha",
+       "bn_name": "শালিখা",
+       "kind": "upazila"
+      },
+      {
+       "code": "magura-sreepur",
+       "name": "Sreepur",
+       "bn_name": "শ্রীপুর",
+       "kind": "upazila"
+      }
+     ]
+    },
+    {
+     "code": "meherpur",
+     "name": "Meherpur",
+     "bn_name": "মেহেরপুর",
+     "areas": [
+      {
+       "code": "meherpur-gangni",
+       "name": "Gangni",
+       "bn_name": "গাংনী",
+       "kind": "upazila"
+      },
+      {
+       "code": "meherpur-meherpur-sadar",
+       "name": "Meherpur Sadar",
+       "bn_name": "মেহেরপুর সদর",
+       "kind": "upazila"
+      },
+      {
+       "code": "meherpur-mujibnagar",
+       "name": "Mujibnagar",
+       "bn_name": "মুজিবনগর",
+       "kind": "upazila"
+      }
+     ]
+    },
+    {
+     "code": "narail",
+     "name": "Narail",
+     "bn_name": "নড়াইল",
+     "areas": [
+      {
+       "code": "narail-kalia",
+       "name": "Kalia",
+       "bn_name": "কালিয়া",
+       "kind": "upazila"
+      },
+      {
+       "code": "narail-lohagara",
+       "name": "Lohagara",
+       "bn_name": "লোহাগড়া",
+       "kind": "upazila"
+      },
+      {
+       "code": "narail-narail-sadar",
+       "name": "Narail Sadar",
+       "bn_name": "নড়াইল সদর",
+       "kind": "upazila"
+      }
+     ]
+    },
+    {
+     "code": "satkhira",
+     "name": "Satkhira",
+     "bn_name": "সাতক্ষীরা",
+     "areas": [
+      {
+       "code": "satkhira-ashashuni",
+       "name": "Ashashuni",
+       "bn_name": "আশাশুনি",
+       "kind": "upazila"
+      },
+      {
+       "code": "satkhira-debhata",
+       "name": "Debhata",
+       "bn_name": "দেবহাটা",
+       "kind": "upazila"
+      },
+      {
+       "code": "satkhira-kalaroa",
+       "name": "Kalaroa",
+       "bn_name": "কলারোয়া",
+       "kind": "upazila"
+      },
+      {
+       "code": "satkhira-kaliganj",
+       "name": "Kaliganj",
+       "bn_name": "কালিগঞ্জ",
+       "kind": "upazila"
+      },
+      {
+       "code": "satkhira-satkhira-sadar",
+       "name": "Satkhira Sadar",
+       "bn_name": "সাতক্ষীরা সদর",
+       "kind": "upazila"
+      },
+      {
+       "code": "satkhira-shyamnagar",
+       "name": "Shyamnagar",
+       "bn_name": "শ্যামনগর",
+       "kind": "upazila"
+      },
+      {
+       "code": "satkhira-tala",
+       "name": "Tala",
+       "bn_name": "তালা",
+       "kind": "upazila"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "code": "mymensingh",
+   "name": "Mymensingh",
+   "bn_name": "ময়মনসিংহ",
+   "districts": [
+    {
+     "code": "jamalpur",
+     "name": "Jamalpur",
+     "bn_name": "জামালপুর",
+     "areas": [
+      {
+       "code": "jamalpur-bakshiganj",
+       "name": "Bakshiganj",
+       "bn_name": "বকশীগঞ্জ",
+       "kind": "upazila"
+      },
+      {
+       "code": "jamalpur-dewanganj",
+       "name": "Dewanganj",
+       "bn_name": "দেওয়ানগঞ্জ",
+       "kind": "upazila"
+      },
+      {
+       "code": "jamalpur-islampur",
+       "name": "Islampur",
+       "bn_name": "ইসলামপুর",
+       "kind": "upazila"
+      },
+      {
+       "code": "jamalpur-jamalpur-sadar",
+       "name": "Jamalpur Sadar",
+       "bn_name": "জামালপুর সদর",
+       "kind": "upazila"
+      },
+      {
+       "code": "jamalpur-madarganj",
+       "name": "Madarganj",
+       "bn_name": "মাদারগঞ্জ",
+       "kind": "upazila"
+      },
+      {
+       "code": "jamalpur-melandaha",
+       "name": "Melandaha",
+       "bn_name": "মেলান্দহ",
+       "kind": "upazila"
+      },
+      {
+       "code": "jamalpur-sarishabari",
+       "name": "Sarishabari",
+       "bn_name": "সরিষাবাড়ী",
+       "kind": "upazila"
+      }
+     ]
+    },
+    {
+     "code": "mymensingh",
+     "name": "Mymensingh",
+     "bn_name": "ময়মনসিংহ",
+     "areas": [
+      {
+       "code": "mymensingh-bhaluka",
+       "name": "Bhaluka",
+       "bn_name": "ভালুকা",
+       "kind": "upazila"
+      },
+      {
+       "code": "mymensingh-dhobaura",
+       "name": "Dhobaura",
+       "bn_name": "ধোবাউড়া",
+       "kind": "upazila"
+      },
+      {
+       "code": "mymensingh-fulbaria",
+       "name": "Fulbaria",
+       "bn_name": "ফুলবাড়ীয়া",
+       "kind": "upazila"
+      },
+      {
+       "code": "mymensingh-fulpur",
+       "name": "Fulpur",
+       "bn_name": "ফুলপুর",
+       "kind": "upazila"
+      },
+      {
+       "code": "mymensingh-gafargaon",
+       "name": "Gafargaon",
+       "bn_name": "গফরগাঁও",
+       "kind": "upazila"
+      },
+      {
+       "code": "mymensingh-gouripur",
+       "name": "Gouripur",
+       "bn_name": "গৌরীপুর",
+       "kind": "upazila"
+      },
+      {
+       "code": "mymensingh-haluaghat",
+       "name": "Haluaghat",
+       "bn_name": "হালুয়াঘাট",
+       "kind": "upazila"
+      },
+      {
+       "code": "mymensingh-ishwarganj",
+       "name": "Ishwarganj",
+       "bn_name": "ঈশ্বরগঞ্জ",
+       "kind": "upazila"
+      },
+      {
+       "code": "mymensingh-muktagachha",
+       "name": "Muktagachha",
+       "bn_name": "মুক্তাগাছা",
+       "kind": "upazila"
+      },
+      {
+       "code": "mymensingh-mymensingh-sadar",
+       "name": "Mymensingh Sadar",
+       "bn_name": "ময়মনসিংহ সদর",
+       "kind": "upazila"
+      },
+      {
+       "code": "mymensingh-nandail",
+       "name": "Nandail",
+       "bn_name": "নান্দাইল",
+       "kind": "upazila"
+      },
+      {
+       "code": "mymensingh-tarakanda",
+       "name": "Tarakanda",
+       "bn_name": "তারাকান্দা",
+       "kind": "upazila"
+      },
+      {
+       "code": "mymensingh-trishal",
+       "name": "Trishal",
+       "bn_name": "ত্রিশাল",
+       "kind": "upazila"
+      }
+     ]
+    },
+    {
+     "code": "netrakona",
+     "name": "Netrakona",
+     "bn_name": "নেত্রকোণা",
+     "areas": [
+      {
+       "code": "netrakona-atpara",
+       "name": "Atpara",
+       "bn_name": "আটপাড়া",
+       "kind": "upazila"
+      },
+      {
+       "code": "netrakona-barhatta",
+       "name": "Barhatta",
+       "bn_name": "বারহাট্টা",
+       "kind": "upazila"
+      },
+      {
+       "code": "netrakona-durgapur",
+       "name": "Durgapur",
+       "bn_name": "দুর্গাপুর",
+       "kind": "upazila"
+      },
+      {
+       "code": "netrakona-kalmakanda",
+       "name": "Kalmakanda",
+       "bn_name": "কলমাকান্দা",
+       "kind": "upazila"
+      },
+      {
+       "code": "netrakona-kendua",
+       "name": "Kendua",
+       "bn_name": "কেন্দুয়া",
+       "kind": "upazila"
+      },
+      {
+       "code": "netrakona-khaliajuri",
+       "name": "Khaliajuri",
+       "bn_name": "খালিয়াজুরী",
+       "kind": "upazila"
+      },
+      {
+       "code": "netrakona-madan",
+       "name": "Madan",
+       "bn_name": "মদন",
+       "kind": "upazila"
+      },
+      {
+       "code": "netrakona-mohanganj",
+       "name": "Mohanganj",
+       "bn_name": "মোহনগঞ্জ",
+       "kind": "upazila"
+      },
+      {
+       "code": "netrakona-netrakona-sadar",
+       "name": "Netrakona Sadar",
+       "bn_name": "নেত্রকোণা সদর",
+       "kind": "upazila"
+      },
+      {
+       "code": "netrakona-purbadhala",
+       "name": "Purbadhala",
+       "bn_name": "পূর্বধলা",
+       "kind": "upazila"
+      }
+     ]
+    },
+    {
+     "code": "sherpur",
+     "name": "Sherpur",
+     "bn_name": "শেরপুর",
+     "areas": [
+      {
+       "code": "sherpur-jhenaigati",
+       "name": "Jhenaigati",
+       "bn_name": "ঝিনাইগাতী",
+       "kind": "upazila"
+      },
+      {
+       "code": "sherpur-nakla",
+       "name": "Nakla",
+       "bn_name": "নকলা",
+       "kind": "upazila"
+      },
+      {
+       "code": "sherpur-nalitabari",
+       "name": "Nalitabari",
+       "bn_name": "নালিতাবাড়ী",
+       "kind": "upazila"
+      },
+      {
+       "code": "sherpur-sherpur-sadar",
+       "name": "Sherpur Sadar",
+       "bn_name": "শেরপুর সদর",
+       "kind": "upazila"
+      },
+      {
+       "code": "sherpur-sreebardi",
+       "name": "Sreebardi",
+       "bn_name": "শ্রীবরদী",
+       "kind": "upazila"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "code": "rajshahi",
+   "name": "Rajshahi",
+   "bn_name": "রাজশাহী",
+   "districts": [
+    {
+     "code": "bogura",
+     "name": "Bogura",
+     "bn_name": "বগুড়া",
+     "areas": [
+      {
+       "code": "bogura-adamdighi",
+       "name": "Adamdighi",
+       "bn_name": "আদমদিঘি",
+       "kind": "upazila"
+      },
+      {
+       "code": "bogura-bogura-sadar",
+       "name": "Bogura Sadar",
+       "bn_name": "বগুড়া সদর",
+       "kind": "upazila"
+      },
+      {
+       "code": "bogura-dhunat",
+       "name": "Dhunat",
+       "bn_name": "ধুনট",
+       "kind": "upazila"
+      },
+      {
+       "code": "bogura-dupchachia",
+       "name": "Dupchachia",
+       "bn_name": "দুপচাচিঁয়া",
+       "kind": "upazila"
+      },
+      {
+       "code": "bogura-gabtali",
+       "name": "Gabtali",
+       "bn_name": "গাবতলী",
+       "kind": "upazila"
+      },
+      {
+       "code": "bogura-kahaloo",
+       "name": "Kahaloo",
+       "bn_name": "কাহালু",
+       "kind": "upazila"
+      },
+      {
+       "code": "bogura-nandigram",
+       "name": "Nandigram",
+       "bn_name": "নন্দিগ্রাম",
+       "kind": "upazila"
+      },
+      {
+       "code": "bogura-sariakandi",
+       "name": "Sariakandi",
+       "bn_name": "সারিয়াকান্দি",
+       "kind": "upazila"
+      },
+      {
+       "code": "bogura-shajahanpur",
+       "name": "Shajahanpur",
+       "bn_name": "শাজাহানপুর",
+       "kind": "upazila"
+      },
+      {
+       "code": "bogura-sherpur",
+       "name": "Sherpur",
+       "bn_name": "শেরপুর",
+       "kind": "upazila"
+      },
+      {
+       "code": "bogura-shibganj",
+       "name": "Shibganj",
+       "bn_name": "শিবগঞ্জ",
+       "kind": "upazila"
+      },
+      {
+       "code": "bogura-sonatala",
+       "name": "Sonatala",
+       "bn_name": "সোনাতলা",
+       "kind": "upazila"
+      }
+     ]
+    },
+    {
+     "code": "chapainababganj",
+     "name": "Chapainababganj",
+     "bn_name": "চাঁপাইনবাবগঞ্জ",
+     "areas": [
+      {
+       "code": "chapainababganj-bholahat",
+       "name": "Bholahat",
+       "bn_name": "ভোলাহাট",
+       "kind": "upazila"
+      },
+      {
+       "code": "chapainababganj-chapainawabganj-sadar",
+       "name": "Chapainawabganj Sadar",
+       "bn_name": "চাঁপাইনবাবগঞ্জ সদর",
+       "kind": "upazila"
+      },
+      {
+       "code": "chapainababganj-gomastapur",
+       "name": "Gomastapur",
+       "bn_name": "গোমস্তাপুর",
+       "kind": "upazila"
+      },
+      {
+       "code": "chapainababganj-nachole",
+       "name": "Nachole",
+       "bn_name": "নাচোল",
+       "kind": "upazila"
+      },
+      {
+       "code": "chapainababganj-shibganj",
+       "name": "Shibganj",
+       "bn_name": "শিবগঞ্জ",
+       "kind": "upazila"
+      }
+     ]
+    },
+    {
+     "code": "joypurhat",
+     "name": "Joypurhat",
+     "bn_name": "জয়পুরহাট",
+     "areas": [
+      {
+       "code": "joypurhat-akkelpur",
+       "name": "Akkelpur",
+       "bn_name": "আক্কেলপুর",
+       "kind": "upazila"
+      },
+      {
+       "code": "joypurhat-joypurhat-sadar",
+       "name": "Joypurhat Sadar",
+       "bn_name": "জয়পুরহাট সদর",
+       "kind": "upazila"
+      },
+      {
+       "code": "joypurhat-kalai",
+       "name": "Kalai",
+       "bn_name": "কালাই",
+       "kind": "upazila"
+      },
+      {
+       "code": "joypurhat-khetlal",
+       "name": "Khetlal",
+       "bn_name": "ক্ষেতলাল",
+       "kind": "upazila"
+      },
+      {
+       "code": "joypurhat-panchbibi",
+       "name": "Panchbibi",
+       "bn_name": "পাঁচবিবি",
+       "kind": "upazila"
+      }
+     ]
+    },
+    {
+     "code": "naogaon",
+     "name": "Naogaon",
+     "bn_name": "নওগাঁ",
+     "areas": [
+      {
+       "code": "naogaon-atrai",
+       "name": "Atrai",
+       "bn_name": "আত্রাই",
+       "kind": "upazila"
+      },
+      {
+       "code": "naogaon-badalgachhi",
+       "name": "Badalgachhi",
+       "bn_name": "বদলগাছী",
+       "kind": "upazila"
+      },
+      {
+       "code": "naogaon-dhamoirhat",
+       "name": "Dhamoirhat",
+       "bn_name": "ধামইরহাট",
+       "kind": "upazila"
+      },
+      {
+       "code": "naogaon-mahadebpur",
+       "name": "Mahadebpur",
+       "bn_name": "মহাদেবপুর",
+       "kind": "upazila"
+      },
+      {
+       "code": "naogaon-manda",
+       "name": "Manda",
+       "bn_name": "মান্দা",
+       "kind": "upazila"
+      },
+      {
+       "code": "naogaon-naogaon-sadar",
+       "name": "Naogaon Sadar",
+       "bn_name": "নওগাঁ সদর",
+       "kind": "upazila"
+      },
+      {
+       "code": "naogaon-niamatpur",
+       "name": "Niamatpur",
+       "bn_name": "নিয়ামতপুর",
+       "kind": "upazila"
+      },
+      {
+       "code": "naogaon-patnitala",
+       "name": "Patnitala",
+       "bn_name": "পত্নিতলা",
+       "kind": "upazila"
+      },
+      {
+       "code": "naogaon-porsha",
+       "name": "Porsha",
+       "bn_name": "পোরশা",
+       "kind": "upazila"
+      },
+      {
+       "code": "naogaon-raninagar",
+       "name": "Raninagar",
+       "bn_name": "রাণীনগর",
+       "kind": "upazila"
+      },
+      {
+       "code": "naogaon-sapahar",
+       "name": "Sapahar",
+       "bn_name": "সাপাহার",
+       "kind": "upazila"
+      }
+     ]
+    },
+    {
+     "code": "natore",
+     "name": "Natore",
+     "bn_name": "নাটোর",
+     "areas": [
+      {
+       "code": "natore-bagatipara",
+       "name": "Bagatipara",
+       "bn_name": "বাগাতিপাড়া",
+       "kind": "upazila"
+      },
+      {
+       "code": "natore-baraigram",
+       "name": "Baraigram",
+       "bn_name": "বড়াইগ্রাম",
+       "kind": "upazila"
+      },
+      {
+       "code": "natore-gurudaspur",
+       "name": "Gurudaspur",
+       "bn_name": "গুরুদাসপুর",
+       "kind": "upazila"
+      },
+      {
+       "code": "natore-lalpur",
+       "name": "Lalpur",
+       "bn_name": "লালপুর",
+       "kind": "upazila"
+      },
+      {
+       "code": "natore-naldanga",
+       "name": "Naldanga",
+       "bn_name": "নলডাঙ্গা",
+       "kind": "upazila"
+      },
+      {
+       "code": "natore-natore-sadar",
+       "name": "Natore Sadar",
+       "bn_name": "নাটোর সদর",
+       "kind": "upazila"
+      },
+      {
+       "code": "natore-singra",
+       "name": "Singra",
+       "bn_name": "সিংড়া",
+       "kind": "upazila"
+      }
+     ]
+    },
+    {
+     "code": "pabna",
+     "name": "Pabna",
+     "bn_name": "পাবনা",
+     "areas": [
+      {
+       "code": "pabna-atgharia",
+       "name": "Atgharia",
+       "bn_name": "আটঘরিয়া",
+       "kind": "upazila"
+      },
+      {
+       "code": "pabna-bera",
+       "name": "Bera",
+       "bn_name": "বেড়া",
+       "kind": "upazila"
+      },
+      {
+       "code": "pabna-bhangura",
+       "name": "Bhangura",
+       "bn_name": "ভাঙ্গুড়া",
+       "kind": "upazila"
+      },
+      {
+       "code": "pabna-chatmohar",
+       "name": "Chatmohar",
+       "bn_name": "চাটমোহর",
+       "kind": "upazila"
+      },
+      {
+       "code": "pabna-faridpur",
+       "name": "Faridpur",
+       "bn_name": "ফরিদপুর",
+       "kind": "upazila"
+      },
+      {
+       "code": "pabna-ishwardi",
+       "name": "Ishwardi",
+       "bn_name": "ঈশ্বরদী",
+       "kind": "upazila"
+      },
+      {
+       "code": "pabna-pabna-sadar",
+       "name": "Pabna Sadar",
+       "bn_name": "পাবনা সদর",
+       "kind": "upazila"
+      },
+      {
+       "code": "pabna-santhia",
+       "name": "Santhia",
+       "bn_name": "সাঁথিয়া",
+       "kind": "upazila"
+      },
+      {
+       "code": "pabna-sujanagar",
+       "name": "Sujanagar",
+       "bn_name": "সুজানগর",
+       "kind": "upazila"
+      }
+     ]
+    },
+    {
+     "code": "rajshahi",
+     "name": "Rajshahi",
+     "bn_name": "রাজশাহী",
+     "areas": [
+      {
+       "code": "rajshahi-airport",
+       "name": "Airport",
+       "bn_name": "বিমানবন্দর",
+       "kind": "thana"
+      },
+      {
+       "code": "rajshahi-bagha",
+       "name": "Bagha",
+       "bn_name": "বাঘা",
+       "kind": "upazila"
+      },
+      {
+       "code": "rajshahi-bagmara",
+       "name": "Bagmara",
+       "bn_name": "বাগমারা",
+       "kind": "upazila"
+      },
+      {
+       "code": "rajshahi-belpukur",
+       "name": "Belpukur",
+       "bn_name": "বেলপুকুর",
+       "kind": "thana"
+      },
+      {
+       "code": "rajshahi-boalia",
+       "name": "Boalia",
+       "bn_name": "বোয়ালিয়া",
+       "kind": "thana"
+      },
+      {
+       "code": "rajshahi-chandrima",
+       "name": "Chandrima",
+       "bn_name": "চন্দ্রিমা",
+       "kind": "thana"
+      },
+      {
+       "code": "rajshahi-charghat",
+       "name": "Charghat",
+       "bn_name": "চারঘাট",
+       "kind": "upazila"
+      },
+      {
+       "code": "rajshahi-damkura",
+       "name": "Damkura",
+       "bn_name": "দামকুড়া",
+       "kind": "thana"
+      },
+      {
+       "code": "rajshahi-durgapur",
+       "name": "Durgapur",
+       "bn_name": "দুর্গাপুর",
+       "kind": "upazila"
+      },
+      {
+       "code": "rajshahi-godagari",
+       "name": "Godagari",
+       "bn_name": "গোদাগাড়ী",
+       "kind": "upazila"
+      },
+      {
+       "code": "rajshahi-karnahar",
+       "name": "Karnahar",
+       "bn_name": "কর্ণহার",
+       "kind": "thana"
+      },
+      {
+       "code": "rajshahi-kashiadanga",
+       "name": "Kashiadanga",
+       "bn_name": "কাশিয়াডাঙ্গা",
+       "kind": "thana"
+      },
+      {
+       "code": "rajshahi-katakhali",
+       "name": "Katakhali",
+       "bn_name": "কাটাখালী",
+       "kind": "thana"
+      },
+      {
+       "code": "rajshahi-mohanpur",
+       "name": "Mohanpur",
+       "bn_name": "মোহনপুর",
+       "kind": "upazila"
+      },
+      {
+       "code": "rajshahi-motihar",
+       "name": "Motihar",
+       "bn_name": "মতিহার",
+       "kind": "thana"
+      },
+      {
+       "code": "rajshahi-paba",
+       "name": "Paba",
+       "bn_name": "পবা",
+       "kind": "upazila"
+      },
+      {
+       "code": "rajshahi-puthia",
+       "name": "Puthia",
+       "bn_name": "পুঠিয়া",
+       "kind": "upazila"
+      },
+      {
+       "code": "rajshahi-rajpara",
+       "name": "Rajpara",
+       "bn_name": "রাজপাড়া",
+       "kind": "thana"
+      },
+      {
+       "code": "rajshahi-shah-makhdum",
+       "name": "Shah Makhdum",
+       "bn_name": "শাহ মখদুম",
+       "kind": "thana"
+      },
+      {
+       "code": "rajshahi-tanore",
+       "name": "Tanore",
+       "bn_name": "তানোর",
+       "kind": "upazila"
+      }
+     ]
+    },
+    {
+     "code": "sirajganj",
+     "name": "Sirajganj",
+     "bn_name": "সিরাজগঞ্জ",
+     "areas": [
+      {
+       "code": "sirajganj-belkuchi",
+       "name": "Belkuchi",
+       "bn_name": "বেলকুচি",
+       "kind": "upazila"
+      },
+      {
+       "code": "sirajganj-chouhali",
+       "name": "Chouhali",
+       "bn_name": "চৌহালি",
+       "kind": "upazila"
+      },
+      {
+       "code": "sirajganj-kamarkhanda",
+       "name": "Kamarkhanda",
+       "bn_name": "কামারখন্দ",
+       "kind": "upazila"
+      },
+      {
+       "code": "sirajganj-kazipur",
+       "name": "Kazipur",
+       "bn_name": "কাজীপুর",
+       "kind": "upazila"
+      },
+      {
+       "code": "sirajganj-rayganj",
+       "name": "Rayganj",
+       "bn_name": "রায়গঞ্জ",
+       "kind": "upazila"
+      },
+      {
+       "code": "sirajganj-shahjadpur",
+       "name": "Shahjadpur",
+       "bn_name": "শাহজাদপুর",
+       "kind": "upazila"
+      },
+      {
+       "code": "sirajganj-sirajganj-sadar",
+       "name": "Sirajganj Sadar",
+       "bn_name": "সিরাজগঞ্জ সদর",
+       "kind": "upazila"
+      },
+      {
+       "code": "sirajganj-tarash",
+       "name": "Tarash",
+       "bn_name": "তাড়াশ",
+       "kind": "upazila"
+      },
+      {
+       "code": "sirajganj-ullapara",
+       "name": "Ullapara",
+       "bn_name": "উল্লাপাড়া",
+       "kind": "upazila"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "code": "rangpur",
+   "name": "Rangpur",
+   "bn_name": "রংপুর",
+   "districts": [
+    {
+     "code": "dinajpur",
+     "name": "Dinajpur",
+     "bn_name": "দিনাজপুর",
+     "areas": [
+      {
+       "code": "dinajpur-birampur",
+       "name": "Birampur",
+       "bn_name": "বিরামপুর",
+       "kind": "upazila"
+      },
+      {
+       "code": "dinajpur-birganj",
+       "name": "Birganj",
+       "bn_name": "বীরগঞ্জ",
+       "kind": "upazila"
+      },
+      {
+       "code": "dinajpur-birol",
+       "name": "Birol",
+       "bn_name": "বিরল",
+       "kind": "upazila"
+      },
+      {
+       "code": "dinajpur-bochaganj",
+       "name": "Bochaganj",
+       "bn_name": "বোচাগঞ্জ",
+       "kind": "upazila"
+      },
+      {
+       "code": "dinajpur-chirirbandar",
+       "name": "Chirirbandar",
+       "bn_name": "চিরিরবন্দর",
+       "kind": "upazila"
+      },
+      {
+       "code": "dinajpur-dinajpur-sadar",
+       "name": "Dinajpur Sadar",
+       "bn_name": "দিনাজপুর সদর",
+       "kind": "upazila"
+      },
+      {
+       "code": "dinajpur-fulbari",
+       "name": "Fulbari",
+       "bn_name": "ফুলবাড়ী",
+       "kind": "upazila"
+      },
+      {
+       "code": "dinajpur-ghoraghat",
+       "name": "Ghoraghat",
+       "bn_name": "ঘোড়াঘাট",
+       "kind": "upazila"
+      },
+      {
+       "code": "dinajpur-hakimpur",
+       "name": "Hakimpur",
+       "bn_name": "হাকিমপুর",
+       "kind": "upazila"
+      },
+      {
+       "code": "dinajpur-kaharole",
+       "name": "Kaharole",
+       "bn_name": "কাহারোল",
+       "kind": "upazila"
+      },
+      {
+       "code": "dinajpur-khansama",
+       "name": "Khansama",
+       "bn_name": "খানসামা",
+       "kind": "upazila"
+      },
+      {
+       "code": "dinajpur-nababganj",
+       "name": "Nababganj",
+       "bn_name": "নবাবগঞ্জ",
+       "kind": "upazila"
+      },
+      {
+       "code": "dinajpur-parbatipur",
+       "name": "Parbatipur",
+       "bn_name": "পার্বতীপুর",
+       "kind": "upazila"
+      }
+     ]
+    },
+    {
+     "code": "gaibandha",
+     "name": "Gaibandha",
+     "bn_name": "গাইবান্ধা",
+     "areas": [
+      {
+       "code": "gaibandha-fulchhari",
+       "name": "Fulchhari",
+       "bn_name": "ফুলছড়ি",
+       "kind": "upazila"
+      },
+      {
+       "code": "gaibandha-gaibandha-sadar",
+       "name": "Gaibandha Sadar",
+       "bn_name": "গাইবান্ধা সদর",
+       "kind": "upazila"
+      },
+      {
+       "code": "gaibandha-gobindaganj",
+       "name": "Gobindaganj",
+       "bn_name": "গোবিন্দগঞ্জ",
+       "kind": "upazila"
+      },
+      {
+       "code": "gaibandha-palashbari",
+       "name": "Palashbari",
+       "bn_name": "পলাশবাড়ী",
+       "kind": "upazila"
+      },
+      {
+       "code": "gaibandha-sadullapur",
+       "name": "Sadullapur",
+       "bn_name": "সাদুল্লাপুর",
+       "kind": "upazila"
+      },
+      {
+       "code": "gaibandha-saghata",
+       "name": "Saghata",
+       "bn_name": "সাঘাটা",
+       "kind": "upazila"
+      },
+      {
+       "code": "gaibandha-sundarganj",
+       "name": "Sundarganj",
+       "bn_name": "সুন্দরগঞ্জ",
+       "kind": "upazila"
+      }
+     ]
+    },
+    {
+     "code": "kurigram",
+     "name": "Kurigram",
+     "bn_name": "কুড়িগ্রাম",
+     "areas": [
+      {
+       "code": "kurigram-bhurungamari",
+       "name": "Bhurungamari",
+       "bn_name": "ভুরুঙ্গামারী",
+       "kind": "upazila"
+      },
+      {
+       "code": "kurigram-chilmari",
+       "name": "Chilmari",
+       "bn_name": "চিলমারী",
+       "kind": "upazila"
+      },
+      {
+       "code": "kurigram-kurigram-sadar",
+       "name": "Kurigram Sadar",
+       "bn_name": "কুড়িগ্রাম সদর",
+       "kind": "upazila"
+      },
+      {
+       "code": "kurigram-nageshwari",
+       "name": "Nageshwari",
+       "bn_name": "নাগেশ্বরী",
+       "kind": "upazila"
+      },
+      {
+       "code": "kurigram-phulbari",
+       "name": "Phulbari",
+       "bn_name": "ফুলবাড়ী",
+       "kind": "upazila"
+      },
+      {
+       "code": "kurigram-rajarhat",
+       "name": "Rajarhat",
+       "bn_name": "রাজারহাট",
+       "kind": "upazila"
+      },
+      {
+       "code": "kurigram-rajibpur",
+       "name": "Rajibpur",
+       "bn_name": "চর রাজিবপুর",
+       "kind": "upazila"
+      },
+      {
+       "code": "kurigram-roumari",
+       "name": "Roumari",
+       "bn_name": "রৌমারী",
+       "kind": "upazila"
+      },
+      {
+       "code": "kurigram-ulipur",
+       "name": "Ulipur",
+       "bn_name": "উলিপুর",
+       "kind": "upazila"
+      }
+     ]
+    },
+    {
+     "code": "lalmonirhat",
+     "name": "Lalmonirhat",
+     "bn_name": "লালমনিরহাট",
+     "areas": [
+      {
+       "code": "lalmonirhat-aditmari",
+       "name": "Aditmari",
+       "bn_name": "আদিতমারী",
+       "kind": "upazila"
+      },
+      {
+       "code": "lalmonirhat-hatibandha",
+       "name": "Hatibandha",
+       "bn_name": "হাতীবান্ধা",
+       "kind": "upazila"
+      },
+      {
+       "code": "lalmonirhat-kaliganj",
+       "name": "Kaliganj",
+       "bn_name": "কালীগঞ্জ",
+       "kind": "upazila"
+      },
+      {
+       "code": "lalmonirhat-lalmonirhat-sadar",
+       "name": "Lalmonirhat Sadar",
+       "bn_name": "লালমনিরহাট সদর",
+       "kind": "upazila"
+      },
+      {
+       "code": "lalmonirhat-patgram",
+       "name": "Patgram",
+       "bn_name": "পাটগ্রাম",
+       "kind": "upazila"
+      }
+     ]
+    },
+    {
+     "code": "nilphamari",
+     "name": "Nilphamari",
+     "bn_name": "নীলফামারী",
+     "areas": [
+      {
+       "code": "nilphamari-dimla",
+       "name": "Dimla",
+       "bn_name": "ডিমলা",
+       "kind": "upazila"
+      },
+      {
+       "code": "nilphamari-domar",
+       "name": "Domar",
+       "bn_name": "ডোমার",
+       "kind": "upazila"
+      },
+      {
+       "code": "nilphamari-jaldhaka",
+       "name": "Jaldhaka",
+       "bn_name": "জলঢাকা",
+       "kind": "upazila"
+      },
+      {
+       "code": "nilphamari-kishoreganj",
+       "name": "Kishoreganj",
+       "bn_name": "কিশোরগঞ্জ",
+       "kind": "upazila"
+      },
+      {
+       "code": "nilphamari-nilphamari-sadar",
+       "name": "Nilphamari Sadar",
+       "bn_name": "নীলফামারী সদর",
+       "kind": "upazila"
+      },
+      {
+       "code": "nilphamari-saidpur",
+       "name": "Saidpur",
+       "bn_name": "সৈয়দপুর",
+       "kind": "upazila"
+      }
+     ]
+    },
+    {
+     "code": "panchagarh",
+     "name": "Panchagarh",
+     "bn_name": "পঞ্চগড়",
+     "areas": [
+      {
+       "code": "panchagarh-atowari",
+       "name": "Atowari",
+       "bn_name": "আটোয়ারী",
+       "kind": "upazila"
+      },
+      {
+       "code": "panchagarh-boda",
+       "name": "Boda",
+       "bn_name": "বোদা",
+       "kind": "upazila"
+      },
+      {
+       "code": "panchagarh-debiganj",
+       "name": "Debiganj",
+       "bn_name": "দেবীগঞ্জ",
+       "kind": "upazila"
+      },
+      {
+       "code": "panchagarh-panchagarh-sadar",
+       "name": "Panchagarh Sadar",
+       "bn_name": "পঞ্চগড় সদর",
+       "kind": "upazila"
+      },
+      {
+       "code": "panchagarh-tentulia",
+       "name": "Tentulia",
+       "bn_name": "তেতুলিয়া",
+       "kind": "upazila"
+      }
+     ]
+    },
+    {
+     "code": "rangpur",
+     "name": "Rangpur",
+     "bn_name": "রংপুর",
+     "areas": [
+      {
+       "code": "rangpur-badarganj",
+       "name": "Badarganj",
+       "bn_name": "বদরগঞ্জ",
+       "kind": "upazila"
+      },
+      {
+       "code": "rangpur-gangachara",
+       "name": "Gangachara",
+       "bn_name": "গংগাচড়া",
+       "kind": "upazila"
+      },
+      {
+       "code": "rangpur-kaunia",
+       "name": "Kaunia",
+       "bn_name": "কাউনিয়া",
+       "kind": "upazila"
+      },
+      {
+       "code": "rangpur-mithapukur",
+       "name": "Mithapukur",
+       "bn_name": "মিঠাপুকুর",
+       "kind": "upazila"
+      },
+      {
+       "code": "rangpur-pirgachha",
+       "name": "Pirgachha",
+       "bn_name": "পীরগাছা",
+       "kind": "upazila"
+      },
+      {
+       "code": "rangpur-pirganj",
+       "name": "Pirganj",
+       "bn_name": "পীরগঞ্জ",
+       "kind": "upazila"
+      },
+      {
+       "code": "rangpur-rangpur-sadar",
+       "name": "Rangpur Sadar",
+       "bn_name": "রংপুর সদর",
+       "kind": "upazila"
+      },
+      {
+       "code": "rangpur-taraganj",
+       "name": "Taraganj",
+       "bn_name": "তারাগঞ্জ",
+       "kind": "upazila"
+      }
+     ]
+    },
+    {
+     "code": "thakurgaon",
+     "name": "Thakurgaon",
+     "bn_name": "ঠাকুরগাঁও",
+     "areas": [
+      {
+       "code": "thakurgaon-baliadangi",
+       "name": "Baliadangi",
+       "bn_name": "বালিয়াডাঙ্গী",
+       "kind": "upazila"
+      },
+      {
+       "code": "thakurgaon-haripur",
+       "name": "Haripur",
+       "bn_name": "হরিপুর",
+       "kind": "upazila"
+      },
+      {
+       "code": "thakurgaon-pirganj",
+       "name": "Pirganj",
+       "bn_name": "পীরগঞ্জ",
+       "kind": "upazila"
+      },
+      {
+       "code": "thakurgaon-ranishankail",
+       "name": "Ranishankail",
+       "bn_name": "রাণীশংকৈল",
+       "kind": "upazila"
+      },
+      {
+       "code": "thakurgaon-thakurgaon-sadar",
+       "name": "Thakurgaon Sadar",
+       "bn_name": "ঠাকুরগাঁও সদর",
+       "kind": "upazila"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "code": "sylhet",
+   "name": "Sylhet",
+   "bn_name": "সিলেট",
+   "districts": [
+    {
+     "code": "habiganj",
+     "name": "Habiganj",
+     "bn_name": "হবিগঞ্জ",
+     "areas": [
+      {
+       "code": "habiganj-ajmiriganj",
+       "name": "Ajmiriganj",
+       "bn_name": "আজমিরীগঞ্জ",
+       "kind": "upazila"
+      },
+      {
+       "code": "habiganj-bahubal",
+       "name": "Bahubal",
+       "bn_name": "বাহুবল",
+       "kind": "upazila"
+      },
+      {
+       "code": "habiganj-baniachong",
+       "name": "Baniachong",
+       "bn_name": "বানিয়াচং",
+       "kind": "upazila"
+      },
+      {
+       "code": "habiganj-chunarughat",
+       "name": "Chunarughat",
+       "bn_name": "চুনারুঘাট",
+       "kind": "upazila"
+      },
+      {
+       "code": "habiganj-habiganj-sadar",
+       "name": "Habiganj Sadar",
+       "bn_name": "হবিগঞ্জ সদর",
+       "kind": "upazila"
+      },
+      {
+       "code": "habiganj-lakhai",
+       "name": "Lakhai",
+       "bn_name": "লাখাই",
+       "kind": "upazila"
+      },
+      {
+       "code": "habiganj-madhabpur",
+       "name": "Madhabpur",
+       "bn_name": "মাধবপুর",
+       "kind": "upazila"
+      },
+      {
+       "code": "habiganj-nabiganj",
+       "name": "Nabiganj",
+       "bn_name": "নবীগঞ্জ",
+       "kind": "upazila"
+      },
+      {
+       "code": "habiganj-shayestaganj",
+       "name": "Shayestaganj",
+       "bn_name": "শায়েস্তাগঞ্জ",
+       "kind": "upazila"
+      }
+     ]
+    },
+    {
+     "code": "moulvibazar",
+     "name": "Moulvibazar",
+     "bn_name": "মৌলভীবাজার",
+     "areas": [
+      {
+       "code": "moulvibazar-baralekha",
+       "name": "Baralekha",
+       "bn_name": "বড়লেখা",
+       "kind": "upazila"
+      },
+      {
+       "code": "moulvibazar-juri",
+       "name": "Juri",
+       "bn_name": "জুড়ী",
+       "kind": "upazila"
+      },
+      {
+       "code": "moulvibazar-kamalganj",
+       "name": "Kamalganj",
+       "bn_name": "কমলগঞ্জ",
+       "kind": "upazila"
+      },
+      {
+       "code": "moulvibazar-kulaura",
+       "name": "Kulaura",
+       "bn_name": "কুলাউড়া",
+       "kind": "upazila"
+      },
+      {
+       "code": "moulvibazar-moulvibazar-sadar",
+       "name": "Moulvibazar Sadar",
+       "bn_name": "মৌলভীবাজার সদর",
+       "kind": "upazila"
+      },
+      {
+       "code": "moulvibazar-rajnagar",
+       "name": "Rajnagar",
+       "bn_name": "রাজনগর",
+       "kind": "upazila"
+      },
+      {
+       "code": "moulvibazar-sreemangal",
+       "name": "Sreemangal",
+       "bn_name": "শ্রীমঙ্গল",
+       "kind": "upazila"
+      }
+     ]
+    },
+    {
+     "code": "sunamganj",
+     "name": "Sunamganj",
+     "bn_name": "সুনামগঞ্জ",
+     "areas": [
+      {
+       "code": "sunamganj-bishwambharpur",
+       "name": "Bishwambharpur",
+       "bn_name": "বিশ্বম্ভরপুর",
+       "kind": "upazila"
+      },
+      {
+       "code": "sunamganj-chhatak",
+       "name": "Chhatak",
+       "bn_name": "ছাতক",
+       "kind": "upazila"
+      },
+      {
+       "code": "sunamganj-derai",
+       "name": "Derai",
+       "bn_name": "দিরাই",
+       "kind": "upazila"
+      },
+      {
+       "code": "sunamganj-dharmapasha",
+       "name": "Dharmapasha",
+       "bn_name": "ধর্মপাশা",
+       "kind": "upazila"
+      },
+      {
+       "code": "sunamganj-dowarabazar",
+       "name": "Dowarabazar",
+       "bn_name": "দোয়ারাবাজার",
+       "kind": "upazila"
+      },
+      {
+       "code": "sunamganj-jagannathpur",
+       "name": "Jagannathpur",
+       "bn_name": "জগন্নাথপুর",
+       "kind": "upazila"
+      },
+      {
+       "code": "sunamganj-jamalganj",
+       "name": "Jamalganj",
+       "bn_name": "জামালগঞ্জ",
+       "kind": "upazila"
+      },
+      {
+       "code": "sunamganj-madhyanagar",
+       "name": "Madhyanagar",
+       "bn_name": "মধ্যনগর",
+       "kind": "upazila"
+      },
+      {
+       "code": "sunamganj-shalla",
+       "name": "Shalla",
+       "bn_name": "শাল্লা",
+       "kind": "upazila"
+      },
+      {
+       "code": "sunamganj-shantiganj",
+       "name": "Shantiganj",
+       "bn_name": "শান্তিগঞ্জ",
+       "kind": "upazila"
+      },
+      {
+       "code": "sunamganj-sunamganj-sadar",
+       "name": "Sunamganj Sadar",
+       "bn_name": "সুনামগঞ্জ সদর",
+       "kind": "upazila"
+      },
+      {
+       "code": "sunamganj-tahirpur",
+       "name": "Tahirpur",
+       "bn_name": "তাহিরপুর",
+       "kind": "upazila"
+      }
+     ]
+    },
+    {
+     "code": "sylhet",
+     "name": "Sylhet",
+     "bn_name": "সিলেট",
+     "areas": [
+      {
+       "code": "sylhet-balaganj",
+       "name": "Balaganj",
+       "bn_name": "বালাগঞ্জ",
+       "kind": "upazila"
+      },
+      {
+       "code": "sylhet-beanibazar",
+       "name": "Beanibazar",
+       "bn_name": "বিয়ানীবাজার",
+       "kind": "upazila"
+      },
+      {
+       "code": "sylhet-bishwanath",
+       "name": "Bishwanath",
+       "bn_name": "বিশ্বনাথ",
+       "kind": "upazila"
+      },
+      {
+       "code": "sylhet-companiganj",
+       "name": "Companiganj",
+       "bn_name": "কোম্পানীগঞ্জ",
+       "kind": "upazila"
+      },
+      {
+       "code": "sylhet-dakkhin-surma",
+       "name": "Dakkhin Surma",
+       "bn_name": "দক্ষিণ সুরমা",
+       "kind": "upazila"
+      },
+      {
+       "code": "sylhet-fenchuganj",
+       "name": "Fenchuganj",
+       "bn_name": "ফেঞ্চুগঞ্জ",
+       "kind": "upazila"
+      },
+      {
+       "code": "sylhet-golapganj",
+       "name": "Golapganj",
+       "bn_name": "গোলাপগঞ্জ",
+       "kind": "upazila"
+      },
+      {
+       "code": "sylhet-gowainghat",
+       "name": "Gowainghat",
+       "bn_name": "গোয়াইনঘাট",
+       "kind": "upazila"
+      },
+      {
+       "code": "sylhet-jaintapur",
+       "name": "Jaintapur",
+       "bn_name": "জৈন্তাপুর",
+       "kind": "upazila"
+      },
+      {
+       "code": "sylhet-kanaighat",
+       "name": "Kanaighat",
+       "bn_name": "কানাইঘাট",
+       "kind": "upazila"
+      },
+      {
+       "code": "sylhet-osmaninagar",
+       "name": "Osmaninagar",
+       "bn_name": "ওসমানী নগর",
+       "kind": "upazila"
+      },
+      {
+       "code": "sylhet-sylhet-sadar",
+       "name": "Sylhet Sadar",
+       "bn_name": "সিলেট সদর",
+       "kind": "upazila"
+      },
+      {
+       "code": "sylhet-zakiganj",
+       "name": "Zakiganj",
+       "bn_name": "জকিগঞ্জ",
+       "kind": "upazila"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
