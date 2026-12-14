@@ -19,6 +19,10 @@ class CatalogService:
         except Catalog.DoesNotExist:
             raise CatalogNotFoundException(message=f"Catalog Not Found with code: '{code}'")
 
+    def get_product_catalogs(self, product):
+        """Active catalogs the product is linked to, in the same order as the catalog list."""
+        return self.get_active_catalog_list().filter(catalog_products__product=product)
+
     def get_catalog_products(self, catalog):
         """
         Visible products of the catalog, ordered by their sort_order in it, then name.

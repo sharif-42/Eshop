@@ -23,9 +23,13 @@ class ProductListSerializer(serializers.ModelSerializer):
 
 
 class ProductDetailsSerializer(serializers.ModelSerializer):
-    """Expects ``context["price"]``: the product's current price as a Decimal."""
+    """
+    Expects ``context["price"]``, the product's current price as a Decimal, and
+    ``context["catalogs"]``, the active catalogs it is in.
+    """
     images = serializers.SerializerMethodField(help_text="All images in order: [{url, alt}]; the first is the main image.")
     price = serializers.SerializerMethodField(help_text="Current price: a running sale price, otherwise the default price.")
+    catalogs = serializers.SerializerMethodField(help_text="Active catalogs the product is in, in catalog order: [{code, name}].")
 
     class Meta:
         model = Product
@@ -40,6 +44,7 @@ class ProductDetailsSerializer(serializers.ModelSerializer):
             'pre_order',
             'images',
             'price',
+            'catalogs',
         ]
 
     def get_images(self, obj):
@@ -47,3 +52,6 @@ class ProductDetailsSerializer(serializers.ModelSerializer):
 
     def get_price(self, obj):
         return format_price(self.context["price"])
+
+    def get_catalogs(self, obj):
+        return [{"code": catalog.code, "name": catalog.name} for catalog in self.context["catalogs"]]

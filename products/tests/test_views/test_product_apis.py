@@ -95,6 +95,7 @@ class TestProductDetailsAPI:
             "pre_order",
             "images",
             "price",
+            "catalogs",
         }
         assert response.data.get("code") == PRODUCT_CODE
         assert response.data.get("name") == new_product.name
@@ -105,3 +106,21 @@ class TestProductDetailsAPI:
         # The product is now cached; a sale that starts still shows on the next request.
         price_factory.create(product=new_product, amount=Decimal("80.00"))
         assert APIClient().get(PRODUCT_DETAILS_URL).json()["price"] == "80.00000"
+
+    def test_details_list_the_active_catalogs_in_catalog_order(
+        self, new_product, catalog_factory, catalog_product_factory
+    ):
+        assert APIClient().get(PRODUCT_DETAILS_URL).json()["catalogs"] == []
+
+        # The product is now cached; catalogs it is added to still show on the next request.
+        later = catalog_factory.create(code="later", name="Later", sort_order=2)
+        first = catalog_factory.create(code="first", name="First", sort_order=1)
+        hidden = catalog_factory.create(code="hidden", is_active=False)
+        for catalog in (later, first, hidden):
+            catalog_product_factory.create(catalog=catalog, product=new_product)
+        catalog_factory.create(code="unrelated")
+
+        assert APIClient().get(PRODUCT_DETAILS_URL).json()["catalogs"] == [
+            {"code": "first", "name": "First"},
+            {"code": "later", "name": "Later"},
+        ]
