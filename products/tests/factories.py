@@ -8,7 +8,7 @@ from products.models import Product, ProductImage
 
 
 class ProductFactory(factory.django.DjangoModelFactory):
-    """Active product whose validity window contains the current time."""
+    """Active product whose validity window contains the current time. Untracked stock unless a test opts in."""
 
     class Meta:
         model = Product
@@ -22,6 +22,8 @@ class ProductFactory(factory.django.DjangoModelFactory):
     valid_until = factory.LazyFunction(lambda: timezone.now() + timedelta(days=1))
     default_price = Decimal("100.00")
     pre_order = False
+    track_stock = False
+    stock = 0
 
 
 class ProductImageFactory(factory.django.DjangoModelFactory):

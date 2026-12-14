@@ -1,10 +1,31 @@
 from rest_framework import serializers
 
+from inventory.services import StockService
 from products.models import Product
 from rest_utils.fields import format_price, product_images
 
 
-class ProductListSerializer(serializers.ModelSerializer):
+class StockFieldsMixin(serializers.Serializer):
+    """`in_stock` and `stock_left`. Reads the low-stock threshold once per response."""
+    in_stock = serializers.SerializerMethodField(help_text="Can be ordered now (untracked and pre-order products always can).")
+    stock_left = serializers.SerializerMethodField(
+        help_text="Units left when stock is low (1 to the shop's threshold); null otherwise.",
+    )
+
+    def _low_stock_threshold(self):
+        root = self.root
+        if not hasattr(root, "_cached_low_stock_threshold"):
+            root._cached_low_stock_threshold = StockService().get_low_stock_threshold()
+        return root._cached_low_stock_threshold
+
+    def get_in_stock(self, obj):
+        return StockService().in_stock(obj)
+
+    def get_stock_left(self, obj):
+        return StockService().stock_left(obj, self._low_stock_threshold())
+
+
+class ProductListSerializer(StockFieldsMixin, serializers.ModelSerializer):
     images = serializers.SerializerMethodField(help_text="All images in order: [{url, alt}]; the first is the main image.")
 
     class Meta:
@@ -15,6 +36,8 @@ class ProductListSerializer(serializers.ModelSerializer):
             'is_active',
             'short_description',
             'pre_order',
+            'in_stock',
+            'stock_left',
             'images',
         ]
 
@@ -22,7 +45,7 @@ class ProductListSerializer(serializers.ModelSerializer):
         return product_images(obj, self.context.get("request"))
 
 
-class ProductDetailsSerializer(serializers.ModelSerializer):
+class ProductDetailsSerializer(StockFieldsMixin, serializers.ModelSerializer):
     """
     Expects ``context["price"]``, the product's current price as a Decimal, and
     ``context["catalogs"]``, the active catalogs it is in.
@@ -42,6 +65,8 @@ class ProductDetailsSerializer(serializers.ModelSerializer):
             'valid_from',
             'valid_until',
             'pre_order',
+            'in_stock',
+            'stock_left',
             'images',
             'price',
             'catalogs',

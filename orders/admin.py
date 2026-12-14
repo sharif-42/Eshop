@@ -1,5 +1,8 @@
 from django.contrib import admin
 
+from inventory.services import StockService
+from orders.constants import OrderStatus
+
 from .models import DeliverySettings, Order, OrderItem
 
 
@@ -44,6 +47,17 @@ class OrderAdmin(admin.ModelAdmin):
 
     def has_delete_permission(self, request, obj=None):
         return False
+
+    def get_readonly_fields(self, request, obj=None):
+        # Cancelled is final: its stock has been returned.
+        if obj is not None and obj.status == OrderStatus.CANCELLED:
+            return (*self.readonly_fields, "status")
+        return self.readonly_fields
+
+    def save_model(self, request, obj, form, change):
+        super().save_model(request, obj, form, change)
+        if "status" in form.changed_data and obj.status == OrderStatus.CANCELLED:
+            StockService().return_for_order(obj)
 
 
 admin.site.register(Order, OrderAdmin)

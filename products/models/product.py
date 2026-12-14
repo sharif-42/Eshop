@@ -40,6 +40,15 @@ class Product(BaseModel):
         verbose_name=_("Product is a pre-order product"),
         help_text=_('Can be pre ordered')
     )
+    track_stock = models.BooleanField(
+        default=True,
+        help_text=_("Off: unlimited, never out of stock (e.g. a service)."),
+    )
+    # Changed only through inventory.services.StockService, which logs every change.
+    stock = models.IntegerField(
+        default=0,
+        help_text=_("Units in stock. Below 0 only for pre-order products: units owed."),
+    )
 
     class Meta:
         indexes = [

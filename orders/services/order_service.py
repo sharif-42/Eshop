@@ -14,6 +14,7 @@ from orders.exceptions import (
 )
 from orders.models import Order, OrderItem
 from orders.services.delivery_service import DeliveryService
+from inventory.services import StockService
 from users.models import Address
 from users.services import ADDRESS_FIELDS, AddressService
 
@@ -44,6 +45,7 @@ class OrderService:
     cart_service_class = CartService
     address_service_class = AddressService
     delivery_service_class = DeliveryService
+    stock_service_class = StockService
 
     @transaction.atomic
     def create_order(self, user, cart, note="", address=None, save_as_default=False) -> Order:
@@ -52,7 +54,8 @@ class OrderService:
 
         Delivers to ``address`` (validated address data) when given, and with ``save_as_default``
         also saves it as the user's default; otherwise to the user's saved address. Fails without
-        changing anything if the cart is empty, holds unavailable products, or there is no address.
+        changing anything if the cart is empty, holds unavailable products, there isn't enough stock,
+        or there is no address. Takes the stock of tracked products.
         """
         # Lock the cart so a double-submitted checkout can't order the same cart twice.
         Cart.objects.select_for_update().filter(pk=cart.pk).first()
@@ -66,6 +69,10 @@ class OrderService:
         unavailable = [line["product"].code for line in lines if not line["available"]]
         if unavailable:
             raise ProductsNotAvailableException(errors=unavailable)
+
+        stock_service = self.stock_service_class()
+        # Locks the products until the transaction ends, so the stock checked here is the stock taken below.
+        stock_service.reserve(lines)
 
         address_service = self.address_service_class()
         if address is None:
@@ -97,6 +104,7 @@ class OrderService:
             )
             for line in lines
         ])
+        stock_service.record_sales(order, lines)
         cart_service.clear(cart)
         return order
 
@@ -117,11 +125,12 @@ class OrderService:
 
     @transaction.atomic
     def cancel_order(self, order) -> Order:
-        """Cancel a pending order; any other status can't be cancelled by the customer."""
+        """Cancel a pending order and return its stock; any other status can't be cancelled by the customer."""
         # Lock so a concurrent staff status change can't be overwritten.
         order = self.model.objects.select_for_update().get(pk=order.pk)
         if order.status != OrderStatus.PENDING:
             raise OrderNotCancellableException()
         order.status = OrderStatus.CANCELLED
         order.save(update_fields=["status", "updated_at"])
+        self.stock_service_class().return_for_order(order)
         return order

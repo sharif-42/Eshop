@@ -93,6 +93,8 @@ class TestProductDetailsAPI:
             "valid_from",
             "valid_until",
             "pre_order",
+            "in_stock",
+            "stock_left",
             "images",
             "price",
             "catalogs",

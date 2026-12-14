@@ -7,6 +7,8 @@ from django.utils import timezone
 
 from carts.exceptions import CartItemNotFoundException, CartNotFoundException, ProductNotAvailableException
 from carts.models import Cart, CartItem
+from inventory.exceptions import InsufficientStockException
+from inventory.services import StockService
 from prices.services import PriceService
 from products.services import ProductService
 
@@ -18,6 +20,7 @@ class CartService:
     model = Cart
     price_service_class = PriceService
     product_service_class = ProductService
+    stock_service_class = StockService
 
     # ---- finding the cart -------------------------------------------------
 
@@ -107,6 +110,7 @@ class CartService:
         # Locking the cart row serialises concurrent changes, so no increment is lost.
         self._lock(cart)
         item = cart.items.filter(product=product).first()
+        self._check_stock(product, quantity + (item.quantity if item else 0))
         if item is None:
             CartItem.objects.create(cart=cart, product=product, quantity=quantity)
         else:
@@ -117,6 +121,7 @@ class CartService:
     def update_item(self, cart, product_code, quantity):
         """Set the quantity of a product already in the cart."""
         item = self._get_item(cart, product_code)
+        self._check_stock(item.product, quantity)
         item.quantity = quantity
         item.save(update_fields=["quantity"])
         self._touch(cart)
@@ -130,8 +135,16 @@ class CartService:
         cart.items.all().delete()
         self._touch(cart)
 
+    def _check_stock(self, product, quantity):
+        """Refuse a cart quantity above what can be ordered; the error says how many can."""
+        available = self.stock_service_class().orderable_quantity(product)
+        if available is not None and quantity > available:
+            raise InsufficientStockException(
+                message=f"Only {available} of '{product.code}' available.", errors={"available": available},
+            )
+
     def _get_item(self, cart, product_code):
-        item = cart.items.filter(product__code=product_code).first()
+        item = cart.items.select_related("product").filter(product__code=product_code).first()
         if item is None:
             raise CartItemNotFoundException(message=f"Product '{product_code}' is not in the cart.")
         return item
@@ -157,6 +170,7 @@ class CartService:
 
         items = list(cart.items.select_related("product").prefetch_related("product__images"))
         prices = self.price_service_class().get_product_prices(item.product for item in items)
+        stock_service = self.stock_service_class()
         now = timezone.now()
 
         lines = []
@@ -164,7 +178,9 @@ class CartService:
         for item in items:
             price = prices[item.product_id]
             line_total = price * item.quantity
-            available = self._is_available(item.product, now)
+            orderable = stock_service.orderable_quantity(item.product)
+            # Out of stock counts as unavailable, like an inactive product.
+            available = self._is_available(item.product, now) and orderable != 0
             if available:
                 total += line_total
             lines.append({
@@ -173,6 +189,8 @@ class CartService:
                 "price": price,
                 "line_total": line_total,
                 "available": available,
+                # Set only when stock fell below the cart quantity: how many can still be ordered.
+                "available_quantity": orderable if orderable is not None and item.quantity > orderable else None,
             })
 
         return {

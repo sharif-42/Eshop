@@ -9,6 +9,7 @@ from products.rest_apis.serializers import (
 from common.paginations import BasePageNumberPagination
 from prices.services import PriceService
 from catalogs.services import CatalogService
+from inventory.services import StockService
 
 
 class ProductListApiView(generics.ListAPIView):
@@ -33,10 +34,12 @@ class ProductDetailsApiView(generics.RetrieveAPIView):
     service_class = ProductService
     price_service_class = PriceService
     catalog_service_class = CatalogService
+    stock_service_class = StockService
 
     def get(self, request, *args, **kwargs):
         product = self.service_class().get_product_by_code(code=kwargs.get('code'), use_cache=True)
-        # Images, price and catalogs are read fresh here, not from the cached product, so changes show at once.
+        # Images, price, catalogs and stock are read fresh here, not from the cached product, so changes show at once.
+        self.stock_service_class().refresh(product)
         context = {
             **self.get_serializer_context(),
             "price": self.price_service_class().get_product_price(product),

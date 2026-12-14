@@ -14,6 +14,10 @@ class CartItemSerializer(serializers.Serializer):
     price = money_field()
     line_total = money_field()
     available = serializers.BooleanField(read_only=True)
+    available_quantity = serializers.IntegerField(
+        read_only=True, allow_null=True,
+        help_text="Set only when the quantity is above what can be ordered: how many can.",
+    )
 
 
 class CartSerializer(serializers.Serializer):
