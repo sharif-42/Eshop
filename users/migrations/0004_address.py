@@ -10,7 +10,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('locations', '0002_seed_bangladesh'),
+        ('locations', '0001_initial'),
         ('users', '0003_phone_login'),
     ]
 
