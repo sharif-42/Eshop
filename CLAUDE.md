@@ -96,6 +96,8 @@ DRF generics are used for pagination/serializer plumbing only — `list()`/`get(
 
 **Caching.** Redis (`django_redis`) with `IGNORE_EXCEPTIONS: True`, so cache outages degrade silently. `ProductService.get_product_by_code(use_cache=True)` caches whole model instances under `product-{code}` for 1 hour and never invalidates on write — updating a product leaves stale reads until expiry.
 
+**Catalog banners and media.** Catalogs are flat. Each has optional `title`, `short_description` and `banner_image` for showing it as a banner; the list and detail endpoints return the image as an absolute URL (`rest_utils.fields.image_url`, which needs `request` in the serializer context) or `null`. Images are validated by `common.validators.IMAGE_VALIDATORS` (JPG/PNG/WebP, 5 MB) and stored under `MEDIA_ROOT` (`<repo>/media/`, gitignored); Django serves `/media/` only when `DEBUG`. Products have many `ProductImage` rows (saved under `products/<product code>/`); the first by `sort_order` is the main image. Product lists, catalog product lists, product detail and cart items return `images` (`[{url, alt}]` in order, `[]` when none); querysets feeding these use `prefetch_related("images")` (`rest_utils.fields.product_images`). Uploads happen only in the admin (inline on the product page). Deleting an image row, or its product, deletes the file after commit (`products/signals.py`). Tests write uploads to a temporary `MEDIA_ROOT` (root `conftest.py`); use the `image_file` fixture for a real PNG.
+
 ## Known-broken spots (verify before building on them)
 
 These are pre-existing and match the WIP state at HEAD; don't assume they work.

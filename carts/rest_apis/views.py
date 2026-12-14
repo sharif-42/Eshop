@@ -16,7 +16,7 @@ class CartViewMixin:
         return self.request.headers.get(CART_TOKEN_HEADER)
 
     def cart_response(self, service, cart, status_code=status.HTTP_200_OK):
-        data = CartSerializer(service.get_cart_summary(cart)).data
+        data = CartSerializer(service.get_cart_summary(cart), context={"request": self.request}).data
         return Response(data, status=status_code)
 
 

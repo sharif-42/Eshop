@@ -15,7 +15,7 @@ class ProductService:
         now = timezone.now()
         product_list = self.model.objects.filter(
             is_active=True, valid_from__lte=now, valid_until__gte=now
-        )
+        ).prefetch_related("images")
         return product_list
 
     def get_cached_product(self, cache_key):

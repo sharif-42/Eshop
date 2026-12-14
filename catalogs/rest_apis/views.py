@@ -26,7 +26,7 @@ class CatalogDetailsApiView(generics.RetrieveAPIView):
 
     def get(self, request, *args, **kwargs):
         catalog = self.service_class().get_catalog_by_code(code=kwargs.get('code'))
-        response = self.serializer_class(catalog).data
+        response = self.get_serializer(catalog).data
         return Response(response, status=status.HTTP_200_OK)
 
 

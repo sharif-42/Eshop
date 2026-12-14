@@ -34,4 +34,4 @@ class CatalogService:
             is_active=True,
             valid_from__lte=now,
             valid_until__gte=now,
-        ).order_by("catalog_products__sort_order", "name")
+        ).order_by("catalog_products__sort_order", "name").prefetch_related("images")

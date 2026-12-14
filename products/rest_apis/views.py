@@ -22,7 +22,7 @@ class ProductListApiView(generics.ListAPIView):
             serializer = self.get_serializer(page, many=True)
             return self.get_paginated_response(serializer.data)
 
-        serializer = self.serializer_class(product_list, many=True)
+        serializer = self.get_serializer(product_list, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
 
@@ -32,5 +32,6 @@ class ProductDetailsApiView(generics.RetrieveAPIView):
 
     def get(self, request, *args, **kwargs):
         product = self.service_class().get_product_by_code(code=kwargs.get('code'), use_cache=True)
-        response = self.serializer_class(product).data
+        # Images are read fresh here, not from the cached product, so new uploads show at once.
+        response = self.get_serializer(product).data
         return Response(response, status=status.HTTP_200_OK)

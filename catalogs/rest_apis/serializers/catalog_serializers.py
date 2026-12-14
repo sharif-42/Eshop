@@ -2,12 +2,15 @@ from rest_framework import serializers
 
 from catalogs.models import Catalog
 from products.rest_apis.serializers import ProductListSerializer
+from rest_utils.fields import image_url
 
 # Formats prices like the model's DecimalField (5 places, rendered as a string).
 PRICE_FIELD = serializers.DecimalField(max_digits=12, decimal_places=5)
 
 
 class CatalogSerializer(serializers.ModelSerializer):
+    banner_image = serializers.SerializerMethodField(help_text="Absolute URL, or null.")
+
     class Meta:
         model = Catalog
         fields = [
@@ -15,7 +18,13 @@ class CatalogSerializer(serializers.ModelSerializer):
             'name',
             'description',
             'sort_order',
+            'title',
+            'short_description',
+            'banner_image',
         ]
+
+    def get_banner_image(self, obj):
+        return image_url(obj.banner_image, self.context.get("request"))
 
 
 class CatalogProductSerializer(ProductListSerializer):
