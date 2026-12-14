@@ -1,6 +1,5 @@
 from decimal import Decimal
 
-from django.conf import settings
 from django.core.validators import MinValueValidator
 from django.db import models
 from django.utils.translation import gettext_lazy as _
@@ -14,13 +13,6 @@ class DeliverySettings(LogBase):
     charge = models.DecimalField(
         max_digits=12, decimal_places=5, default=Decimal("0"), validators=[MinValueValidator(Decimal("0"))],
         help_text=_("Flat delivery charge added to every order, in BDT. Orders keep the charge they were placed with."),
-    )
-    # SET_NULL, not LogBase's CASCADE: deleting a staff user mustn't delete the settings (and reset the charge).
-    created_by = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+",
-    )
-    updated_by = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+",
     )
 
     class Meta:
