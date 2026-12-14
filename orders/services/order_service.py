@@ -4,15 +4,16 @@ from django.db import transaction
 
 from carts.models import Cart
 from carts.services import CartService
-from orders.constants import OrderStatus
+from orders.constants import OrderStatus, can_change_status
 from orders.exceptions import (
     AddressRequiredException,
     CartEmptyException,
+    InvalidStatusChangeException,
     OrderNotCancellableException,
     OrderNotFoundException,
     ProductsNotAvailableException,
 )
-from orders.models import Order, OrderItem
+from orders.models import Order, OrderItem, OrderStatusChange
 from orders.services.delivery_service import DeliveryService
 from inventory.services import StockService
 from users.models import Address
@@ -104,6 +105,7 @@ class OrderService:
             )
             for line in lines
         ])
+        OrderStatusChange.objects.create(order=order, status=OrderStatus.PENDING, changed_by=user)
         stock_service.record_sales(order, lines)
         cart_service.clear(cart)
         return order
@@ -116,7 +118,7 @@ class OrderService:
         """The user's order with its items; anyone else's, or a malformed UUID, is not found."""
         order = None
         try:
-            order = self.model.objects.prefetch_related("items").filter(user=user, uuid=UUID(str(uuid))).first()
+            order = self.model.objects.prefetch_related("items", "status_changes").filter(user=user, uuid=UUID(str(uuid))).first()
         except ValueError:
             pass
         if order is None:
@@ -124,13 +126,41 @@ class OrderService:
         return order
 
     @transaction.atomic
-    def cancel_order(self, order) -> Order:
-        """Cancel a pending order and return its stock; any other status can't be cancelled by the customer."""
-        # Lock so a concurrent staff status change can't be overwritten.
-        order = self.model.objects.select_for_update().get(pk=order.pk)
+    def cancel_order(self, order, user=None) -> Order:
+        """The customer's cancel: only while the order is pending. Returns its stock."""
+        order = self._lock(order)
         if order.status != OrderStatus.PENDING:
             raise OrderNotCancellableException()
-        order.status = OrderStatus.CANCELLED
-        order.save(update_fields=["status", "updated_at"])
-        self.stock_service_class().return_for_order(order)
+        return self._apply(order, OrderStatus.CANCELLED, user)
+
+    @transaction.atomic
+    def change_status(self, order, status, user, *, note="", courier_name="", tracking_number="") -> Order:
+        """
+        Staff moving ``order`` to ``status``. Only forward moves are allowed (see STATUS_TRANSITIONS);
+        anything else raises InvalidStatusChangeException. Shipping stores the courier details;
+        cancelling stores ``note`` as the reason and returns the stock.
+        """
+        order = self._lock(order)
+        if not can_change_status(order.status, status):
+            raise InvalidStatusChangeException(
+                message=f"Can't move order {order.uuid} from {order.get_status_display()} to "
+                        f"{OrderStatus(status).label}.",
+            )
+        if status == OrderStatus.SHIPPED:
+            order.courier_name = courier_name or order.courier_name
+            order.tracking_number = tracking_number or order.tracking_number
+        return self._apply(order, status, user, note=note)
+
+    def _lock(self, order):
+        # Locked until the transaction ends, so two changes to one order can't interleave.
+        return self.model.objects.select_for_update().get(pk=order.pk)
+
+    def _apply(self, order, status, user, note=""):
+        order.status = status
+        if status == OrderStatus.CANCELLED:
+            order.cancellation_reason = note
+        order.save(update_fields=["status", "courier_name", "tracking_number", "cancellation_reason", "updated_at"])
+        OrderStatusChange.objects.create(order=order, status=status, note=note, changed_by=user)
+        if status == OrderStatus.CANCELLED:
+            self.stock_service_class().return_for_order(order)
         return order

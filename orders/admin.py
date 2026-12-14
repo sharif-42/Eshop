@@ -1,9 +1,12 @@
-from django.contrib import admin
+from django import forms
+from django.contrib import admin, messages
+from django.contrib.admin import helpers
 
-from inventory.services import StockService
 from orders.constants import OrderStatus
+from orders.exceptions import InvalidStatusChangeException
+from orders.services import OrderService
 
-from .models import DeliverySettings, Order, OrderItem
+from .models import DeliverySettings, Order, OrderItem, OrderStatusChange
 
 
 class OrderItemInline(admin.TabularInline):
@@ -21,26 +24,54 @@ class OrderItemInline(admin.TabularInline):
         return False
 
 
+class OrderStatusChangeInline(admin.TabularInline):
+    """The order's status history, oldest first. Read-only."""
+    model = OrderStatusChange
+    verbose_name_plural = "status history"
+    fields = ("status", "created_at", "changed_by", "note")
+    readonly_fields = fields
+    extra = 0
+    can_delete = False
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+
+class OrderActionForm(helpers.ActionForm):
+    """Optional details shown next to the action menu, used by "Mark shipped" and "Cancel"."""
+    courier_name = forms.CharField(required=False, max_length=64, label="Courier")
+    tracking_number = forms.CharField(required=False, max_length=64, label="Tracking no.")
+    reason = forms.CharField(required=False, max_length=255, label="Cancel reason")
+
+
 class OrderAdmin(admin.ModelAdmin):
-    """Staff may set any status and edit the note; everything else is read-only."""
-    list_display = ("uuid", "user", "status", "total", "created_at")
+    """
+    Status changes only through the list actions, which follow the allowed steps
+    (pending → confirmed → shipped → delivered; cancel before shipping). The note, and the courier
+    details while shipped, can be edited here; everything else is read-only.
+    """
+    list_display = ("uuid", "user", "status", "total", "courier_name", "created_at")
     list_filter = ("status",)
-    search_fields = ("uuid", "user__email", "user__phone_number", "phone_number")
+    search_fields = ("uuid", "user__email", "user__phone_number", "phone_number", "tracking_number")
     list_select_related = ("user",)
     readonly_fields = (
-        "uuid", "user", "subtotal", "delivery_charge", "total", "created_at", "updated_at",
+        "uuid", "user", "status", "subtotal", "delivery_charge", "total", "created_at", "updated_at",
+        "cancellation_reason",
         "recipient_name", "phone_number", "address_line", "postcode",
         "area_name", "area_bn_name", "district_name", "district_bn_name", "division_name", "division_bn_name",
     )
     fieldsets = (
         (None, {"fields": ("uuid", "user", "status", "note", "created_at", "updated_at")}),
+        ("Shipping", {"fields": ("courier_name", "tracking_number", "cancellation_reason")}),
         ("Amounts", {"fields": ("subtotal", "delivery_charge", "total")}),
         ("Delivery address", {"fields": (
             "recipient_name", "phone_number", "address_line", "postcode",
             ("area_name", "area_bn_name"), ("district_name", "district_bn_name"), ("division_name", "division_bn_name"),
         )}),
     )
-    inlines = (OrderItemInline,)
+    inlines = (OrderItemInline, OrderStatusChangeInline)
+    action_form = OrderActionForm
+    actions = ("confirm_orders", "ship_orders", "deliver_orders", "cancel_orders")
 
     def has_add_permission(self, request):
         return False
@@ -49,15 +80,56 @@ class OrderAdmin(admin.ModelAdmin):
         return False
 
     def get_readonly_fields(self, request, obj=None):
-        # Cancelled is final: its stock has been returned.
-        if obj is not None and obj.status == OrderStatus.CANCELLED:
-            return (*self.readonly_fields, "status")
+        # Courier details can be corrected only while the order is shipped.
+        if obj is None or obj.status != OrderStatus.SHIPPED:
+            return (*self.readonly_fields, "courier_name", "tracking_number")
         return self.readonly_fields
 
-    def save_model(self, request, obj, form, change):
-        super().save_model(request, obj, form, change)
-        if "status" in form.changed_data and obj.status == OrderStatus.CANCELLED:
-            StockService().return_for_order(obj)
+    @admin.action(description="Confirm selected orders")
+    def confirm_orders(self, request, queryset):
+        self._change_status(request, queryset, OrderStatus.CONFIRMED)
+
+    @admin.action(description="Mark selected orders shipped")
+    def ship_orders(self, request, queryset):
+        tracking_number = request.POST.get("tracking_number", "").strip()
+        if tracking_number and queryset.count() > 1:
+            self.message_user(
+                request, "A tracking number can be given for one order at a time. Nothing was changed.",
+                messages.ERROR,
+            )
+            return
+        self._change_status(
+            request, queryset, OrderStatus.SHIPPED,
+            courier_name=request.POST.get("courier_name", "").strip(), tracking_number=tracking_number,
+        )
+
+    @admin.action(description="Mark selected orders delivered")
+    def deliver_orders(self, request, queryset):
+        self._change_status(request, queryset, OrderStatus.DELIVERED)
+
+    @admin.action(description="Cancel selected orders (returns their stock)")
+    def cancel_orders(self, request, queryset):
+        self._change_status(request, queryset, OrderStatus.CANCELLED, note=request.POST.get("reason", "").strip())
+
+    def _change_status(self, request, queryset, status, **details):
+        """Move every order that can make the step; report the rest instead of failing them all."""
+        service = OrderService()
+        changed, skipped = 0, []
+        for order in queryset.order_by("pk"):
+            try:
+                service.change_status(order, status, request.user, **details)
+            except InvalidStatusChangeException:
+                skipped.append(f"{str(order.uuid)[:8]} ({order.get_status_display()})")
+            else:
+                changed += 1
+        label = OrderStatus(status).label.lower()
+        if changed:
+            self.message_user(request, f"{changed} order(s) {label}.", messages.SUCCESS)
+        if skipped:
+            self.message_user(
+                request, f"Skipped {len(skipped)} that can't be {label} from their status: {', '.join(skipped)}.",
+                messages.WARNING,
+            )
 
 
 admin.site.register(Order, OrderAdmin)

@@ -13,6 +13,11 @@ class OrderNotCancellableException(BadRequestException):
     default_detail = _("Only pending orders can be cancelled.")
 
 
+class InvalidStatusChangeException(BadRequestException):
+    default_code = "INVALID_STATUS_CHANGE"
+    default_detail = _("The order can't move to that status.")
+
+
 class CartEmptyException(BadRequestException):
     default_code = "CART_EMPTY"
     default_detail = _("The cart is empty.")

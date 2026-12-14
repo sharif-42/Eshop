@@ -121,20 +121,16 @@ class TestCheckoutAndCancel:
         assert not Order.objects.exists() and not StockMovement.objects.exists()
         assert cart.items.count() == 2
 
-    def test_staff_cancelling_in_the_admin_returns_stock_and_locks_the_status(
-        self, user, cart, tracked, cart_item_factory, django_user_model,
-    ):
+    def test_staff_cancelling_in_the_admin_returns_stock(self, user, cart, tracked, cart_item_factory, django_user_model):
         product = tracked(4)
         cart_item_factory(cart=cart, product=product, quantity=3)
         order = Order.objects.get(uuid=client_for(user).post(ORDERS_URL, {}).data["uuid"])
         admin = Client()
         admin.force_login(django_user_model.objects.create_superuser("01799999996", "Admin-Pass-42"))
-        url = f"/admin/orders/order/{order.pk}/change/"
 
-        inline = {"items-TOTAL_FORMS": 1, "items-INITIAL_FORMS": 1, "items-0-id": order.items.get().pk, "items-0-order": order.pk}
-        assert admin.post(url, {"status": OrderStatus.CANCELLED, "note": "", **inline}).status_code == 302
-        admin.post(url, {"status": OrderStatus.PENDING, "note": "", **inline})  # status is read-only now
+        response = admin.post("/admin/orders/order/", {"action": "cancel_orders", "_selected_action": [order.pk]})
 
+        assert response.status_code == 302
         order.refresh_from_db()
         assert order.status == OrderStatus.CANCELLED
         assert movements(product) == [("sale", -3, 1), ("cancellation", 3, 4)]

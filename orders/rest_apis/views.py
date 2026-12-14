@@ -57,5 +57,5 @@ class OrderCancelApiView(generics.GenericAPIView):
 
     def post(self, request, *args, **kwargs):
         service = self.service_class()
-        order = service.cancel_order(service.get_user_order(request.user, kwargs["uuid"]))
+        order = service.cancel_order(service.get_user_order(request.user, kwargs["uuid"]), request.user)
         return Response(self.serializer_class(order).data, status=status.HTTP_200_OK)

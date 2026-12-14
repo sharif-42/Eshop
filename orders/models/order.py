@@ -28,6 +28,11 @@ class Order(models.Model):
     district_bn_name = models.CharField(max_length=64, blank=True, default="")
     division_name = models.CharField(max_length=64, blank=True, default="")
     division_bn_name = models.CharField(max_length=64, blank=True, default="")
+
+    # Set by staff when shipping or cancelling; shown to the customer.
+    courier_name = models.CharField(max_length=64, blank=True, default="")
+    tracking_number = models.CharField(max_length=64, blank=True, default="")
+    cancellation_reason = models.CharField(max_length=255, blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
