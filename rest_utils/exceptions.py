@@ -79,6 +79,8 @@ def custom_exception_handler(exc, context=None):
 
     if isinstance(exc, MethodNotAllowed):
         error_code = "NOT_ALLOWED"
+        # default_detail is the template ("Method \"{method}\" not allowed."); detail has the method filled in.
+        message = str(exc.detail)
     elif isinstance(exc, NotFound):
         error_code = "NOT_FOUND"
 
