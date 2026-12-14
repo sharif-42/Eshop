@@ -159,3 +159,14 @@ class TestUserCart:
 
         assert response.status_code == status.HTTP_404_NOT_FOUND
         assert response.data["error_code"] == "CART_NOT_FOUND"
+
+
+def test_cart_items_show_the_product_images(cart, cart_item_factory, product_image_factory):
+    item = cart_item_factory.create(cart=cart)
+    product_image_factory.create(product=item.product, alt_text="Front", image__filename="front.png")
+
+    data = guest(cart.token).get(CART_URL).data
+
+    assert data["items"][0]["product"]["images"] == [
+        {"url": f"http://testserver/media/products/{item.product.code}/front.png", "alt": "Front"}
+    ]

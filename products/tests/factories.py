@@ -4,7 +4,7 @@ from decimal import Decimal
 import factory
 from django.utils import timezone
 
-from products.models import Product
+from products.models import Product, ProductImage
 
 
 class ProductFactory(factory.django.DjangoModelFactory):
@@ -22,3 +22,13 @@ class ProductFactory(factory.django.DjangoModelFactory):
     valid_until = factory.LazyFunction(lambda: timezone.now() + timedelta(days=1))
     default_price = Decimal("100.00")
     pre_order = False
+
+
+class ProductImageFactory(factory.django.DjangoModelFactory):
+    class Meta:
+        model = ProductImage
+
+    product = factory.SubFactory(ProductFactory)
+    image = factory.django.ImageField(filename="photo.png", width=2, height=2)
+    alt_text = "Photo"
+    sort_order = 0

@@ -8,10 +8,11 @@ from carts.models import Cart
 from carts.services import CART_EXPIRY_DAYS
 from carts.tests.factories import CartFactory, CartItemFactory
 from prices.tests.factories import PriceFactory
-from products.tests.factories import ProductFactory
+from products.tests.factories import ProductFactory, ProductImageFactory
 
 # Exposes `<name>_factory` and `<name>` fixtures for each factory.
 register(ProductFactory)
+register(ProductImageFactory)
 register(PriceFactory)
 register(CartFactory)
 register(CartItemFactory)

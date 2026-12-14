@@ -155,7 +155,7 @@ class CartService:
         if cart is None:
             return {"cart_token": None, "items": [], "total": Decimal("0")}
 
-        items = list(cart.items.select_related("product"))
+        items = list(cart.items.select_related("product").prefetch_related("product__images"))
         prices = self.price_service_class().get_product_prices(item.product for item in items)
         now = timezone.now()
 

@@ -92,6 +92,7 @@ class TestProductDetailsAPI:
             "valid_from",
             "valid_until",
             "pre_order",
+            "images",
         }
         assert response.data.get("code") == PRODUCT_CODE
         assert response.data.get("name") == new_product.name

@@ -87,3 +87,25 @@ class TestCatalogProductsAPI:
         prices = {p["code"]: p["price"] for p in self.get_products(catalog)}
 
         assert prices == {"priced": "80.00000", "unpriced": "50.00000"}
+
+
+class TestCatalogBanner:
+
+    def test_list_and_details_return_title_short_description_and_banner_url(self, catalog_factory, image_file):
+        catalog_factory.create(
+            code="eid", title="Eid in style", short_description="Panjabis and sarees for the festival.",
+            banner_image=image_file("eid.png"),
+        )
+
+        listed = APIClient().get(CATALOG_LIST_URL).data["results"][0]
+        details = APIClient().get(catalog_url("catalog-details", "eid")).data
+
+        for data in (listed, details):
+            assert data["title"] == "Eid in style"
+            assert data["short_description"] == "Panjabis and sarees for the festival."
+            assert data["banner_image"] == "http://testserver/media/catalogs/eid.png"
+
+    def test_banner_fields_are_empty_when_not_set(self, catalog):
+        data = APIClient().get(catalog_url("catalog-details", catalog.code)).data
+
+        assert (data["title"], data["short_description"], data["banner_image"]) == ("", "", None)
