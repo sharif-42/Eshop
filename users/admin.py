@@ -2,7 +2,13 @@ from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 
 from .forms import UserChangeForm, UserCreationForm
-from .models import User, UserLoginLog
+from .models import Address, User, UserLoginLog
+
+
+class AddressInline(admin.StackedInline):
+    model = Address
+    autocomplete_fields = ("area",)
+    extra = 0
 
 
 class UserAdmin(BaseUserAdmin):
@@ -13,6 +19,7 @@ class UserAdmin(BaseUserAdmin):
     list_filter = ('is_active', 'is_staff', 'is_blocked')
     search_fields = ('phone_number', 'email', 'first_name', 'last_name')
     readonly_fields = ('joined_date', 'last_login', 'updated_at')
+    inlines = (AddressInline,)
 
     fieldsets = (
         (None, {'fields': ('phone_number', 'email', 'password')}),
@@ -21,6 +28,10 @@ class UserAdmin(BaseUserAdmin):
         ('Permissions', {'fields': ('groups', 'user_permissions')}),
         ('Important dates', {'fields': ('last_login', 'updated_at', 'joined_date')}),
     )
+    def get_inlines(self, request, obj):
+        # The add form is the short password form; the address is added once the user exists.
+        return self.inlines if obj else ()
+
     add_fieldsets = (
         (None, {
             'classes': ('wide',),

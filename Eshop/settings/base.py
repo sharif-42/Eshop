@@ -58,6 +58,7 @@ LOCAL_APPS = [
     'carts',
     'catalogs',
     'common',
+    'locations',
     'orders',
     'prices',
     'products',

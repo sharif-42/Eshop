@@ -17,10 +17,11 @@ class CartItemSerializer(serializers.Serializer):
 
 
 class CartSerializer(serializers.Serializer):
-    """Shapes ``CartService.get_cart_summary`` output."""
+    """Shapes ``CartService.get_cart_summary`` output, plus the delivery charge."""
     cart_token = serializers.UUIDField(read_only=True, allow_null=True)
     items = CartItemSerializer(many=True, read_only=True)
     total = money_field()
+    delivery_charge = money_field()
 
 
 class CartItemCreateSerializer(serializers.Serializer):

@@ -9,7 +9,8 @@ from rest_framework.test import APIClient
 
 from carts.models import Cart
 from orders.constants import OrderStatus
-from orders.models import Order
+from orders.models import DeliverySettings, Order
+from users.models import Address
 
 pytestmark = pytest.mark.django_db
 
@@ -38,7 +39,7 @@ def user_cart(user, cart_factory):
 class TestCheckout:
 
     def test_checkout_creates_pending_order_with_snapshots_and_empties_cart(
-        self, user, user_cart, product_factory, price_factory, cart_item_factory
+        self, user, user_cart, saved_address, product_factory, price_factory, cart_item_factory
     ):
         priced = product_factory(default_price="100.00")
         price_factory(product=priced, amount="80.00")
@@ -60,7 +61,9 @@ class TestCheckout:
         ]
         assert not user_cart.items.exists()
 
-    def test_order_keeps_checkout_values_after_product_changes(self, user, user_cart, product, cart_item_factory):
+    def test_order_keeps_checkout_values_after_product_changes(
+        self, user, user_cart, saved_address, product, cart_item_factory
+    ):
         cart_item_factory(cart=user_cart, product=product, quantity=1)
         order_uuid = client_for(user).post(ORDERS_URL, {}).data["uuid"]
         original_name = product.name
@@ -99,7 +102,7 @@ class TestCheckout:
         assert response.status_code == status.HTTP_400_BAD_REQUEST
         assert response.data["error_code"] == "CART_EMPTY"
 
-    def test_guest_cart_sent_at_checkout_is_merged_and_ordered(self, user, cart, cart_item):
+    def test_guest_cart_sent_at_checkout_is_merged_and_ordered(self, user, saved_address, cart, cart_item):
         client = client_for(user)
         client.credentials(HTTP_X_CART_TOKEN=str(cart.token))
 
@@ -108,6 +111,74 @@ class TestCheckout:
         assert response.status_code == status.HTTP_201_CREATED
         assert [i["product_code"] for i in response.data["items"]] == [cart_item.product.code]
         assert not Cart.objects.filter(pk=cart.pk).exists()
+
+
+class TestDelivery:
+
+    @pytest.fixture
+    def filled_cart(self, user_cart, product_factory, cart_item_factory):
+        cart_item_factory(cart=user_cart, product=product_factory(default_price="100.00"), quantity=2)
+        return user_cart
+
+    @staticmethod
+    def new_address(area):
+        return {
+            "recipient_name": "New Name", "phone_number": "01911-000000",
+            "area": area.code, "address_line": "New line", "postcode": "",
+        }
+
+    def test_order_copies_saved_address_and_adds_delivery_charge(self, user, filled_cart, saved_address, area):
+        DeliverySettings.objects.update_or_create(pk=1, defaults={"charge": Decimal("60")})
+        order_uuid = client_for(user).post(ORDERS_URL, {}).data["uuid"]
+
+        # Later changes to the saved address, its area or the charge don't touch the order.
+        saved_address.recipient_name = "Changed"
+        saved_address.save()
+        area.name = "Renamed Area"
+        area.save()
+        DeliverySettings.objects.update(charge=Decimal("99"))
+
+        data = client_for(user).get(details_url(order_uuid)).data
+        assert (data["subtotal"], data["delivery_charge"], data["total"]) == ("200.00000", "60.00000", "260.00000")
+        district, division = area.district, area.district.division
+        assert data["delivery_address"] == {
+            "recipient_name": "Saved Name",
+            "phone_number": "+8801811000000",
+            "address_line": "Saved line",
+            "postcode": "1000",
+            "area": {"name": "Test Area", "bn_name": "পরীক্ষা"},
+            "district": {"name": district.name, "bn_name": district.bn_name},
+            "division": {"name": division.name, "bn_name": division.bn_name},
+        }
+
+    @pytest.mark.parametrize("save_as_default", [False, True])
+    def test_new_address_is_used_and_saved_only_when_asked(
+        self, user, filled_cart, saved_address, area, save_as_default
+    ):
+        payload = {"address": self.new_address(area), "save_as_default": save_as_default}
+
+        response = client_for(user).post(ORDERS_URL, payload, format="json")
+
+        assert response.status_code == status.HTTP_201_CREATED
+        assert response.data["delivery_address"]["recipient_name"] == "New Name"
+        assert response.data["delivery_address"]["phone_number"] == "+8801911000000"
+        expected_default = "New Name" if save_as_default else "Saved Name"
+        assert Address.objects.get(user=user).recipient_name == expected_default
+
+    def test_without_any_address_checkout_fails_and_changes_nothing(self, user, filled_cart):
+        response = client_for(user).post(ORDERS_URL, {})
+
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert response.data["error_code"] == "ADDRESS_REQUIRED"
+        assert not Order.objects.exists()
+        assert filled_cart.items.count() == 1
+
+    def test_save_as_default_needs_a_new_address(self, user, filled_cart, saved_address):
+        response = client_for(user).post(ORDERS_URL, {"save_as_default": True}, format="json")
+
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert set(response.data["errors"]) == {"save_as_default"}
+        assert not Order.objects.exists()
 
 
 class TestOrderAccess:

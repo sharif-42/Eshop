@@ -6,24 +6,53 @@ from carts.models import Cart
 from carts.services import CartService
 from orders.constants import OrderStatus
 from orders.exceptions import (
+    AddressRequiredException,
     CartEmptyException,
     OrderNotCancellableException,
     OrderNotFoundException,
     ProductsNotAvailableException,
 )
 from orders.models import Order, OrderItem
+from orders.services.delivery_service import DeliveryService
+from users.models import Address
+from users.services import ADDRESS_FIELDS, AddressService
+
+
+def address_snapshot(address) -> dict:
+    """The Order fields that copy a delivery address (a saved Address, or validated address data)."""
+    if isinstance(address, Address):
+        address = {field: getattr(address, field) for field in ADDRESS_FIELDS}
+    area = address["area"]
+    district = area.district
+    division = district.division
+    return {
+        "recipient_name": address["recipient_name"],
+        "phone_number": address["phone_number"],
+        "address_line": address["address_line"],
+        "postcode": address["postcode"],
+        "area_name": area.name,
+        "area_bn_name": area.bn_name,
+        "district_name": district.name,
+        "district_bn_name": district.bn_name,
+        "division_name": division.name,
+        "division_bn_name": division.bn_name,
+    }
 
 
 class OrderService:
     model = Order
     cart_service_class = CartService
+    address_service_class = AddressService
+    delivery_service_class = DeliveryService
 
     @transaction.atomic
-    def create_order(self, user, cart, note="") -> Order:
+    def create_order(self, user, cart, note="", address=None, save_as_default=False) -> Order:
         """
-        Turn ``cart`` into a pending order at current prices, then empty the cart.
+        Turn ``cart`` into a pending order at current prices plus the delivery charge, then empty the cart.
 
-        Fails without changing anything if the cart is empty or holds unavailable products.
+        Delivers to ``address`` (validated address data) when given, and with ``save_as_default``
+        also saves it as the user's default; otherwise to the user's saved address. Fails without
+        changing anything if the cart is empty, holds unavailable products, or there is no address.
         """
         # Lock the cart so a double-submitted checkout can't order the same cart twice.
         Cart.objects.select_for_update().filter(pk=cart.pk).first()
@@ -38,7 +67,24 @@ class OrderService:
         if unavailable:
             raise ProductsNotAvailableException(errors=unavailable)
 
-        order = self.model.objects.create(user=user, note=note, total=summary["total"])
+        address_service = self.address_service_class()
+        if address is None:
+            address = address_service.find_address(user)
+            if address is None:
+                raise AddressRequiredException()
+        elif save_as_default:
+            address_service.save_address(user, address)
+
+        subtotal = summary["total"]
+        delivery_charge = self.delivery_service_class().get_charge()
+        order = self.model.objects.create(
+            user=user,
+            note=note,
+            subtotal=subtotal,
+            delivery_charge=delivery_charge,
+            total=subtotal + delivery_charge,
+            **address_snapshot(address),
+        )
         OrderItem.objects.bulk_create([
             OrderItem(
                 order=order,

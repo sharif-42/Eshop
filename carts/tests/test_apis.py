@@ -45,7 +45,7 @@ class TestGuestCart:
         response = guest().get(CART_URL)
 
         assert response.status_code == status.HTTP_200_OK
-        assert response.data == {"cart_token": None, "items": [], "total": "0.00000"}
+        assert response.data == {"cart_token": None, "items": [], "total": "0.00000", "delivery_charge": "0.00000"}
         assert not Cart.objects.exists()
 
     def test_unknown_or_expired_token(self, cart, product, expire):
