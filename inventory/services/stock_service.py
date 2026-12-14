@@ -73,7 +73,7 @@ class StockService:
             product = locked[line["product"].pk]
             available = self.orderable_quantity(product)
             if available is not None and line["quantity"] > available:
-                short.append({"product_code": product.code, "available": available})
+                short.append({"product_code": product.code, "product_name": product.name, "available": available})
             line["product"].track_stock, line["product"].stock = product.track_stock, product.stock
         if short:
             raise InsufficientStockException(errors=short)

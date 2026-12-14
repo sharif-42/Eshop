@@ -146,6 +146,7 @@ class TestCustomerView:
         assert (data["courier_name"], data["tracking_number"], data["can_cancel"]) == ("Pathao", "PX-9", False)
         cancel = client_for(user).post(reverse("api/v1/:orders:order-cancel", kwargs={"uuid": placed_order.uuid}))
         assert (cancel.status_code, cancel.data["error_code"]) == (status.HTTP_400_BAD_REQUEST, "ORDER_NOT_CANCELLABLE")
+        assert cancel.data["errors"] == {"status": "shipped"}
 
     def test_customer_cancel_is_recorded_as_the_customer(self, user, placed_order):
         client_for(user).post(reverse("api/v1/:orders:order-cancel", kwargs={"uuid": placed_order.uuid}))

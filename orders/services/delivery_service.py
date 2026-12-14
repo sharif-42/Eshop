@@ -31,16 +31,33 @@ class DeliveryService:
     def get_option(self, district, code=None) -> DeliveryOption:
         """
         The option with ``code`` if it delivers to ``district``, or the default one without a code.
-        Raises DeliveryOptionNotAvailableException when there is no such option.
+        Raises DeliveryOptionNotAvailableException when there is no such option; its ``errors`` list
+        the options that do serve the district (as GET /orders/delivery-options/ shows them), so the
+        client can offer them without another request. An empty list means nothing delivers there.
         """
-        options = self.get_options(district)
-        option = options.filter(code=code).first() if code else options.first()
+        options = list(self.get_options(district))
+        option = next((o for o in options if o.code == code), None) if code else next(iter(options), None)
         if option is None:
             raise DeliveryOptionNotAvailableException(
                 message=f"Delivery option '{code}' isn't available for this address." if code
                 else "No delivery option is available for this address.",
+                errors=self._describe(options),
             )
         return option
+
+    @staticmethod
+    def _describe(options):
+        """Options in the shape of the delivery-options list (charge as a 5-place string, the first is default)."""
+        return [
+            {
+                "code": option.code,
+                "name": option.name,
+                "description": option.description,
+                "charge": f"{option.charge:.5f}",
+                "is_default": index == 0,
+            }
+            for index, option in enumerate(options)
+        ]
 
     def get_estimated_charge(self):
         """The charge of the default option that serves every district, or None when there isn't one."""

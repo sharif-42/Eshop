@@ -89,6 +89,9 @@ class TestCheckout:
         assert (response.status_code, response.data["error_code"]) == (
             status.HTTP_400_BAD_REQUEST, "DELIVERY_OPTION_NOT_AVAILABLE",
         )
+        # The error offers what the options list would, so the picker can reload without a request.
+        assert response.data["errors"] == APIClient().get(OPTIONS_URL, {"area": area.code}).data
+        assert [o["code"] for o in response.data["errors"]] == ["standard"]
         self.product.refresh_from_db()
         assert not Order.objects.exists()
         assert not Address.objects.filter(user=user).exists()

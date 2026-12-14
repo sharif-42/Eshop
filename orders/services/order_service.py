@@ -140,7 +140,8 @@ class OrderService:
         """The customer's cancel: only while the order is pending. Returns its stock."""
         order = self._lock(order)
         if order.status != OrderStatus.PENDING:
-            raise OrderNotCancellableException()
+            # The current status lets the client say why ("already shipped") without refetching.
+            raise OrderNotCancellableException(errors={"status": order.status})
         return self._apply(order, OrderStatus.CANCELLED, user)
 
     @transaction.atomic

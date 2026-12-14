@@ -66,7 +66,9 @@ class TestCart:
 
         for response in (add, update):
             assert response.status_code == status.HTTP_400_BAD_REQUEST
-            assert (response.data["error_code"], response.data["errors"]) == ("INSUFFICIENT_STOCK", {"available": 3})
+            assert (response.data["error_code"], response.data["errors"]) == (
+                "INSUFFICIENT_STOCK", {"product_code": product.code, "product_name": product.name, "available": 3},
+            )
         assert client.get(CART_URL).data["items"][0]["quantity"] == 2
 
     def test_item_is_flagged_when_stock_falls_below_its_quantity(self, user, tracked, cart_factory, cart_item_factory):
@@ -117,7 +119,7 @@ class TestCheckoutAndCancel:
 
         assert response.status_code == status.HTTP_400_BAD_REQUEST
         assert response.data["error_code"] == "INSUFFICIENT_STOCK"
-        assert response.data["errors"] == [{"product_code": short.code, "available": 1}]
+        assert response.data["errors"] == [{"product_code": short.code, "product_name": short.name, "available": 1}]
         assert not Order.objects.exists() and not StockMovement.objects.exists()
         assert cart.items.count() == 2
 

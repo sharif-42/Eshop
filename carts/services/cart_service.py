@@ -140,7 +140,8 @@ class CartService:
         available = self.stock_service_class().orderable_quantity(product)
         if available is not None and quantity > available:
             raise InsufficientStockException(
-                message=f"Only {available} of '{product.code}' available.", errors={"available": available},
+                message=f"Only {available} of '{product.code}' available.",
+                errors={"product_code": product.code, "product_name": product.name, "available": available},
             )
 
     def _get_item(self, cart, product_code):
