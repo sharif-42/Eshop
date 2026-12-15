@@ -1,7 +1,7 @@
 from collections import defaultdict
 
 from django.db import transaction
-from django.db.models import F, IntegerField, OuterRef, Subquery, Sum, Value
+from django.db.models import F, IntegerField, OuterRef, Q, Subquery, Sum, Value
 from django.db.models.functions import Greatest
 
 from inventory.constants import StockReason
@@ -55,6 +55,11 @@ class StockService:
         if isinstance(item, Product):
             return self.product_orderable_quantity(item)
         return self.orderable_quantity(item)
+
+    @staticmethod
+    def orderable_variant_q():
+        """A filter on ProductVariant rows that can be ordered now: same rule as ``orderable_quantity`` > 0."""
+        return Q(product__track_stock=False) | Q(product__pre_order=True) | Q(stock__gt=0)
 
     @staticmethod
     def total_stock_expression():

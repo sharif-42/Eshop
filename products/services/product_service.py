@@ -1,12 +1,12 @@
 from django.core.cache import cache
-from django.db.models import Case, Exists, F, IntegerField, OuterRef, Q, Value, When
+from django.db.models import Case, Count, Exists, F, IntegerField, Max, Min, OuterRef, Q, Value, When
 from django.utils import timezone
 
 from prices.services import PriceService
 from products.constants import ProductOrdering
 from products.exceptions import ProductNotFoundException
 from inventory.services.stock_service import StockService
-from products.models import Product, ProductAttribute
+from products.models import Attribute, Product, ProductAttribute, ProductVariant
 from rest_utils.fields import product_images_prefetch
 from reviews.services import ReviewService
 from wishlists.services import WishlistService
@@ -29,7 +29,8 @@ class ProductService:
     }
 
     def get_active_product_list(
-        self, search=None, catalogs=None, min_price=None, max_price=None, ordering=None, user=None, saved_by=None,
+        self, search=None, catalogs=None, min_price=None, max_price=None, options=None, in_stock=False,
+        ordering=None, user=None, saved_by=None,
     ):
         """
         Products that are active and inside their validity window, each annotated with
@@ -41,18 +42,17 @@ class ProductService:
         :param catalogs: catalog codes; keeps products in any of these active catalogs
         :param min_price: lowest current price, inclusive
         :param max_price: highest current price, inclusive
+        :param options: ``{attribute code: [value codes]}``; keeps products with an active variant
+            that has one of the listed values of every listed attribute
+        :param in_stock: keep products that can be ordered now (with ``options``: in a matching variant)
         :param ordering: a ProductOrdering value. Without one: best match first when searching,
             otherwise newest first.
         :param user: the requesting user, for ``in_wishlist``
         :param saved_by: keep only this user's saved products, annotated with ``added_at`` and
             ordered last saved first (the wishlist); the other params are ignored
         """
-        now = timezone.now()
         wishlist = self.wishlist_service_class()
-        products = self.model.objects.filter(
-            is_active=True, valid_from__lte=now, valid_until__gte=now
-        ).annotate(
-            current_price=self.price_service_class().current_price_expression(now),
+        products = self._active_products().annotate(
             in_wishlist=wishlist.in_wishlist_expression(user),
             total_stock=StockService.total_stock_expression(),
             has_variants=Exists(ProductAttribute.objects.filter(product=OuterRef("pk"))),
@@ -64,6 +64,57 @@ class ProductService:
                 added_at__isnull=False,
             ).order_by("-added_at", "-id")
 
+        products = self._filter(products, catalogs, min_price, max_price, options, in_stock)
+        if search:
+            products = self._search(products, search)
+            if not ordering:
+                return products.order_by("match_rank", "-created_at", "-id")
+        return products.order_by(*self.ORDER_BY[ordering or ProductOrdering.NEWEST])
+
+    def get_filter_options(self, search=None, catalogs=None, min_price=None, max_price=None, options=None, in_stock=False):
+        """
+        What the product list's filters can narrow to, given the same params as
+        ``get_active_product_list``:
+
+        - ``options``: ``[{"attribute": Attribute, "values": [{"value": AttributeValue, "count", "selected"}]}]``.
+          ``count`` is how many products of the list, filtered by everything except this
+          attribute's own picks, have a matching active variant with the value. Values with no
+          products are left out unless picked; attributes with no values left are left out.
+        - ``price``: ``{"min", "max"}`` current price over the list filtered by everything except
+          the price range; None when nothing matches.
+        """
+        options = options or {}
+        products = self._active_products()
+        if search:
+            products = self._search(products, search)
+        # Options and stock are matched per variant in the counts, so only the product-level filters here.
+        listed = self._filter(products, catalogs, min_price, max_price).values("pk")
+        counts = self._value_counts(listed, options, in_stock)
+
+        groups = []
+        for attribute in Attribute.objects.prefetch_related("values"):
+            picked = options.get(attribute.code, [])
+            values = [
+                {"value": value, "count": counts.get(value.pk, 0), "selected": value.code in picked}
+                for value in attribute.values.all()
+                if counts.get(value.pk) or value.code in picked
+            ]
+            if values:
+                groups.append({"attribute": attribute, "values": values})
+
+        prices = self._filter(products, catalogs, options=options, in_stock=in_stock).aggregate(
+            min=Min("current_price"), max=Max("current_price"),
+        )
+        return {"options": groups, "price": prices if prices["min"] is not None else None}
+
+    def _active_products(self):
+        """Active products inside their validity window, annotated with ``current_price``."""
+        now = timezone.now()
+        return self.model.objects.filter(is_active=True, valid_from__lte=now, valid_until__gte=now).annotate(
+            current_price=self.price_service_class().current_price_expression(now),
+        )
+
+    def _filter(self, products, catalogs=None, min_price=None, max_price=None, options=None, in_stock=False):
         if catalogs:
             # A subquery rather than a join, so a product in two of the catalogs is listed once.
             in_catalogs = self.model.objects.filter(
@@ -74,11 +125,40 @@ class ProductService:
             products = products.filter(current_price__gte=min_price)
         if max_price is not None:
             products = products.filter(current_price__lte=max_price)
-        if search:
-            products = self._search(products, search)
-            if not ordering:
-                return products.order_by("match_rank", "-created_at", "-id")
-        return products.order_by(*self.ORDER_BY[ordering or ProductOrdering.NEWEST])
+        if options or in_stock:
+            products = products.filter(Exists(self._matching_variants(options, in_stock).filter(product=OuterRef("pk"))))
+        return products
+
+    @staticmethod
+    def _matching_variants(options=None, in_stock=False, skip=None):
+        """
+        Active variants with one of the picked values of every picked attribute (but ``skip``),
+        and orderable when ``in_stock``. One ``filter()`` per attribute gives each its own join, so
+        every attribute is matched on the same variant.
+        """
+        variants = ProductVariant.objects.filter(is_active=True)
+        for code, values in (options or {}).items():
+            if code != skip:
+                variants = variants.filter(attribute_values__attribute__code=code, attribute_values__code__in=values)
+        if in_stock:
+            variants = variants.filter(StockService.orderable_variant_q())
+        return variants
+
+    def _value_counts(self, listed, options, in_stock):
+        """
+        ``{attribute value pk: products}`` for ``get_filter_options``: one query for the attributes
+        nobody picked (all picks apply), plus one per picked attribute (the other picks apply).
+        """
+        through = ProductVariant.attribute_values.through
+
+        def count(variants, values):
+            rows = through.objects.filter(values, productvariant__in=variants.filter(product__in=listed))
+            return dict(rows.values_list("attributevalue").annotate(products=Count("productvariant__product", distinct=True)))
+
+        counts = count(self._matching_variants(options, in_stock), ~Q(attributevalue__attribute__code__in=list(options)))
+        for code in options:
+            counts.update(count(self._matching_variants(options, in_stock, skip=code), Q(attributevalue__attribute__code=code)))
+        return counts
 
     @staticmethod
     def _search(products, term):

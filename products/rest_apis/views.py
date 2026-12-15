@@ -6,6 +6,7 @@ from products.rest_apis.serializers import (
     ProductListQuerySerializer,
     ProductListItemSerializer,
     ProductDetailsSerializer,
+    ProductFiltersSerializer,
 )
 from common.paginations import BasePageNumberPagination
 from prices.services import PriceService
@@ -32,6 +33,20 @@ class ProductListApiView(generics.ListAPIView):
 
         serializer = self.get_serializer(product_list, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
+
+
+class ProductFiltersApiView(generics.GenericAPIView):
+    """The product list's filter values (attributes with counts, price range) for the same query params."""
+    serializer_class = ProductFiltersSerializer
+    service_class = ProductService
+
+    def get(self, request, *args, **kwargs):
+        query = ProductListQuerySerializer(data=request.query_params)
+        query.is_valid(raise_exception=True)
+        params = query.to_service_kwargs()
+        params.pop("ordering")
+        filters = self.service_class().get_filter_options(**params)
+        return Response(self.get_serializer(filters).data, status=status.HTTP_200_OK)
 
 
 class ProductDetailsApiView(generics.RetrieveAPIView):

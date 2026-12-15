@@ -3,4 +3,5 @@ from .product_serializers import (
     ProductListSerializer,
     ProductListItemSerializer,
     ProductDetailsSerializer,
+    ProductFiltersSerializer,
 )

@@ -11,3 +11,7 @@ class ProductOrdering(models.TextChoices):
 
 
 SEARCH_MAX_LENGTH = 100
+
+# Bounds of the ?options= filter, so a hand-made URL can't build a huge query.
+MAX_FILTER_ATTRIBUTES = 10
+MAX_FILTER_VALUES = 20

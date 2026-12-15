@@ -36,18 +36,30 @@ class AttributeValueFormSet(BaseInlineFormSet):
                     f'"{value.value}" is used by products. Remove it from those products first.')
 
 
+class BlankCodeForm(forms.ModelForm):
+    """A blank code is left for the model's save to fill from the name (None also keeps two new blank rows from clashing)."""
+
+    def clean_code(self):
+        return self.cleaned_data.get("code") or None
+
+
 class AttributeValueInline(admin.TabularInline):
     model = AttributeValue
+    form = BlankCodeForm
     formset = AttributeValueFormSet
-    fields = ("value", "swatch", "sort_order")
+    fields = ("value", "code", "swatch", "sort_order")
+    prepopulated_fields = {"code": ("value",)}
     extra = 1
 
 
 @admin.register(Attribute)
 class AttributeAdmin(admin.ModelAdmin):
     """Size, Colour, Storage...: defined once, used by many products. Can't be deleted while a product uses it."""
-    list_display = ("name", "value_list", "sort_order")
+    form = BlankCodeForm
+    list_display = ("name", "code", "value_list", "sort_order")
     list_editable = ("sort_order",)
+    fields = ("name", "code", "sort_order")
+    prepopulated_fields = {"code": ("name",)}
     inlines = (AttributeValueInline,)
 
     def get_queryset(self, request):

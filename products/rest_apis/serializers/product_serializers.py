@@ -1,7 +1,7 @@
 from rest_framework import serializers
 
 from inventory.services import StockService
-from products.constants import SEARCH_MAX_LENGTH, ProductOrdering
+from products.constants import MAX_FILTER_ATTRIBUTES, MAX_FILTER_VALUES, SEARCH_MAX_LENGTH, ProductOrdering
 from products.models import Product
 from reviews.rest_apis.serializers import MyReviewSerializer
 from rest_utils.fields import format_price, product_images
@@ -32,8 +32,30 @@ class StockFieldsMixin(serializers.Serializer):
         return StockService().stock_left(obj, self._low_stock_threshold())
 
 
+def parse_options(text):
+    """
+    ``"size:m,l;colour:red"`` as ``{"size": ["m", "l"], "colour": ["red"]}``, codes lower-cased and
+    in the order given; an attribute named twice has its values merged. Raises ValidationError on
+    malformed text or more than the allowed attributes or values.
+    """
+    options = {}
+    for group in filter(None, (part.strip() for part in text.split(";"))):
+        attribute, colon, values = group.partition(":")
+        attribute = attribute.strip().lower()
+        codes = [code.strip().lower() for code in values.split(",") if code.strip()]
+        if not colon or not attribute or not codes:
+            raise serializers.ValidationError('Use "attribute:value,value;attribute:value", e.g. "size:m,l;colour:red".')
+        picked = options.setdefault(attribute, [])
+        picked.extend(code for code in codes if code not in picked)
+    if len(options) > MAX_FILTER_ATTRIBUTES:
+        raise serializers.ValidationError(f"At most {MAX_FILTER_ATTRIBUTES} attributes.")
+    if any(len(codes) > MAX_FILTER_VALUES for codes in options.values()):
+        raise serializers.ValidationError(f"At most {MAX_FILTER_VALUES} values per attribute.")
+    return options
+
+
 class ProductListQuerySerializer(serializers.Serializer):
-    """Validates the product list's query params: search, catalog filter, price range and ordering."""
+    """Validates the product list's query params: search, catalog, price range, options, stock and ordering."""
     search = serializers.CharField(
         required=False, allow_blank=True, max_length=SEARCH_MAX_LENGTH,
         help_text="Text matched in name, short description or code (case-insensitive, partial words).",
@@ -41,10 +63,22 @@ class ProductListQuerySerializer(serializers.Serializer):
     catalog = serializers.CharField(required=False, allow_blank=True, help_text="Comma-separated catalog codes.")
     min_price = serializers.DecimalField(max_digits=12, decimal_places=5, min_value=0, required=False)
     max_price = serializers.DecimalField(max_digits=12, decimal_places=5, min_value=0, required=False)
+    options = serializers.CharField(
+        required=False, allow_blank=True, max_length=1000,
+        help_text='Attribute and value codes, e.g. "size:m,l;colour:red": any listed value of an attribute, '
+                  'every attribute on one variant.',
+    )
+    in_stock = serializers.BooleanField(
+        required=False, default=False,
+        help_text="Only products that can be ordered now (with options: in a matching variant).",
+    )
     ordering = serializers.ChoiceField(choices=ProductOrdering.choices, required=False)
 
     def validate_catalog(self, value):
         return [code.strip() for code in value.split(",") if code.strip()]
+
+    def validate_options(self, value):
+        return parse_options(value)
 
     def validate(self, attrs):
         low, high = attrs.get("min_price"), attrs.get("max_price")
@@ -60,6 +94,8 @@ class ProductListQuerySerializer(serializers.Serializer):
             "catalogs": data.get("catalog"),
             "min_price": data.get("min_price"),
             "max_price": data.get("max_price"),
+            "options": data.get("options") or None,
+            "in_stock": data.get("in_stock", False),
             "ordering": data.get("ordering"),
         }
 
@@ -202,3 +238,37 @@ class ProductDetailsSerializer(StockFieldsMixin, serializers.ModelSerializer):
 
     def get_can_review(self, obj):
         return self.context["can_review"]
+
+
+class FilterValueSerializer(serializers.Serializer):
+    code = serializers.CharField(source="value.code", help_text="Send in ?options=, e.g. size:m.")
+    value = serializers.CharField(source="value.value", help_text='What to show, e.g. "M".')
+    swatch = serializers.SerializerMethodField(help_text="Hex colour for a colour dot; null when none.")
+    count = serializers.IntegerField(help_text="Products this value would show, given the other filters.")
+    selected = serializers.BooleanField(help_text="Picked in the current ?options=.")
+
+    def get_swatch(self, obj):
+        return obj["value"].swatch or None
+
+
+class FilterOptionSerializer(serializers.Serializer):
+    code = serializers.CharField(source="attribute.code", help_text="Send in ?options=, e.g. size.")
+    name = serializers.CharField(source="attribute.name")
+    values = FilterValueSerializer(many=True)
+
+
+class PriceRangeSerializer(serializers.Serializer):
+    min = serializers.SerializerMethodField()
+    max = serializers.SerializerMethodField()
+
+    def get_min(self, obj):
+        return format_price(obj["min"])
+
+    def get_max(self, obj):
+        return format_price(obj["max"])
+
+
+class ProductFiltersSerializer(serializers.Serializer):
+    """Shapes ``ProductService.get_filter_options``."""
+    options = FilterOptionSerializer(many=True, help_text="Attributes in display order, each with its values that have products.")
+    price = PriceRangeSerializer(allow_null=True, help_text="Lowest and highest current price, ignoring the price filter; null when nothing matches.")
