@@ -1,5 +1,7 @@
 from decimal import Decimal
 
+from django.db.models import F, OuterRef, Subquery
+from django.db.models.functions import Coalesce
 from django.utils import timezone
 
 from prices.models import Price
@@ -40,3 +42,14 @@ class PriceService:
             .values_list("product_id", "amount")
         )
         return {product.id: covering.get(product.id, product.default_price) for product in products}
+
+    def current_price_expression(self, at=None):
+        """
+        A query expression for a Product queryset's price at ``at`` (default: now), for annotating,
+        filtering and sorting in the database. Same rule as ``get_product_price``.
+        """
+        at = at or timezone.now()
+        covering = self.model.objects.filter(
+            product=OuterRef("pk"), is_active=True, valid_from__lte=at, valid_until__gt=at,
+        ).values("amount")[:1]
+        return Coalesce(Subquery(covering), F("default_price"))

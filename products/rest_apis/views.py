@@ -3,7 +3,8 @@ from rest_framework.response import Response
 
 from products.services import ProductService
 from products.rest_apis.serializers import (
-    ProductListSerializer,
+    ProductListQuerySerializer,
+    ProductListItemSerializer,
     ProductDetailsSerializer,
 )
 from common.paginations import BasePageNumberPagination
@@ -13,12 +14,14 @@ from inventory.services import StockService
 
 
 class ProductListApiView(generics.ListAPIView):
-    serializer_class = ProductListSerializer
+    serializer_class = ProductListItemSerializer
     service_class = ProductService
     pagination_class = BasePageNumberPagination
 
     def list(self, request, *args, **kwargs):
-        product_list = self.service_class().get_active_product_list()
+        query = ProductListQuerySerializer(data=request.query_params)
+        query.is_valid(raise_exception=True)
+        product_list = self.service_class().get_active_product_list(**query.to_service_kwargs())
 
         page = self.paginate_queryset(product_list)
         if page is not None:
