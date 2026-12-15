@@ -28,6 +28,7 @@ class AttributeValue(models.Model):
         return f"{self.attribute.name}: {self.value}"
 
     def save(self, *args, **kwargs):
+        self.code = (self.code or "").lower()  # see Attribute.save
         if not self.code:
             siblings = AttributeValue.objects.filter(attribute_id=self.attribute_id).exclude(pk=self.pk)
             self.code = unique_code(siblings, self.value, "value")

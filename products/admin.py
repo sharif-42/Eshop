@@ -37,10 +37,14 @@ class AttributeValueFormSet(BaseInlineFormSet):
 
 
 class BlankCodeForm(forms.ModelForm):
-    """A blank code is left for the model's save to fill from the name (None also keeps two new blank rows from clashing)."""
+    """
+    Codes are lower-cased here, so "XL" next to an existing "xl" fails as a duplicate on the form. A
+    blank code is left for the model's save to fill from the name (None also keeps two new blank
+    rows from clashing).
+    """
 
     def clean_code(self):
-        return self.cleaned_data.get("code") or None
+        return (self.cleaned_data.get("code") or "").lower() or None
 
 
 class AttributeValueInline(admin.TabularInline):

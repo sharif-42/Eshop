@@ -38,6 +38,8 @@ class Attribute(models.Model):
         return self.name
 
     def save(self, *args, **kwargs):
+        # Filters lower-case the codes they're given, so a code is stored lower-case to be matchable.
+        self.code = (self.code or "").lower()
         if not self.code:
             self.code = unique_code(Attribute.objects.exclude(pk=self.pk), self.name, "attribute")
         super().save(*args, **kwargs)

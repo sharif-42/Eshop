@@ -111,6 +111,19 @@ def test_filter_price_range_ignores_the_price_filter(product_factory):
     assert filters(search="nothing-like-this")["price"] is None
 
 
+def test_codes_typed_in_capitals_still_match(product_factory):
+    shirt = product_factory(code="shirt")
+    add_options(shirt, Size=["XL"])
+    value = AttributeValue.objects.get(value="XL")
+    value.code = "XL"
+    value.save()
+    value.attribute.code = "Size"
+    value.attribute.save()
+
+    assert (value.attribute.code, value.code) == ("size", "xl")
+    assert listed(options="Size:XL") == {"shirt"}
+
+
 def test_codes_are_filled_and_unique():
     red, upper, bangla = attribute_values("Colour", ["Red", "RED", "লাল"])
     assert (red.attribute.code, red.code, upper.code, bangla.code) == ("colour", "red", "red-2", "value")
