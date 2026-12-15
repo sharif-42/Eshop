@@ -3,7 +3,13 @@ from rest_framework import serializers
 from inventory.services import StockService
 from products.constants import SEARCH_MAX_LENGTH, ProductOrdering
 from products.models import Product
+from reviews.rest_apis.serializers import MyReviewSerializer
 from rest_utils.fields import format_price, product_images
+
+
+def format_rating(average):
+    """An average rating as the API shows it: a number with one decimal, or None."""
+    return None if average is None else round(float(average), 1)
 
 
 class StockFieldsMixin(serializers.Serializer):
@@ -80,24 +86,40 @@ class ProductListSerializer(StockFieldsMixin, serializers.ModelSerializer):
 
 
 class ProductListItemSerializer(ProductListSerializer):
-    """An item of the product list: the summary plus its price. Expects ``current_price`` (ProductService.get_active_product_list)."""
+    """
+    An item of the product list (and wishlist): the summary plus price, rating and wishlist flag.
+    Expects the annotations of ProductService.get_active_product_list.
+    """
     price = serializers.SerializerMethodField(help_text="Current price: a running sale price, otherwise the default price.")
+    average_rating = serializers.SerializerMethodField(help_text="Average of visible reviews, 1 decimal; null with none.")
+    review_count = serializers.IntegerField(read_only=True, help_text="Visible reviews.")
+    in_wishlist = serializers.BooleanField(read_only=True, help_text="Saved by the logged-in user; false for guests.")
 
     class Meta(ProductListSerializer.Meta):
-        fields = ProductListSerializer.Meta.fields + ['price']
+        fields = ProductListSerializer.Meta.fields + ['price', 'average_rating', 'review_count', 'in_wishlist']
 
     def get_price(self, obj):
         return format_price(obj.current_price)
 
+    def get_average_rating(self, obj):
+        return format_rating(obj.average_rating)
+
 
 class ProductDetailsSerializer(StockFieldsMixin, serializers.ModelSerializer):
     """
-    Expects ``context["price"]``, the product's current price as a Decimal, and
-    ``context["catalogs"]``, the active catalogs it is in.
+    Expects in the context: ``price`` (current price, Decimal), ``catalogs`` (active catalogs it is
+    in), ``rating`` (ReviewService.get_rating_summary), ``in_wishlist``, ``my_review`` (Review or
+    None) and ``can_review``.
     """
     images = serializers.SerializerMethodField(help_text="All images in order: [{url, alt}]; the first is the main image.")
     price = serializers.SerializerMethodField(help_text="Current price: a running sale price, otherwise the default price.")
     catalogs = serializers.SerializerMethodField(help_text="Active catalogs the product is in, in catalog order: [{code, name}].")
+    average_rating = serializers.SerializerMethodField(help_text="Average of visible reviews, 1 decimal; null with none.")
+    review_count = serializers.SerializerMethodField(help_text="Visible reviews.")
+    rating_breakdown = serializers.SerializerMethodField(help_text='Visible reviews per star: {"5": n, ..., "1": n}.')
+    in_wishlist = serializers.SerializerMethodField(help_text="Saved by the logged-in user; false for guests.")
+    my_review = serializers.SerializerMethodField(help_text="The logged-in user's own review, or null.")
+    can_review = serializers.SerializerMethodField(help_text="Logged in, has received the product, not reviewed yet.")
 
     class Meta:
         model = Product
@@ -115,6 +137,12 @@ class ProductDetailsSerializer(StockFieldsMixin, serializers.ModelSerializer):
             'images',
             'price',
             'catalogs',
+            'average_rating',
+            'review_count',
+            'rating_breakdown',
+            'in_wishlist',
+            'my_review',
+            'can_review',
         ]
 
     def get_images(self, obj):
@@ -125,3 +153,22 @@ class ProductDetailsSerializer(StockFieldsMixin, serializers.ModelSerializer):
 
     def get_catalogs(self, obj):
         return [{"code": catalog.code, "name": catalog.name} for catalog in self.context["catalogs"]]
+
+    def get_average_rating(self, obj):
+        return format_rating(self.context["rating"]["average"])
+
+    def get_review_count(self, obj):
+        return self.context["rating"]["count"]
+
+    def get_rating_breakdown(self, obj):
+        return self.context["rating"]["breakdown"]
+
+    def get_in_wishlist(self, obj):
+        return self.context["in_wishlist"]
+
+    def get_my_review(self, obj):
+        review = self.context["my_review"]
+        return MyReviewSerializer(review).data if review else None
+
+    def get_can_review(self, obj):
+        return self.context["can_review"]

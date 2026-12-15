@@ -98,6 +98,12 @@ class TestProductDetailsAPI:
             "images",
             "price",
             "catalogs",
+            "average_rating",
+            "review_count",
+            "rating_breakdown",
+            "in_wishlist",
+            "my_review",
+            "can_review",
         }
         assert response.data.get("code") == PRODUCT_CODE
         assert response.data.get("name") == new_product.name

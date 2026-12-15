@@ -7,6 +7,7 @@ class ProductOrdering(models.TextChoices):
     PRICE = "price", _("Price: low to high")
     PRICE_DESC = "-price", _("Price: high to low")
     NAME = "name", _("Name")
+    RATING = "rating", _("Top rated")
 
 
 SEARCH_MAX_LENGTH = 100

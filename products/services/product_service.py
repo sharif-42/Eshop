@@ -1,16 +1,20 @@
 from django.core.cache import cache
-from django.db.models import Case, IntegerField, Q, Value, When
+from django.db.models import Case, F, IntegerField, Q, Value, When
 from django.utils import timezone
 
 from prices.services import PriceService
 from products.constants import ProductOrdering
 from products.exceptions import ProductNotFoundException
 from products.models import Product
+from reviews.services import ReviewService
+from wishlists.services import WishlistService
 
 
 class ProductService:
     model = Product
     price_service_class = PriceService
+    review_service_class = ReviewService
+    wishlist_service_class = WishlistService
 
     # Every order ends with the id, so pages of a paginated list never repeat or skip a product.
     ORDER_BY = {
@@ -18,12 +22,17 @@ class ProductService:
         ProductOrdering.PRICE: ("current_price", "-created_at", "-id"),
         ProductOrdering.PRICE_DESC: ("-current_price", "-created_at", "-id"),
         ProductOrdering.NAME: ("name", "id"),
+        # Highest average first, then more reviews; unrated products last.
+        ProductOrdering.RATING: (F("average_rating").desc(nulls_last=True), "-review_count", "-created_at", "-id"),
     }
 
-    def get_active_product_list(self, search=None, catalogs=None, min_price=None, max_price=None, ordering=None):
+    def get_active_product_list(
+        self, search=None, catalogs=None, min_price=None, max_price=None, ordering=None, user=None, saved_by=None,
+    ):
         """
         Products that are active and inside their validity window, each annotated with
-        ``current_price`` (a running sale price, else the default price).
+        ``current_price`` (a running sale price, else the default price), ``average_rating`` and
+        ``review_count`` (visible reviews), and ``in_wishlist`` (for ``user``; False for guests).
 
         :param search: case-insensitive text matched in name, short description or code
         :param catalogs: catalog codes; keeps products in any of these active catalogs
@@ -31,13 +40,24 @@ class ProductService:
         :param max_price: highest current price, inclusive
         :param ordering: a ProductOrdering value. Without one: best match first when searching,
             otherwise newest first.
+        :param user: the requesting user, for ``in_wishlist``
+        :param saved_by: keep only this user's saved products, annotated with ``added_at`` and
+            ordered last saved first (the wishlist); the other params are ignored
         """
         now = timezone.now()
+        wishlist = self.wishlist_service_class()
         products = self.model.objects.filter(
             is_active=True, valid_from__lte=now, valid_until__gte=now
         ).annotate(
             current_price=self.price_service_class().current_price_expression(now),
+            in_wishlist=wishlist.in_wishlist_expression(user),
+            **self.review_service_class().rating_annotations(),
         ).prefetch_related("images")
+
+        if saved_by is not None:
+            return products.annotate(added_at=wishlist.added_at_expression(saved_by)).filter(
+                added_at__isnull=False,
+            ).order_by("-added_at", "-id")
 
         if catalogs:
             # A subquery rather than a join, so a product in two of the catalogs is listed once.

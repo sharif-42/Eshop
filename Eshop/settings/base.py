@@ -71,7 +71,9 @@ LOCAL_APPS = [
     'orders',
     'prices',
     'products',
+    'reviews',
     'users',
+    'wishlists',
 ]
 INSTALLED_APPS = BASE_APPS + THIRD_PARTY_APPS + LOCAL_APPS
 

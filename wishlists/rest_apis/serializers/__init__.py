@@ -1,0 +1,1 @@
+from .wishlist_serializers import WishlistAddSerializer, WishlistItemSerializer

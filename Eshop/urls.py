@@ -22,6 +22,8 @@ api_patterns = (
     [
         path("users/", include('users.rest_apis.urls')),
         path("products/", include('products.rest_apis.urls')),
+        path("products/", include('reviews.rest_apis.urls')),
+        path("wishlist/", include('wishlists.rest_apis.urls')),
         path("catalogs/", include('catalogs.rest_apis.urls')),
         path("carts/", include('carts.rest_apis.urls')),
         path("orders/", include('orders.rest_apis.urls')),

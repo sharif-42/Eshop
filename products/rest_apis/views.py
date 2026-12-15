@@ -11,6 +11,8 @@ from common.paginations import BasePageNumberPagination
 from prices.services import PriceService
 from catalogs.services import CatalogService
 from inventory.services import StockService
+from reviews.services import ReviewService
+from wishlists.services import WishlistService
 
 
 class ProductListApiView(generics.ListAPIView):
@@ -21,7 +23,7 @@ class ProductListApiView(generics.ListAPIView):
     def list(self, request, *args, **kwargs):
         query = ProductListQuerySerializer(data=request.query_params)
         query.is_valid(raise_exception=True)
-        product_list = self.service_class().get_active_product_list(**query.to_service_kwargs())
+        product_list = self.service_class().get_active_product_list(user=request.user, **query.to_service_kwargs())
 
         page = self.paginate_queryset(product_list)
         if page is not None:
@@ -38,15 +40,28 @@ class ProductDetailsApiView(generics.RetrieveAPIView):
     price_service_class = PriceService
     catalog_service_class = CatalogService
     stock_service_class = StockService
+    review_service_class = ReviewService
+    wishlist_service_class = WishlistService
 
     def get(self, request, *args, **kwargs):
         product = self.service_class().get_product_by_code(code=kwargs.get('code'), use_cache=True)
-        # Images, price, catalogs and stock are read fresh here, not from the cached product, so changes show at once.
+        # Images, price, catalogs, stock, ratings and the wishlist/review state are read fresh here, not from the cached product, so changes show at once.
         self.stock_service_class().refresh(product)
         context = {
             **self.get_serializer_context(),
             "price": self.price_service_class().get_product_price(product),
             "catalogs": self.catalog_service_class().get_product_catalogs(product),
+            **self._personal_context(request.user, product),
         }
         response = self.get_serializer(product, context=context).data
         return Response(response, status=status.HTTP_200_OK)
+
+    def _personal_context(self, user, product):
+        """Ratings and the user's own wishlist/review state, read fresh (not from the cached product)."""
+        reviews = self.review_service_class()
+        return {
+            "rating": reviews.get_rating_summary(product),
+            "in_wishlist": self.wishlist_service_class().is_saved(user, product),
+            "my_review": reviews.get_user_review(user, product),
+            "can_review": reviews.can_review(user, product),
+        }
