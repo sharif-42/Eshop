@@ -7,11 +7,14 @@ from users.rest_apis.serializers import (
     AddressSerializer,
     AddressWriteSerializer,
     LoginSerializer,
+    PasswordResetConfirmSerializer,
+    PasswordResetRequestSerializer,
     RefreshTokenSerializer,
     SignupSerializer,
     UserSerializer,
 )
-from users.services import AddressService, AuthService
+from users.services import AddressService, AuthService, PasswordResetService
+from users.services.password_reset_service import CODE_LIFETIME, RESEND_AFTER
 
 
 def auth_response(user, tokens):
@@ -51,6 +54,45 @@ class LoginApiView(generics.GenericAPIView):
             user_agent=request.META.get("HTTP_USER_AGENT", ""),
         )
         return Response(auth_response(user, tokens), status=status.HTTP_200_OK)
+
+
+class PasswordResetRequestApiView(generics.GenericAPIView):
+    """POST: text a reset code. Always the same answer, so it never reveals whether a number is registered."""
+    authentication_classes = []
+    serializer_class = PasswordResetRequestSerializer
+    service_class = PasswordResetService
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "password_reset"
+
+    def post(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        self.service_class().request_code(serializer.validated_data["phone_number"])
+        return Response({
+            "message": "If an account uses this number, we've sent it a code.",
+            "expires_in": int(CODE_LIFETIME.total_seconds()),
+            "resend_after": int(RESEND_AFTER.total_seconds()),
+        }, status=status.HTTP_200_OK)
+
+
+class PasswordResetConfirmApiView(generics.GenericAPIView):
+    """POST: set a new password with the code. Logs out every other device; returns new tokens."""
+    authentication_classes = []
+    serializer_class = PasswordResetConfirmSerializer
+    service_class = PasswordResetService
+    auth_service_class = AuthService
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "password_reset"
+
+    def post(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        user = self.service_class().confirm(
+            data["phone_number"], data["code"], data["new_password"],
+            ip_address=request.META.get("REMOTE_ADDR"), user_agent=request.META.get("HTTP_USER_AGENT", ""),
+        )
+        return Response(auth_response(user, self.auth_service_class.issue_tokens(user)), status=status.HTTP_200_OK)
 
 
 class TokenRefreshApiView(generics.GenericAPIView):

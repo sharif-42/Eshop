@@ -17,6 +17,7 @@ from orders.exceptions import (
 from orders.models import Order, OrderItem, OrderStatusChange
 from orders.services.delivery_service import DeliveryService
 from inventory.services import StockService
+from notifications.services import OrderNotificationService
 from users.models import Address
 from users.services import ADDRESS_FIELDS, AddressService
 
@@ -48,6 +49,7 @@ class OrderService:
     address_service_class = AddressService
     delivery_service_class = DeliveryService
     stock_service_class = StockService
+    notification_service_class = OrderNotificationService
 
     @transaction.atomic
     def create_order(
@@ -118,6 +120,7 @@ class OrderService:
         OrderStatusChange.objects.create(order=order, status=OrderStatus.PENDING, changed_by=user)
         stock_service.record_sales(order, lines)
         cart_service.clear(cart)
+        self._notify_after_commit(order)
         return order
 
     def get_user_orders(self, user):
@@ -181,4 +184,10 @@ class OrderService:
         OrderStatusChange.objects.create(order=order, status=status, note=note, changed_by=user)
         if status == OrderStatus.CANCELLED:
             self.stock_service_class().return_for_order(order)
+        self._notify_after_commit(order)
         return order
+
+    def _notify_after_commit(self, order):
+        """Text the customer once the change is saved; a rolled-back change sends nothing."""
+        notifications = self.notification_service_class()
+        transaction.on_commit(lambda: notifications.status_changed(order))

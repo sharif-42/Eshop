@@ -45,3 +45,13 @@ class LoginSerializer(serializers.Serializer):
 
 class RefreshTokenSerializer(serializers.Serializer):
     refresh = serializers.CharField()
+
+
+class PasswordResetRequestSerializer(serializers.Serializer):
+    phone_number = PhoneNumberField(max_length=32)
+
+
+class PasswordResetConfirmSerializer(serializers.Serializer):
+    phone_number = PhoneNumberField(max_length=32)
+    code = serializers.RegexField(r"^\d{6}$", error_messages={"invalid": "Enter the 6-digit code."})
+    new_password = serializers.CharField(write_only=True, max_length=128, trim_whitespace=False)

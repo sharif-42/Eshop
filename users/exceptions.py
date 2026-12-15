@@ -42,3 +42,8 @@ class InvalidTokenException(base.BaseException):
 class AddressNotFoundException(base.NotFoundException):
     default_code = "ADDRESS_NOT_FOUND"
     default_detail = _("No saved address.")
+
+
+class InvalidResetCodeException(base.BadRequestException):
+    default_code = "INVALID_RESET_CODE"
+    default_detail = _("The code is wrong or has expired. Request a new one.")

@@ -66,6 +66,11 @@ class User(AbstractBaseUser, PermissionsMixin):
         help_text=_('User is blocked by authority for some reasons.'),
     )
 
+    password_changed_at = models.DateTimeField(
+        null=True, blank=True, editable=False,
+        help_text=_("Last password reset. Access tokens issued before it no longer work."),
+    )
+
     joined_date = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

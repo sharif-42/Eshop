@@ -68,6 +68,7 @@ LOCAL_APPS = [
     'common',
     'inventory',
     'locations',
+    'notifications',
     'orders',
     'prices',
     'products',
@@ -206,6 +207,7 @@ REST_FRAMEWORK = {
     'DEFAULT_THROTTLE_RATES': {
         'login': '5/min',
         'signup': '10/hour',
+        'password_reset': '10/hour',
     },
     # Throttle by the connecting IP only; X-Forwarded-For is client-controlled until a proxy is added.
     'NUM_PROXIES': 0,
@@ -230,3 +232,12 @@ CACHES = {
 }
 
 SHELL_PLUS = "ipython"
+
+# SMS
+# ------------------------------------------------------------------------------
+# Backend class that sends SMS (notifications.backends). The console backend only logs them.
+SMS_BACKEND = env("SMS_BACKEND", default="notifications.backends.ConsoleSmsBackend")
+# Starts every SMS.
+SHOP_NAME = env("SHOP_NAME", default="Eshop")
+# The storefront's address, for links in SMS (e.g. https://shop.example). Empty: no links.
+STOREFRONT_URL = env("STOREFRONT_URL", default="")

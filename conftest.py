@@ -5,6 +5,8 @@ from PIL import Image
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.cache import cache
 
+from notifications.backends import outbox
+
 
 @pytest.fixture(autouse=True)
 def clear_cache():
@@ -12,6 +14,14 @@ def clear_cache():
     cache.clear()
     yield
     cache.clear()
+
+
+@pytest.fixture(autouse=True)
+def sms_outbox():
+    """SMS sent during a test (the test settings use the locmem backend), as (phone, text)."""
+    outbox.clear()
+    yield outbox
+    outbox.clear()
 
 
 @pytest.fixture(autouse=True)

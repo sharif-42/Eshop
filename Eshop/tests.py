@@ -29,3 +29,9 @@ CACHES = {
         "LOCATION": "",
     }
 }
+
+# SMS
+# ------------------------------------------------------------------------------
+SMS_BACKEND = "notifications.backends.LocmemSmsBackend"
+SHOP_NAME = "Eshop"
+STOREFRONT_URL = "https://shop.test"
