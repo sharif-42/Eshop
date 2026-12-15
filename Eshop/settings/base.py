@@ -165,7 +165,7 @@ USE_TZ = True
 
 STATIC_URL = 'static/'
 
-# Uploaded files (catalog banners). Served by Django only when DEBUG (see Eshop/urls.py).
+# Uploaded files (product images). Served by Django only when DEBUG (see Eshop/urls.py).
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR.parent / 'media'
 

@@ -20,4 +20,3 @@ class CatalogProductFactory(factory.django.DjangoModelFactory):
 
     catalog = factory.SubFactory(CatalogFactory)
     product = factory.SubFactory(ProductFactory)
-    sort_order = 0

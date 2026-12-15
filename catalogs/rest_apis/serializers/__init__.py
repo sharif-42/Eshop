@@ -1,1 +1,1 @@
-from .catalog_serializers import CatalogSerializer, CatalogProductSerializer
+from .catalog_serializers import CatalogSerializer

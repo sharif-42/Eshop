@@ -5,7 +5,7 @@ from .models import Catalog, CatalogProduct
 
 class CatalogProductInline(admin.TabularInline):
     model = CatalogProduct
-    fields = ("product", "sort_order")
+    fields = ("product",)
     extra = 0
 
 
