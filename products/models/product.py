@@ -42,12 +42,7 @@ class Product(BaseModel):
     )
     track_stock = models.BooleanField(
         default=True,
-        help_text=_("Off: unlimited, never out of stock (e.g. a service)."),
-    )
-    # Changed only through inventory.services.StockService, which logs every change.
-    stock = models.IntegerField(
-        default=0,
-        help_text=_("Units in stock. Below 0 only for pre-order products: units owed."),
+        help_text=_("Off: unlimited, never out of stock (e.g. a service). Applies to every variant."),
     )
 
     class Meta:
@@ -58,3 +53,17 @@ class Product(BaseModel):
 
     def __str__(self):
         return f"{self.code}-{self.name}"
+
+    def save(self, *args, **kwargs):
+        super().save(*args, **kwargs)
+        self._sync_default_variant()
+
+    def _sync_default_variant(self):
+        """Every product has a default variant, coded like the product (used while it has no attributes)."""
+        from products.models.variant import ProductVariant
+        default = ProductVariant.objects.filter(product=self, is_default=True).first()
+        if default is None:
+            ProductVariant.objects.create(product=self, is_default=True, code=self.code,
+                                          is_active=not self.product_attributes.exists())
+        elif default.code != self.code:
+            ProductVariant.objects.filter(pk=default.pk).update(code=self.code)

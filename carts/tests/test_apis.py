@@ -16,7 +16,7 @@ ITEMS_URL = reverse("api/v1/:carts:cart-items")
 
 
 def item_url(product_code):
-    return reverse("api/v1/:carts:cart-item", kwargs={"product_code": product_code})
+    return reverse("api/v1/:carts:cart-item", kwargs={"variant_code": product_code})
 
 
 def guest(token=None):
@@ -168,5 +168,5 @@ def test_cart_items_show_the_product_images(cart, cart_item_factory, product_ima
     data = guest(cart.token).get(CART_URL).data
 
     assert data["items"][0]["product"]["images"] == [
-        {"url": f"http://testserver/media/products/{item.product.code}/front.png", "alt": "Front"}
+        {"url": f"http://testserver/media/products/{item.product.code}/front.png", "alt": "Front", "option": None}
     ]

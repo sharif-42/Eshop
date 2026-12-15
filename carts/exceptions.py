@@ -16,3 +16,13 @@ class CartItemNotFoundException(NotFoundException):
 class ProductNotAvailableException(BadRequestException):
     default_code = "PRODUCT_NOT_AVAILABLE"
     default_detail = _("Product is not available.")
+
+
+class VariantNotFoundException(NotFoundException):
+    default_code = "VARIANT_NOT_FOUND"
+    default_detail = _("Product option not found.")
+
+
+class VariantRequiredException(BadRequestException):
+    default_code = "VARIANT_REQUIRED"
+    default_detail = _("Choose the product's options first.")

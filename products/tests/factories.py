@@ -4,7 +4,7 @@ from decimal import Decimal
 import factory
 from django.utils import timezone
 
-from products.models import Product, ProductImage
+from products.models import Product, ProductImage, ProductVariant
 
 
 class ProductFactory(factory.django.DjangoModelFactory):
@@ -23,7 +23,16 @@ class ProductFactory(factory.django.DjangoModelFactory):
     default_price = Decimal("100.00")
     pre_order = False
     track_stock = False
-    stock = 0
+
+    @factory.post_generation
+    def stock(product, create, extracted, **kwargs):
+        """``ProductFactory(track_stock=True, stock=5)`` sets the default variant's stock."""
+        if create and extracted:
+            ProductVariant.objects.filter(product=product, is_default=True).update(stock=extracted)
+
+
+def default_variant(product):
+    return ProductVariant.objects.get(product=product, is_default=True)
 
 
 class ProductImageFactory(factory.django.DjangoModelFactory):

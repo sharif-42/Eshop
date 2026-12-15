@@ -7,6 +7,7 @@ from rest_framework.test import APIClient
 
 from locations.tests.factories import AreaFactory
 from orders.models import DeliveryOption, Order
+from products.tests.factories import default_variant
 from users.models import Address
 
 pytestmark = pytest.mark.django_db
@@ -92,7 +93,6 @@ class TestCheckout:
         # The error offers what the options list would, so the picker can reload without a request.
         assert response.data["errors"] == APIClient().get(OPTIONS_URL, {"area": area.code}).data
         assert [o["code"] for o in response.data["errors"]] == ["standard"]
-        self.product.refresh_from_db()
         assert not Order.objects.exists()
         assert not Address.objects.filter(user=user).exists()
-        assert (filled_cart.items.count(), self.product.stock) == (1, 5)
+        assert (filled_cart.items.count(), default_variant(self.product).stock) == (1, 5)

@@ -1,25 +1,150 @@
 from django import forms
-from django.contrib import admin
+from django.contrib import admin, messages
+from django.forms.models import BaseInlineFormSet
 
 from inventory.constants import MANUAL_REASONS
 from inventory.models import StockMovement
 from inventory.services import StockService
+from products.services import VariantService
+from .models import (
+    MAX_OPTIONS,
+    MAX_VARIANTS,
+    Attribute,
+    AttributeValue,
+    Product,
+    ProductAttribute,
+    ProductImage,
+    ProductVariant,
+)
 
-from .models import Product, ProductImage
+
+def edited_product_id(request):
+    """The pk of the product whose change page is being shown or saved; None on the add page."""
+    match = request.resolver_match
+    return match.kwargs.get("object_id") if match else None
+
+
+# --- shop-wide attributes ------------------------------------------------------------------
+
+class AttributeValueFormSet(BaseInlineFormSet):
+    def clean(self):
+        super().clean()
+        for form in self.deleted_forms:
+            value = form.instance
+            if value.pk and (value.product_attributes.exists() or value.variants.exists()):
+                raise forms.ValidationError(
+                    f'"{value.value}" is used by products. Remove it from those products first.')
+
+
+class AttributeValueInline(admin.TabularInline):
+    model = AttributeValue
+    formset = AttributeValueFormSet
+    fields = ("value", "swatch", "sort_order")
+    extra = 1
+
+
+@admin.register(Attribute)
+class AttributeAdmin(admin.ModelAdmin):
+    """Size, Colour, Storage...: defined once, used by many products. Can't be deleted while a product uses it."""
+    list_display = ("name", "value_list", "sort_order")
+    list_editable = ("sort_order",)
+    inlines = (AttributeValueInline,)
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).prefetch_related("values")
+
+    @admin.display(description="values")
+    def value_list(self, obj):
+        return ", ".join(value.value for value in obj.values.all())
+
+
+# --- attributes and variants of a product ----------------------------------------------------
+
+class ProductAttributeForm(forms.ModelForm):
+    class Meta:
+        model = ProductAttribute
+        fields = ("attribute", "values")
+
+    def clean(self):
+        data = super().clean()
+        attribute, values = data.get("attribute"), data.get("values")
+        if attribute and values is not None:
+            wrong = [value.value for value in values if value.attribute_id != attribute.pk]
+            if wrong:
+                self.add_error("values", f"Not values of {attribute.name}: {', '.join(wrong)}.")
+        return data
+
+
+class ProductAttributeFormSet(BaseInlineFormSet):
+    def clean(self):
+        super().clean()
+        kept = [form for form in self.forms
+                if getattr(form, "cleaned_data", None) and not form.cleaned_data.get("DELETE")]
+        if len(kept) > MAX_OPTIONS:
+            raise forms.ValidationError(f"A product can use at most {MAX_OPTIONS} attributes.")
+        combinations = 1
+        for form in kept:
+            combinations *= len(form.cleaned_data.get("values") or [])
+        if combinations > MAX_VARIANTS:
+            raise forms.ValidationError(
+                f"These values make {combinations} combinations; a product can have at most {MAX_VARIANTS}.")
+
+
+class ProductAttributeInline(admin.TabularInline):
+    """
+    The attributes the product uses and the values it is sold in. Saving creates a variant for
+    every new combination (stock 0).
+    """
+    model = ProductAttribute
+    form = ProductAttributeForm
+    formset = ProductAttributeFormSet
+    filter_horizontal = ("values",)
+    extra = 0
+    max_num = MAX_OPTIONS
+    verbose_name = "attribute"
+    verbose_name_plural = "attributes (size, colour, ...)"
+
+    def formfield_for_manytomany(self, db_field, request, **kwargs):
+        if db_field.name == "values":
+            kwargs["queryset"] = AttributeValue.objects.select_related("attribute")
+        return super().formfield_for_manytomany(db_field, request, **kwargs)
+
+
+class ProductVariantInline(admin.TabularInline):
+    """
+    Created from the attributes; staff deactivate the combinations they don't sell. Stock changes
+    through "change stock" below.
+    """
+    model = ProductVariant
+    fields = ("code", "name", "stock", "is_active", "sort_order")
+    readonly_fields = ("name", "stock")
+    extra = 0
+    can_delete = False
+
+    def has_add_permission(self, request, obj=None):
+        return False
 
 
 class ProductImageInline(admin.TabularInline):
     """The first image by sort order is the product's main image."""
     model = ProductImage
-    fields = ("image", "alt_text", "sort_order")
+    fields = ("image", "alt_text", "attribute_value", "sort_order")
     extra = 0
 
+    def formfield_for_foreignkey(self, db_field, request, **kwargs):
+        if db_field.name == "attribute_value":
+            kwargs["queryset"] = AttributeValue.objects.filter(
+                product_attributes__product_id=edited_product_id(request)).select_related("attribute")
+        return super().formfield_for_foreignkey(db_field, request, **kwargs)
+
+
+# --- stock ---------------------------------------------------------------------------------
 
 class StockMovementHistoryInline(admin.TabularInline):
     """Past stock changes, newest first. Read-only: the log is never edited."""
     model = StockMovement
     verbose_name_plural = "stock history"
-    fields = ("created_at", "change", "stock_after", "reason", "order", "note", "created_by")
+    fields = ("created_at", "variant", "change", "stock_after", "reason", "order", "note", "created_by")
     readonly_fields = fields
     extra = 0
     can_delete = False
@@ -35,21 +160,25 @@ class StockChangeForm(forms.ModelForm):
 
     class Meta:
         model = StockMovement
-        fields = ("change", "reason", "note")
+        fields = ("variant", "change", "reason", "note")
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["variant"].required = False  # checked in clean, only when a change is entered
 
     def clean(self):
         data = super().clean()
-        change, reason = data.get("change"), data.get("reason")
+        change, reason, variant = data.get("change"), data.get("reason"), data.get("variant")
         if change is None:
             return data
-        if change == 0:
+        if variant is None:
+            self.add_error("variant", "Choose the variant whose stock changes.")
+        elif change == 0:
             self.add_error("change", "Enter a positive or negative number of units.")
         elif reason == "restock" and change < 0:
             self.add_error("change", "A restock adds units; use an adjustment to remove them.")
-        else:
-            current = self.instance.product.stock if self.instance.product_id else 0
-            if current + change < 0:
-                self.add_error("change", f"Stock can't go below 0 (now {current}).")
+        elif variant.stock + change < 0:
+            self.add_error("change", f"Stock can't go below 0 (now {variant.stock}).")
         return data
 
 
@@ -64,26 +193,50 @@ class StockChangeInline(admin.TabularInline):
     def get_queryset(self, request):
         return super().get_queryset(request).none()
 
+    def formfield_for_foreignkey(self, db_field, request, **kwargs):
+        if db_field.name == "variant":
+            variants = ProductVariant.objects.filter(product_id=edited_product_id(request), is_active=True)
+            kwargs["queryset"] = variants
+            if variants.count() == 1:
+                kwargs["initial"] = variants.first()
+        return super().formfield_for_foreignkey(db_field, request, **kwargs)
+
+
+# --- product -------------------------------------------------------------------------------
 
 class ProductAdmin(admin.ModelAdmin):
-    list_display = ("code", "name", "is_active", "pre_order", "track_stock", "stock", "valid_from", "valid_until")
+    list_display = ("code", "name", "is_active", "pre_order", "track_stock", "valid_from", "valid_until")
     list_filter = ("is_active", "track_stock")
-    readonly_fields = ('stock', 'created_by', 'updated_by',)
+    readonly_fields = ('created_by', 'updated_by',)
     list_editable = ("name", "is_active", "pre_order",)
-    inlines = (ProductImageInline, StockChangeInline, StockMovementHistoryInline)
+    inlines = (ProductAttributeInline, ProductVariantInline, StockChangeInline, ProductImageInline,
+               StockMovementHistoryInline)
 
     def save_formset(self, request, form, formset, change):
         if formset.model is not StockMovement:
             return super().save_formset(request, form, formset, change)
-        # New stock changes go through the service, which locks the product and logs stock_after.
+        # New stock changes go through the service, which locks the variant and logs stock_after.
         formset.new_objects, formset.changed_objects, formset.deleted_objects = [], [], []
         for movement_form in formset.forms:
             data = getattr(movement_form, "cleaned_data", None)
             if not data or not data.get("change"):
                 continue
             formset.new_objects.append(StockService().record(
-                form.instance, data["change"], data["reason"], note=data.get("note", ""), user=request.user,
+                data["variant"], data["change"], data["reason"], note=data.get("note", ""), user=request.user,
             ))
+
+    def save_related(self, request, form, formsets, change):
+        super().save_related(request, form, formsets, change)
+        product = form.instance
+        created = VariantService().sync(product)
+        if created:
+            self.message_user(request, f"Created {len(created)} variant(s) with stock 0. "
+                                       "Deactivate the ones you don't sell.", messages.SUCCESS)
+        hidden_stock = ProductVariant.objects.filter(product=product, is_active=False, stock__gt=0)
+        for variant in hidden_stock:
+            self.message_user(
+                request, f"Inactive variant {variant.code} still has {variant.stock} in stock; "
+                         "adjust it to 0 or move the units to an active variant.", messages.WARNING)
 
 
 admin.site.register(Product, ProductAdmin)

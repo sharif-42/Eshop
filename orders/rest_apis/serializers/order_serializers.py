@@ -43,6 +43,8 @@ class OrderItemSerializer(serializers.ModelSerializer):
         fields = [
             'product_code',
             'product_name',
+            'variant_code',
+            'variant_name',
             'unit_price',
             'quantity',
             'line_total',

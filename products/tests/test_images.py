@@ -27,8 +27,8 @@ def test_list_returns_all_images_in_order(product_factory, product_image_factory
 
     assert images == {
         "kettle": [
-            {"url": "http://testserver/media/products/kettle/front.png", "alt": "Front"},
-            {"url": "http://testserver/media/products/kettle/side.png", "alt": "Side"},
+            {"url": "http://testserver/media/products/kettle/front.png", "alt": "Front", "option": None},
+            {"url": "http://testserver/media/products/kettle/side.png", "alt": "Side", "option": None},
         ],
         "no-images": [],
     }
@@ -41,8 +41,8 @@ def test_details_list_all_images_in_order(product, product_image_factory):
     images = APIClient().get(details_url(product.code)).data["images"]
 
     assert images == [
-        {"url": f"http://testserver/media/products/{product.code}/front.png", "alt": "Front"},
-        {"url": f"http://testserver/media/products/{product.code}/back.png", "alt": "Back"},
+        {"url": f"http://testserver/media/products/{product.code}/front.png", "alt": "Front", "option": None},
+        {"url": f"http://testserver/media/products/{product.code}/back.png", "alt": "Back", "option": None},
     ]
 
 

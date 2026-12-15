@@ -1,7 +1,7 @@
 import factory
 
 from carts.models import Cart, CartItem
-from products.tests.factories import ProductFactory
+from products.tests.factories import ProductFactory, default_variant
 
 
 class CartFactory(factory.django.DjangoModelFactory):
@@ -17,4 +17,5 @@ class CartItemFactory(factory.django.DjangoModelFactory):
 
     cart = factory.SubFactory(CartFactory)
     product = factory.SubFactory(ProductFactory)
+    variant = factory.LazyAttribute(lambda item: default_variant(item.product))
     quantity = 1

@@ -5,11 +5,20 @@ from uuid import UUID
 from django.db import transaction
 from django.utils import timezone
 
-from carts.exceptions import CartItemNotFoundException, CartNotFoundException, ProductNotAvailableException
+from carts.exceptions import (
+    CartItemNotFoundException,
+    CartNotFoundException,
+    ProductNotAvailableException,
+    VariantNotFoundException,
+    VariantRequiredException,
+)
 from carts.models import Cart, CartItem
 from inventory.exceptions import InsufficientStockException
 from inventory.services import StockService
+from inventory.services.stock_service import insufficient_stock_details
 from prices.services import PriceService
+from products.models import Product, ProductVariant
+from rest_utils.fields import product_images_prefetch
 from products.services import ProductService
 
 # Guest carts untouched for this many days are treated as gone and removed by cleanup.
@@ -76,7 +85,7 @@ class CartService:
     @transaction.atomic
     def merge(self, guest_cart, user_cart):
         """
-        Move every guest item into ``user_cart``; for a product in both, keep the larger
+        Move every guest item into ``user_cart``; for a variant in both, keep the larger
         quantity. The guest cart is deleted, so its token stops working.
         """
         # Lock both carts (user first, matching _get_user_cart) so a guest add can't slip in
@@ -84,9 +93,9 @@ class CartService:
         self._lock(user_cart)
         if self._lock(guest_cart) is None:
             return  # already merged by a concurrent request
-        existing = {item.product_id: item for item in user_cart.items.all()}
+        existing = {item.variant_id: item for item in user_cart.items.all()}
         for guest_item in guest_cart.items.all():
-            item = existing.get(guest_item.product_id)
+            item = existing.get(guest_item.variant_id)
             if item is None:
                 guest_item.cart = user_cart
                 guest_item.save(update_fields=["cart"])
@@ -97,37 +106,52 @@ class CartService:
         guest_cart.delete()
         self._touch(user_cart)
 
-    def get_available_product(self, product_code):
-        """The product for ``product_code`` if it can be added to a cart right now."""
-        product = self.product_service_class().get_product_by_code(code=product_code)
-        if not self._is_available(product, timezone.now()):
-            raise ProductNotAvailableException(message=f"Product '{product_code}' is not available.")
-        return product
+    def get_available_variant(self, variant_code=None, product_code=None):
+        """
+        The variant to add, if it can be added to a cart right now. Named by ``variant_code``, or by
+        ``product_code`` for a product without options (its default variant).
+        """
+        if variant_code:
+            variant = ProductVariant.objects.select_related("product").filter(code=variant_code).first()
+            if variant is None:
+                raise VariantNotFoundException(message=f"Product option '{variant_code}' not found.")
+            product = variant.product
+        else:
+            product = self.product_service_class().get_product_by_code(code=product_code)
+            variant = ProductVariant.objects.filter(product=product, is_default=True, is_active=True).first()
+            if variant is None and product.product_attributes.exists():
+                raise VariantRequiredException(message=f"Choose the options of '{product.code}' first.")
+            if variant is None:  # no options but no usable variant either: nothing to sell
+                raise ProductNotAvailableException(message=f"Product '{product.code}' is not available.")
+            variant.product = product
+        if not (self._is_available(product, timezone.now()) and variant.is_active):
+            raise ProductNotAvailableException(message=f"Product '{variant.code}' is not available.")
+        return variant
 
     @transaction.atomic
-    def add_item(self, cart, product, quantity):
-        """Add ``quantity`` of ``product``; if it is already in the cart, increase its quantity."""
+    def add_item(self, cart, variant, quantity):
+        """Add ``quantity`` of ``variant``; if it is already in the cart, increase its quantity."""
         # Locking the cart row serialises concurrent changes, so no increment is lost.
         self._lock(cart)
-        item = cart.items.filter(product=product).first()
-        self._check_stock(product, quantity + (item.quantity if item else 0))
+        item = cart.items.filter(variant=variant).first()
+        self._check_stock(variant, quantity + (item.quantity if item else 0))
         if item is None:
-            CartItem.objects.create(cart=cart, product=product, quantity=quantity)
+            CartItem.objects.create(cart=cart, variant=variant, quantity=quantity)
         else:
             item.quantity += quantity
             item.save(update_fields=["quantity"])
         self._touch(cart)
 
-    def update_item(self, cart, product_code, quantity):
-        """Set the quantity of a product already in the cart."""
-        item = self._get_item(cart, product_code)
-        self._check_stock(item.product, quantity)
+    def update_item(self, cart, variant_code, quantity):
+        """Set the quantity of a variant already in the cart."""
+        item = self._get_item(cart, variant_code)
+        self._check_stock(item.variant, quantity)
         item.quantity = quantity
         item.save(update_fields=["quantity"])
         self._touch(cart)
 
-    def remove_item(self, cart, product_code):
-        self._get_item(cart, product_code).delete()
+    def remove_item(self, cart, variant_code):
+        self._get_item(cart, variant_code).delete()
         self._touch(cart)
 
     def clear(self, cart):
@@ -135,19 +159,20 @@ class CartService:
         cart.items.all().delete()
         self._touch(cart)
 
-    def _check_stock(self, product, quantity):
+    def _check_stock(self, variant, quantity):
         """Refuse a cart quantity above what can be ordered; the error says how many can."""
-        available = self.stock_service_class().orderable_quantity(product)
+        available = self.stock_service_class().orderable_quantity(variant)
         if available is not None and quantity > available:
             raise InsufficientStockException(
-                message=f"Only {available} of '{product.code}' available.",
-                errors={"product_code": product.code, "product_name": product.name, "available": available},
+                message=f"Only {available} of '{variant.code}' available.",
+                errors=insufficient_stock_details(variant, available),
             )
 
-    def _get_item(self, cart, product_code):
-        item = cart.items.select_related("product").filter(product__code=product_code).first()
+    def _get_item(self, cart, variant_code):
+        """The cart line for ``variant_code`` (for a product without options, that's the product code)."""
+        item = cart.items.select_related("variant__product").filter(variant__code=variant_code).first()
         if item is None:
-            raise CartItemNotFoundException(message=f"Product '{product_code}' is not in the cart.")
+            raise CartItemNotFoundException(message=f"Product '{variant_code}' is not in the cart.")
         return item
 
     def _lock(self, cart):
@@ -164,14 +189,20 @@ class CartService:
         """
         The cart as plain data: items with current price, line total and availability,
         the total of available items, and the guest token (``None`` for user carts).
-        Two queries, however many items.
+        A fixed number of queries, however many items.
         """
         if cart is None:
             return {"cart_token": None, "items": [], "total": Decimal("0")}
 
-        items = list(cart.items.select_related("product").prefetch_related("product__images"))
+        items = list(
+            cart.items.select_related("product", "variant")
+            .prefetch_related(product_images_prefetch("product__images"), "variant__attribute_values__attribute")
+        )
+        for item in items:
+            item.variant.product = item.product  # one product object per line, shared by the stock checks
         prices = self.price_service_class().get_product_prices(item.product for item in items)
         stock_service = self.stock_service_class()
+        self._annotate_total_stock([item.product for item in items])
         now = timezone.now()
 
         lines = []
@@ -179,13 +210,14 @@ class CartService:
         for item in items:
             price = prices[item.product_id]
             line_total = price * item.quantity
-            orderable = stock_service.orderable_quantity(item.product)
-            # Out of stock counts as unavailable, like an inactive product.
-            available = self._is_available(item.product, now) and orderable != 0
+            orderable = stock_service.orderable_quantity(item.variant)
+            # Out of stock counts as unavailable, like an inactive product or variant.
+            available = self._is_available(item.product, now) and item.variant.is_active and orderable != 0
             if available:
                 total += line_total
             lines.append({
                 "product": item.product,
+                "variant": item.variant,
                 "quantity": item.quantity,
                 "price": price,
                 "line_total": line_total,
@@ -199,6 +231,16 @@ class CartService:
             "items": lines,
             "total": total,
         }
+
+    def _annotate_total_stock(self, products):
+        """Set ``total_stock`` on the products (for their in_stock field) in one query."""
+        ids = {product.pk for product in products}
+        totals = dict(
+            Product.objects.filter(pk__in=ids)
+            .annotate(total=self.stock_service_class.total_stock_expression()).values_list("pk", "total")
+        )
+        for product in products:
+            product.total_stock = totals.get(product.pk)
 
     @staticmethod
     def _is_available(product, now):

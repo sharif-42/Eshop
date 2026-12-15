@@ -1,6 +1,7 @@
 from rest_framework import serializers
 
 from products.rest_apis.serializers import ProductListSerializer
+from products.services import VariantService
 
 
 def money_field():
@@ -8,8 +9,18 @@ def money_field():
     return serializers.DecimalField(max_digits=None, decimal_places=5, read_only=True)
 
 
+class CartVariantSerializer(serializers.Serializer):
+    code = serializers.CharField(read_only=True, help_text="Use in the cart item URLs; the product code for a product without options.")
+    name = serializers.CharField(read_only=True, help_text='e.g. "M / Red"; empty for a product without options.')
+    options = serializers.SerializerMethodField(help_text='{option name: value}, e.g. {"Size": "M", "Colour": "Red"}.')
+
+    def get_options(self, obj):
+        return VariantService.variant_options(obj)
+
+
 class CartItemSerializer(serializers.Serializer):
     product = ProductListSerializer(read_only=True)
+    variant = CartVariantSerializer(read_only=True)
     quantity = serializers.IntegerField(read_only=True)
     price = money_field()
     line_total = money_field()
@@ -32,8 +43,16 @@ class CartSerializer(serializers.Serializer):
 
 
 class CartItemCreateSerializer(serializers.Serializer):
-    product_code = serializers.CharField(max_length=256)
+    variant_code = serializers.CharField(max_length=128, required=False, help_text="The variant to add.")
+    product_code = serializers.CharField(
+        max_length=256, required=False, help_text="Instead of variant_code, for a product without options.",
+    )
     quantity = serializers.IntegerField(min_value=1)
+
+    def validate(self, attrs):
+        if not attrs.get("variant_code") and not attrs.get("product_code"):
+            raise serializers.ValidationError({"variant_code": ["Send variant_code (or product_code for a product without options)."]})
+        return attrs
 
 
 class CartItemUpdateSerializer(serializers.Serializer):

@@ -42,22 +42,23 @@ class CartApiView(CartViewMixin, generics.GenericAPIView):
 
 
 class CartItemListApiView(CartViewMixin, generics.GenericAPIView):
-    """POST: add a product. Creates the cart (and returns its token) on a guest's first add."""
+    """POST: add a variant. Creates the cart (and returns its token) on a guest's first add."""
     serializer_class = CartItemCreateSerializer
 
     def post(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         service = self.service_class()
-        # Check the product first so a failed add never leaves an empty cart behind.
-        product = service.get_available_product(serializer.validated_data["product_code"])
+        data = serializer.validated_data
+        # Check the variant first so a failed add never leaves an empty cart behind.
+        variant = service.get_available_variant(data.get("variant_code"), data.get("product_code"))
         cart = service.get_cart(request.user, self.get_cart_token(), create=True)
-        service.add_item(cart, product, serializer.validated_data["quantity"])
+        service.add_item(cart, variant, data["quantity"])
         return self.cart_response(service, cart, status.HTTP_201_CREATED)
 
 
 class CartItemApiView(CartViewMixin, generics.GenericAPIView):
-    """PATCH: set a product's quantity. DELETE: remove the product from the cart."""
+    """PATCH: set a line's quantity. DELETE: remove the line. The URL names the variant code."""
     serializer_class = CartItemUpdateSerializer
 
     def patch(self, request, *args, **kwargs):
@@ -65,13 +66,13 @@ class CartItemApiView(CartViewMixin, generics.GenericAPIView):
         serializer.is_valid(raise_exception=True)
         service = self.service_class()
         cart = self._get_existing_cart(service)
-        service.update_item(cart, kwargs["product_code"], serializer.validated_data["quantity"])
+        service.update_item(cart, kwargs["variant_code"], serializer.validated_data["quantity"])
         return self.cart_response(service, cart)
 
     def delete(self, request, *args, **kwargs):
         service = self.service_class()
         cart = self._get_existing_cart(service)
-        service.remove_item(cart, kwargs["product_code"])
+        service.remove_item(cart, kwargs["variant_code"])
         return self.cart_response(service, cart)
 
     def _get_existing_cart(self, service):

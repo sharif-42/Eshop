@@ -1,11 +1,13 @@
 from django.core.cache import cache
-from django.db.models import Case, F, IntegerField, Q, Value, When
+from django.db.models import Case, Exists, F, IntegerField, OuterRef, Q, Value, When
 from django.utils import timezone
 
 from prices.services import PriceService
 from products.constants import ProductOrdering
 from products.exceptions import ProductNotFoundException
-from products.models import Product
+from inventory.services.stock_service import StockService
+from products.models import Product, ProductAttribute
+from rest_utils.fields import product_images_prefetch
 from reviews.services import ReviewService
 from wishlists.services import WishlistService
 
@@ -32,7 +34,8 @@ class ProductService:
         """
         Products that are active and inside their validity window, each annotated with
         ``current_price`` (a running sale price, else the default price), ``average_rating`` and
-        ``review_count`` (visible reviews), and ``in_wishlist`` (for ``user``; False for guests).
+        ``review_count`` (visible reviews), ``in_wishlist`` (for ``user``; False for guests),
+        ``total_stock`` (units of active variants) and ``has_variants`` (has attributes).
 
         :param search: case-insensitive text matched in name, short description or code
         :param catalogs: catalog codes; keeps products in any of these active catalogs
@@ -51,8 +54,10 @@ class ProductService:
         ).annotate(
             current_price=self.price_service_class().current_price_expression(now),
             in_wishlist=wishlist.in_wishlist_expression(user),
+            total_stock=StockService.total_stock_expression(),
+            has_variants=Exists(ProductAttribute.objects.filter(product=OuterRef("pk"))),
             **self.review_service_class().rating_annotations(),
-        ).prefetch_related("images")
+        ).prefetch_related(product_images_prefetch())
 
         if saved_by is not None:
             return products.annotate(added_at=wishlist.added_at_expression(saved_by)).filter(

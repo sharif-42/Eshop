@@ -13,7 +13,7 @@ def format_rating(average):
 
 
 class StockFieldsMixin(serializers.Serializer):
-    """`in_stock` and `stock_left`. Reads the low-stock threshold once per response."""
+    """`in_stock` and `stock_left` of a product (all active variants) or a variant. Reads the low-stock threshold once per response."""
     in_stock = serializers.SerializerMethodField(help_text="Can be ordered now (untracked and pre-order products always can).")
     stock_left = serializers.SerializerMethodField(
         help_text="Units left when stock is low (1 to the shop's threshold); null otherwise.",
@@ -66,7 +66,9 @@ class ProductListQuerySerializer(serializers.Serializer):
 
 class ProductListSerializer(StockFieldsMixin, serializers.ModelSerializer):
     """A product's summary fields; also nested in cart items and extended by the catalog product list."""
-    images = serializers.SerializerMethodField(help_text="All images in order: [{url, alt}]; the first is the main image.")
+    images = serializers.SerializerMethodField(
+        help_text="All images in order: [{url, alt, option}]; the first is the main image. option is {name, value} or null.",
+    )
 
     class Meta:
         model = Product
@@ -94,9 +96,10 @@ class ProductListItemSerializer(ProductListSerializer):
     average_rating = serializers.SerializerMethodField(help_text="Average of visible reviews, 1 decimal; null with none.")
     review_count = serializers.IntegerField(read_only=True, help_text="Visible reviews.")
     in_wishlist = serializers.BooleanField(read_only=True, help_text="Saved by the logged-in user; false for guests.")
+    has_variants = serializers.BooleanField(read_only=True, help_text="Has options to choose (e.g. size) before adding to the cart.")
 
     class Meta(ProductListSerializer.Meta):
-        fields = ProductListSerializer.Meta.fields + ['price', 'average_rating', 'review_count', 'in_wishlist']
+        fields = ProductListSerializer.Meta.fields + ['price', 'average_rating', 'review_count', 'in_wishlist', 'has_variants']
 
     def get_price(self, obj):
         return format_price(obj.current_price)
@@ -105,13 +108,28 @@ class ProductListItemSerializer(ProductListSerializer):
         return format_rating(obj.average_rating)
 
 
+class VariantSerializer(StockFieldsMixin, serializers.Serializer):
+    """An active variant of a product. Expects ``options`` set by VariantService.get_active_variants."""
+    code = serializers.CharField(read_only=True, help_text="Send as variant_code when adding to the cart.")
+    name = serializers.CharField(read_only=True, help_text='e.g. "M / Red"; empty for a product without options.')
+    options = serializers.DictField(child=serializers.CharField(), read_only=True,
+                                    help_text='{option name: value}, e.g. {"Size": "M", "Colour": "Red"}.')
+
+
 class ProductDetailsSerializer(StockFieldsMixin, serializers.ModelSerializer):
     """
     Expects in the context: ``price`` (current price, Decimal), ``catalogs`` (active catalogs it is
-    in), ``rating`` (ReviewService.get_rating_summary), ``in_wishlist``, ``my_review`` (Review or
-    None) and ``can_review``.
+    in), ``options`` and ``variants`` (VariantService), ``rating`` (ReviewService.get_rating_summary),
+    ``in_wishlist``, ``my_review`` (Review or None) and ``can_review``.
     """
-    images = serializers.SerializerMethodField(help_text="All images in order: [{url, alt}]; the first is the main image.")
+    images = serializers.SerializerMethodField(
+        help_text="All images in order: [{url, alt, option}]; the first is the main image. option is {name, value} or null.",
+    )
+    has_variants = serializers.SerializerMethodField(help_text="Has options to choose before adding to the cart.")
+    options = serializers.SerializerMethodField(
+        help_text='Attributes to choose, in order: [{name, values: [...], swatches: {value: "#RRGGBB"}}]; [] without.',
+    )
+    variants = serializers.SerializerMethodField(help_text="Active variants in order: [{code, name, options, in_stock, stock_left}].")
     price = serializers.SerializerMethodField(help_text="Current price: a running sale price, otherwise the default price.")
     catalogs = serializers.SerializerMethodField(help_text="Active catalogs the product is in, in catalog order: [{code, name}].")
     average_rating = serializers.SerializerMethodField(help_text="Average of visible reviews, 1 decimal; null with none.")
@@ -135,6 +153,9 @@ class ProductDetailsSerializer(StockFieldsMixin, serializers.ModelSerializer):
             'in_stock',
             'stock_left',
             'images',
+            'has_variants',
+            'options',
+            'variants',
             'price',
             'catalogs',
             'average_rating',
@@ -150,6 +171,15 @@ class ProductDetailsSerializer(StockFieldsMixin, serializers.ModelSerializer):
 
     def get_price(self, obj):
         return format_price(self.context["price"])
+
+    def get_has_variants(self, obj):
+        return bool(self.context["options"])
+
+    def get_options(self, obj):
+        return self.context["options"]
+
+    def get_variants(self, obj):
+        return VariantSerializer(self.context["variants"], many=True, context=self.context).data
 
     def get_catalogs(self, obj):
         return [{"code": catalog.code, "name": catalog.name} for catalog in self.context["catalogs"]]

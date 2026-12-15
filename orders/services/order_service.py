@@ -74,12 +74,12 @@ class OrderService:
 
         if not lines:
             raise CartEmptyException()
-        unavailable = [line["product"].code for line in lines if not line["available"]]
+        unavailable = [line["variant"].code for line in lines if not line["available"]]
         if unavailable:
             raise ProductsNotAvailableException(errors=unavailable)
 
         stock_service = self.stock_service_class()
-        # Locks the products until the transaction ends, so the stock checked here is the stock taken below.
+        # Locks the variants until the transaction ends, so the stock checked here is the stock taken below.
         stock_service.reserve(lines)
 
         address_service = self.address_service_class()
@@ -109,8 +109,11 @@ class OrderService:
             OrderItem(
                 order=order,
                 product=line["product"],
+                variant=line["variant"],
                 product_code=line["product"].code,
                 product_name=line["product"].name,
+                variant_code=line["variant"].code,
+                variant_name=line["variant"].name,
                 unit_price=line["price"],
                 quantity=line["quantity"],
                 line_total=line["line_total"],
