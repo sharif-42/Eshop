@@ -59,3 +59,8 @@ class InvalidResetCodeException(base.BadRequestException):
 class CannotBlockStaffException(base.BadRequestException):
     default_code = "CANNOT_BLOCK_STAFF"
     default_detail = _("Staff accounts are blocked in the Django admin, not here.")
+
+
+class StaffChangeNotAllowedException(base.BadRequestException):
+    default_code = "STAFF_CHANGE_NOT_ALLOWED"
+    default_detail = _("This account's staff access can't be changed here.")

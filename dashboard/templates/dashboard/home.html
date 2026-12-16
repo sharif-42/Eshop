@@ -1,0 +1,151 @@
+{% extends "dashboard/base.html" %}
+{% load dashboard_tags %}
+{% block title %}Overview{% endblock %}
+{% block content %}
+<header class="page-header">
+  <div>
+    <h1>Overview</h1>
+    <p class="subtitle">{{ today|date:"l, j F Y" }}</p>
+  </div>
+</header>
+
+{% url 'dashboard:order-list' as orders_url %}
+<section class="stats" aria-label="Today">
+  <div class="card stat">
+    <div class="stat-top">Orders today <span class="stat-icon">{% icon "receipt" %}</span></div>
+    <p class="stat-value">{{ tiles.today_count }}</p>
+    <p class="stat-foot">{{ tiles.today_value|taka }} in value, cancelled left out</p>
+  </div>
+  <a class="card stat" href="{{ orders_url }}?status=pending">
+    <div class="stat-top">To confirm <span class="stat-icon{% if tiles.pending %} warn{% endif %}">{% icon "clock" %}</span></div>
+    <p class="stat-value">{{ tiles.pending }}</p>
+    <p class="stat-foot">pending order{{ tiles.pending|pluralize }}</p>
+  </a>
+  <a class="card stat" href="{{ orders_url }}?status=confirmed">
+    <div class="stat-top">To ship <span class="stat-icon">{% icon "truck" %}</span></div>
+    <p class="stat-value">{{ tiles.confirmed }}</p>
+    <p class="stat-foot">confirmed, not shipped yet</p>
+  </a>
+  <div class="card stat">
+    <div class="stat-top">Last 30 days <span class="stat-icon">{% icon "chart" %}</span></div>
+    <p class="stat-value">{{ tiles.month_value|taka }}</p>
+    <p class="stat-foot">{{ tiles.month_count }} order{{ tiles.month_count|pluralize }}, cancelled left out</p>
+  </div>
+</section>
+
+<section class="card chart-card" aria-labelledby="sales-title" data-chart>
+  <div class="card-header">
+    <div>
+      <h2 id="sales-title">Sales, last 30 days</h2>
+      <p class="subtitle">Value of orders placed each day, cancelled ones left out</p>
+    </div>
+    <button type="button" class="button button-small" data-chart-toggle aria-expanded="false" aria-controls="sales-table">Show as table</button>
+  </div>
+  <div class="card-body">
+    <div class="chart" data-chart-figure>
+      <svg viewBox="0 0 {{ chart.width }} {{ chart.height }}" role="img" aria-labelledby="sales-title" preserveAspectRatio="none">
+        {% for line in chart.grid %}
+        <line class="chart-grid{% if forloop.first %} chart-base{% endif %}" x1="{{ chart.left }}" x2="{{ chart.right }}" y1="{{ line.y }}" y2="{{ line.y }}"/>
+        {% endfor %}
+        {% for bar in chart.bars %}{% if bar.path %}<path class="chart-bar" d="{{ bar.path }}"/>{% endif %}{% endfor %}
+        {% for bar in chart.bars %}
+        <rect class="chart-hit" x="{{ bar.hit_x }}" y="{{ chart.hit_top }}" width="{{ bar.hit_width }}" height="{{ chart.hit_height }}"
+              data-tip-title="{{ bar.label }}" data-tip-value="{{ bar.value|taka }}" data-tip-detail="{{ bar.detail }}"/>
+        {% endfor %}
+      </svg>
+      <div class="chart-axis-y" aria-hidden="true">
+        {% for line in chart.grid %}<span style="top: {% widthratio line.y chart.height 100 %}%">{{ line.text }}</span>{% endfor %}
+      </div>
+      <div class="chart-axis-x" aria-hidden="true">
+        {% for label in chart.labels %}<span style="left: {% widthratio label.x chart.width 100 %}%">{{ label.text }}</span>{% endfor %}
+      </div>
+      <div class="chart-tip" role="status" hidden></div>
+    </div>
+    <div class="table-wrap" id="sales-table" hidden>
+      <table class="table">
+        <thead><tr><th>Day</th><th class="num">Orders</th><th class="num">Value</th></tr></thead>
+        <tbody>
+          {% for day in sales reversed %}
+          <tr><td>{{ day.day|date:"D j M" }}</td><td class="num">{{ day.count }}</td><td class="num">{{ day.value|taka }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<div class="order-grid home-grid">
+  <section class="card" aria-labelledby="latest-title">
+    <div class="card-header">
+      <h2 id="latest-title">Latest orders</h2>
+      <a class="button button-small" href="{{ orders_url }}">All orders</a>
+    </div>
+    <div class="card-body table-wrap">
+      <table class="table">
+        <thead><tr><th>Order</th><th>Customer</th><th>Placed</th><th class="num">Total</th><th>Status</th></tr></thead>
+        <tbody>
+          {% for order in latest_orders %}
+          <tr>
+            <td><a class="row-title mono" href="{% url 'dashboard:order-detail' uuid=order.uuid %}">{{ order|order_number }}</a></td>
+            <td><span class="row-title">{% if order.recipient_name %}{{ order.recipient_name }}{% else %}{{ order.user|person }}{% endif %}</span></td>
+            <td class="period">{{ order.created_at|date:"j M Y" }}<span class="muted">{{ order.created_at|date:"H:i" }}</span></td>
+            <td class="num">{{ order.total|taka }}</td>
+            <td><span class="status status-{{ order.status }}">{{ order.get_status_display }}</span></td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="5" class="empty">No orders yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <div class="side-stack">
+    <section class="card" aria-labelledby="low-title">
+      <div class="card-header">
+        <div>
+          <h2 id="low-title">Running low</h2>
+          <p class="subtitle">{{ low_stock_threshold }} unit{{ low_stock_threshold|pluralize }} or fewer</p>
+        </div>
+        <a class="button button-small" href="{% url 'dashboard:stock' %}?level=low">Stock</a>
+      </div>
+      <ul class="mini-list">
+        {% for variant in running_low %}
+        <li>
+          <a href="{% url 'dashboard:product-detail' code=variant.product.code %}">
+            <span class="row-title">{{ variant.product.name }}</span>
+            {% if not variant.is_default %}<span class="code">{{ variant.name }}</span>{% endif %}
+          </a>
+          {% if variant.stock <= 0 %}<span class="stock stock-out">Out of stock</span>
+          {% else %}<span class="stock stock-low">{{ variant.stock }} left</span>{% endif %}
+        </li>
+        {% empty %}
+        <li class="mini-empty">Nothing is running low.</li>
+        {% endfor %}
+      </ul>
+    </section>
+
+    <section class="card" aria-labelledby="top-title">
+      <div class="card-header">
+        <div>
+          <h2 id="top-title">Best sellers</h2>
+          <p class="subtitle">Units sold, last 30 days</p>
+        </div>
+      </div>
+      <ol class="mini-list">
+        {% for item in top_products %}
+        <li>
+          <a href="{% url 'dashboard:product-detail' code=item.product_code %}">
+            <span class="row-title">{{ item.product_name }}</span>
+            <span class="muted">{{ item.value|taka }}</span>
+          </a>
+          <span class="mini-value">{{ item.units }}</span>
+        </li>
+        {% empty %}
+        <li class="mini-empty">No sales in the last 30 days.</li>
+        {% endfor %}
+      </ol>
+    </section>
+  </div>
+</div>
+{% endblock %}

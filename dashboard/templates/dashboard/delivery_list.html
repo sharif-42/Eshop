@@ -1,0 +1,40 @@
+{% extends "dashboard/base.html" %}
+{% load dashboard_tags %}
+{% block title %}Delivery options{% endblock %}
+{% block content %}
+<header class="page-header">
+  <div>
+    <h1>Delivery options</h1>
+    <p class="subtitle">What customers can pick at checkout, and what it costs. The first option that serves an address is the default.</p>
+  </div>
+  <div class="actions"><a class="button button-primary" href="{% url 'dashboard:delivery-new' %}">{% icon "plus" %}New option</a></div>
+</header>
+<div class="card">
+  <div class="card-header"><h2>All options</h2></div>
+  <div class="card-body table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>Name</th><th>Code</th><th>Delivers to</th><th class="num">Charge</th><th class="num">Order</th><th>Status</th><th class="col-action"><span class="sr-only">Edit</span></th></tr>
+      </thead>
+      <tbody>
+        {% for option in options %}
+        <tr>
+          <td>
+            <a class="row-title" href="{% url 'dashboard:delivery-detail' code=option.code %}">{{ option.name }}</a>
+            {% if option.description %}<span class="muted cell-note">{{ option.description|truncatechars:70 }}</span>{% endif %}
+          </td>
+          <td><span class="code">{{ option.code }}</span></td>
+          <td>{% if option.district_count %}{{ option.district_count }} district{{ option.district_count|pluralize }}{% else %}All districts{% endif %}</td>
+          <td class="num">{{ option.charge|taka }}</td>
+          <td class="num">{{ option.sort_order }}</td>
+          <td>{% if option.is_active %}<span class="status status-active">Active</span>{% else %}<span class="status status-off">Off</span>{% endif %}</td>
+          <td class="col-action"><a class="icon-button" href="{% url 'dashboard:delivery-detail' code=option.code %}" aria-label="Edit {{ option.name }}" title="Edit">{% icon "pencil" 16 %}</a></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7" class="empty">No delivery options yet, so checkout can't take orders. <a href="{% url 'dashboard:delivery-new' %}">Create the first one</a>.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

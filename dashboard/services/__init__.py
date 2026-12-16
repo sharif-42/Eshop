@@ -5,3 +5,6 @@ from .order_queries import OrderQueries
 from .customer_queries import CustomerQueries
 from .review_queries import ReviewQueries
 from .stock_queries import StockQueries
+from .home_queries import HomeQueries
+from .delivery_queries import DeliveryQueries
+from .staff_queries import StaffQueries

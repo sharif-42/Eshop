@@ -1,0 +1,64 @@
+{% extends "dashboard/base.html" %}
+{% load dashboard_tags %}
+{% block title %}{% if option %}{{ option.name }}{% else %}New delivery option{% endif %}{% endblock %}
+{% block content %}
+<header class="page-header">
+  <div>
+    <a class="back-link" href="{% url 'dashboard:delivery-list' %}">{% icon "arrow-left" 16 %}Delivery options</a>
+    <h1>{% if option %}{{ option.name }}{% else %}New delivery option{% endif %}</h1>
+    {% if option %}
+    <p class="facts">
+      {% if option.is_active %}<span class="status status-active">Active</span>{% else %}<span class="status status-off">Off</span>{% endif %}
+      <span class="code">{{ option.code }}</span>
+    </p>
+    {% endif %}
+  </div>
+</header>
+
+<form method="post" novalidate>
+  {% csrf_token %}
+  <section class="card section" aria-labelledby="delivery-details-title">
+    <div class="card-header"><h2 id="delivery-details-title">Details</h2></div>
+    <div class="card-body form">
+      {% include "dashboard/includes/form_errors.html" %}
+      <div class="form-row">
+        {% include "dashboard/includes/field.html" with field=form.name %}
+        {% include "dashboard/includes/field.html" with field=form.code %}
+      </div>
+      {% include "dashboard/includes/field.html" with field=form.description %}
+      <div class="form-row">
+        {% include "dashboard/includes/field.html" with field=form.charge %}
+        {% include "dashboard/includes/field.html" with field=form.sort_order %}
+      </div>
+      {% include "dashboard/includes/field.html" with field=form.is_active %}
+    </div>
+  </section>
+
+  <section class="card section" aria-labelledby="delivery-districts-title">
+    <div class="card-header">
+      <div>
+        <h2 id="delivery-districts-title">Districts</h2>
+        <p class="subtitle">Tick the districts this option delivers to. Leave all unticked for every district.</p>
+      </div>
+    </div>
+    <div class="card-body">
+      {% if form.districts.errors %}<p class="error">{{ form.districts.errors|join:" " }}</p>{% endif %}
+      <div class="district-groups">
+        {% for division, checkboxes in form.district_groups %}
+        <fieldset class="district-group">
+          <legend>{{ division }}</legend>
+          {% for checkbox in checkboxes %}
+          <label class="check">{{ checkbox.tag }} {{ checkbox.choice_label }}</label>
+          {% endfor %}
+        </fieldset>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+
+  <div class="form-actions page-actions">
+    <button type="submit" class="button button-primary">{% if option %}Save changes{% else %}Create option{% endif %}</button>
+    <a class="button" href="{% url 'dashboard:delivery-list' %}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

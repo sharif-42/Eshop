@@ -75,7 +75,50 @@
     showRequestError("Couldn't reach the server. Check the connection and try again.");
   });
 
+  // Overview chart: a tooltip for the column under the pointer, and the table view toggle.
+  function setUpCharts(root) {
+    root.querySelectorAll("[data-chart]").forEach((card) => {
+      const figure = card.querySelector("[data-chart-figure]");
+      const tip = card.querySelector(".chart-tip");
+      const table = card.querySelector("#" + card.querySelector("[data-chart-toggle]").getAttribute("aria-controls"));
+      const toggle = card.querySelector("[data-chart-toggle]");
+      let active = null;
+      const hide = () => { tip.hidden = true; if (active) active.classList.remove("is-active"); active = null; };
+      figure.addEventListener("pointermove", (event) => {
+        const hit = event.target.closest(".chart-hit");
+        if (!hit) return hide();
+        if (hit !== active) {
+          if (active) active.classList.remove("is-active");
+          active = hit;
+          hit.classList.add("is-active");
+          tip.replaceChildren();
+          const value = document.createElement("strong");
+          value.textContent = hit.dataset.tipValue;
+          const detail = document.createElement("span");
+          detail.textContent = hit.dataset.tipTitle + " · " + hit.dataset.tipDetail;
+          tip.append(value, detail);
+        }
+        const box = figure.getBoundingClientRect();
+        const column = hit.getBoundingClientRect();
+        const half = (tip.offsetWidth || 140) / 2;
+        const x = Math.min(Math.max(column.left + column.width / 2 - box.left, half), box.width - half);
+        tip.style.left = x + "px";
+        tip.style.top = Math.max(event.clientY - box.top, 40) + "px";
+        tip.hidden = false;
+      });
+      figure.addEventListener("pointerleave", hide);
+      toggle.addEventListener("click", () => {
+        const showTable = table.hidden;
+        table.hidden = !showTable;
+        figure.hidden = showTable;
+        toggle.setAttribute("aria-expanded", String(showTable));
+        toggle.textContent = showTable ? "Show as chart" : "Show as table";
+      });
+    });
+  }
+
   document.addEventListener("DOMContentLoaded", () => {
+    setUpCharts(document);
     openRequestedDialogs(document);
     countCombinations();
   });

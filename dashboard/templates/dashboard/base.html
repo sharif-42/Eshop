@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Dashboard{% endblock %} · {{ shop_name }}</title>
-  <link rel="stylesheet" href="{% static 'dashboard/css/dashboard.css' %}?v=5">
+  <link rel="stylesheet" href="{% static 'dashboard/css/dashboard.css' %}?v=8">
   <script src="{% static 'dashboard/js/htmx.min.js' %}" defer></script>
-  <script src="{% static 'dashboard/js/dashboard.js' %}?v=5" defer></script>
+  <script src="{% static 'dashboard/js/dashboard.js' %}?v=8" defer></script>
 </head>
 <body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
 {% block body %}
@@ -18,6 +18,10 @@
     </a>
     {% url 'dashboard:order-list' as orders_url %}{% url 'dashboard:customer-list' as customers_url %}{% url 'dashboard:review-list' as reviews_url %}
     {% url 'dashboard:product-list' as products_url %}{% url 'dashboard:catalog-list' as catalogs_url %}{% url 'dashboard:attribute-list' as attributes_url %}{% url 'dashboard:stock' as stock_url %}
+    {% url 'dashboard:home' as home_url %}{% url 'dashboard:delivery-list' as delivery_url %}{% url 'dashboard:staff-list' as staff_url %}
+    <ul class="nav">
+      <li><a href="{{ home_url }}"{% if request.path == home_url %} aria-current="page"{% endif %}>{% icon "grid" %}Overview</a></li>
+    </ul>
     <p class="nav-label">Sales</p>
     <ul class="nav">
       <li><a href="{{ orders_url }}"{% if request.path|startswith:orders_url %} aria-current="page"{% endif %}>{% icon "receipt" %}Orders</a></li>
@@ -30,6 +34,11 @@
       <li><a href="{{ catalogs_url }}"{% if request.path|startswith:catalogs_url %} aria-current="page"{% endif %}>{% icon "folder" %}Catalogs</a></li>
       <li><a href="{{ attributes_url }}"{% if request.path|startswith:attributes_url %} aria-current="page"{% endif %}>{% icon "tag" %}Attributes</a></li>
       <li><a href="{{ stock_url }}"{% if request.path|startswith:stock_url %} aria-current="page"{% endif %}>{% icon "layers" %}Stock</a></li>
+    </ul>
+    <p class="nav-label">Settings</p>
+    <ul class="nav">
+      <li><a href="{{ delivery_url }}"{% if request.path|startswith:delivery_url %} aria-current="page"{% endif %}>{% icon "truck" %}Delivery options</a></li>
+      {% if user.is_superuser %}<li><a href="{{ staff_url }}"{% if request.path|startswith:staff_url %} aria-current="page"{% endif %}>{% icon "shield" %}Staff</a></li>{% endif %}
     </ul>
     <div class="sidebar-foot">
       <p class="nav-label">More</p>

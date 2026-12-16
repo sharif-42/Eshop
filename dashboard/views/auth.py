@@ -6,7 +6,6 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views import View
 
 from dashboard.forms import LoginForm
-from dashboard.mixins import StaffRequiredMixin
 from dashboard.services import LoginLimiter
 from rest_utils.exceptions import BaseException as ServiceException
 from users.exceptions import AccountBlockedException
@@ -65,10 +64,3 @@ class LogoutView(View):
         logout(request)
         messages.info(request, "You're logged out.")
         return redirect("dashboard:login")
-
-
-class HomeView(StaffRequiredMixin, View):
-    """Products until the overview page exists."""
-
-    def get(self, request):
-        return redirect("dashboard:product-list")

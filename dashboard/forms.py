@@ -8,6 +8,8 @@ from django.forms import BaseInlineFormSet, inlineformset_factory
 from inventory.constants import MANUAL_REASONS
 from inventory.services import StockService
 from catalogs.models import Catalog
+from locations.models import District
+from orders.models import DeliveryOption
 from products.models import Attribute, AttributeValue, Product, ProductVariant
 from products.services import AttributeService, ProductEditService
 
@@ -22,6 +24,11 @@ class LoginForm(forms.Form):
     identifier = forms.CharField(label="Phone or email", max_length=255,
                                  widget=forms.TextInput(attrs={"autocomplete": "username", "autofocus": True}))
     password = forms.CharField(widget=forms.PasswordInput(attrs={"autocomplete": "current-password"}))
+
+
+class StaffAddForm(forms.Form):
+    identifier = forms.CharField(label="Phone or email of an existing account", max_length=255,
+                                 help_text="They sign up in the shop first. Nobody types their password here.")
 
 
 # --- products --------------------------------------------------------------------------------
@@ -265,6 +272,55 @@ class CatalogForm(forms.ModelForm):
         if Catalog.objects.filter(code=code).exists():
             raise ValidationError("Another catalog already uses this code.")
         return code
+
+
+# --- delivery options ------------------------------------------------------------------------
+
+class DeliveryOptionForm(forms.ModelForm):
+    """Create and edit a delivery option. Orders copy its code, so the code is set on create only."""
+
+    class Meta:
+        model = DeliveryOption
+        fields = ("name", "code", "description", "charge", "sort_order", "is_active", "districts")
+        labels = {"charge": "Charge (৳)", "is_active": "Active"}
+        help_texts = {
+            "name": "Shown at checkout, e.g. Standard delivery.",
+            "code": "Kept on every order. Can't be changed later.",
+            "description": "Shown under the name, e.g. 2-3 days inside Dhaka.",
+            "charge": "Orders already placed keep the charge they had.",
+            "sort_order": "Lower comes first; the first one that serves an address is picked by default.",
+            "is_active": "Off hides the option at checkout.",
+            "districts": "",
+        }
+        widgets = {"districts": forms.CheckboxSelectMultiple}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["code"].validators.append(code_characters)
+        self.fields["districts"].queryset = (District.objects.filter(is_active=True)
+                                             .select_related("division").order_by("division__name", "name"))
+        self.fields["districts"].required = False
+        if self.instance.pk:
+            self.fields["code"].disabled = True
+            self.initial["charge"] = self.instance.charge.quantize(Decimal("0.01"))  # stored with 5 decimals
+
+    def clean_code(self):
+        if self.instance.pk:
+            return self.instance.code
+        code = self.cleaned_data["code"]
+        if code.lower() in RESERVED_CODES:
+            raise ValidationError(f'"{code}" is reserved; choose another code.')
+        if DeliveryOption.objects.filter(code=code).exists():
+            raise ValidationError("Another delivery option already uses this code.")
+        return code
+
+    def district_groups(self):
+        """The district checkboxes grouped by division: ``[(division name, [checkbox, ...])]``."""
+        division_of = {district.pk: district.division.name for district in self.fields["districts"].queryset}
+        groups = {}
+        for checkbox in self["districts"]:
+            groups.setdefault(division_of[checkbox.data["value"].value], []).append(checkbox)
+        return list(groups.items())
 
 
 # --- orders ----------------------------------------------------------------------------------

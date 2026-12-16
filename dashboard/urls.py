@@ -1,13 +1,20 @@
 from django.urls import path
 
-from dashboard.views import attributes, auth, catalogs, customers, orders, products, reviews, stock
+from dashboard.views import attributes, auth, catalogs, customers, delivery, home, orders, products, reviews, staff, stock
 
 app_name = "dashboard"
 
 urlpatterns = [
-    path("", auth.HomeView.as_view(), name="home"),
+    path("", home.HomeView.as_view(), name="home"),
     path("login/", auth.LoginView.as_view(), name="login"),
     path("logout/", auth.LogoutView.as_view(), name="logout"),
+
+    path("delivery/", delivery.DeliveryOptionListView.as_view(), name="delivery-list"),
+    path("delivery/new/", delivery.DeliveryOptionCreateView.as_view(), name="delivery-new"),
+    path("delivery/<str:code>/", delivery.DeliveryOptionDetailView.as_view(), name="delivery-detail"),
+
+    path("staff/", staff.StaffListView.as_view(), name="staff-list"),
+    path("staff/<int:pk>/remove/", staff.StaffRemoveView.as_view(), name="staff-remove"),
 
     path("orders/", orders.OrderListView.as_view(), name="order-list"),
     path("orders/<str:uuid>/", orders.OrderDetailView.as_view(), name="order-detail"),

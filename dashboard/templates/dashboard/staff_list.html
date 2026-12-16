@@ -1,0 +1,59 @@
+{% extends "dashboard/base.html" %}
+{% load dashboard_tags %}
+{% block title %}Staff{% endblock %}
+{% block content %}
+<header class="page-header">
+  <div>
+    <h1>Staff</h1>
+    <p class="subtitle">Who can use this dashboard. Every staff member can manage products, orders, stock and customers.</p>
+  </div>
+</header>
+
+<div class="order-grid">
+  <section class="card" aria-labelledby="staff-title">
+    <div class="card-header"><h2 id="staff-title">Staff accounts</h2></div>
+    <div class="card-body table-wrap">
+      <table class="table">
+        <thead><tr><th>Name</th><th>Phone</th><th>Email</th><th>Role</th><th>Last login</th><th class="col-action"><span class="sr-only">Remove</span></th></tr></thead>
+        <tbody>
+          {% for member in staff %}
+          <tr>
+            <td><span class="row-title">{{ member.get_full_name|default:"—" }}</span>{% if member.pk == user.pk %}<span class="muted cell-note">You</span>{% endif %}</td>
+            <td><span class="code">{{ member.phone_number }}</span></td>
+            <td>{{ member.email|default:"—" }}</td>
+            <td>{% if member.is_superuser %}<span class="status status-confirmed">Superuser</span>{% else %}<span class="status status-active">Staff</span>{% endif %}
+                {% if member.is_blocked %}<span class="status status-blocked">Blocked</span>{% endif %}</td>
+            <td class="period">{% if member.last_login %}{{ member.last_login|date:"j M Y" }}<span class="muted">{{ member.last_login|date:"H:i" }}</span>{% else %}<span class="muted">Never</span>{% endif %}</td>
+            <td class="col-action">
+              {% if not member.is_superuser and member.pk != user.pk %}
+              <button type="button" class="button button-small" data-dialog="remove-{{ member.pk }}">Remove</button>
+              <dialog id="remove-{{ member.pk }}" aria-labelledby="remove-{{ member.pk }}-title">
+                <h2 id="remove-{{ member.pk }}-title">Remove {{ member.get_full_name|default:member.phone_number }}?</h2>
+                <p class="lead">They can't use the dashboard any more; an open session ends at their next click. Their shop account stays.</p>
+                <form method="post" action="{% url 'dashboard:staff-remove' pk=member.pk %}">
+                  {% csrf_token %}
+                  <div class="form-actions">
+                    <button type="submit" class="button button-danger">Remove access</button>
+                    <button type="button" class="button" data-close>Back</button>
+                  </div>
+                </form>
+              </dialog>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="add-staff-title">
+    <div class="card-header"><h2 id="add-staff-title">Add staff</h2></div>
+    <form class="card-body form" method="post" novalidate>
+      {% csrf_token %}
+      {% include "dashboard/includes/field.html" with field=form.identifier %}
+      <div class="form-actions"><button type="submit" class="button button-primary">Give access</button></div>
+    </form>
+  </section>
+</div>
+{% endblock %}

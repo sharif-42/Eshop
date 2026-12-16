@@ -1,3 +1,4 @@
+from django.db import transaction
 from django.db.models import Q
 
 from locations.exceptions import AreaNotFoundException
@@ -7,7 +8,32 @@ from orders.models import DeliveryOption
 
 
 class DeliveryService:
-    """Active delivery options, and which of them serve a district."""
+    """Active delivery options, which of them serve a district, and staff edits to them."""
+
+    @transaction.atomic
+    def create_option(self, data, user) -> DeliveryOption:
+        """Create an option from form ``data`` (model fields; ``districts`` empty = every district)."""
+        data = dict(data)
+        districts = data.pop("districts", [])
+        option = DeliveryOption(**data, created_by=user, updated_by=user)
+        option.save()
+        option.districts.set(districts)
+        return option
+
+    @staticmethod
+    @transaction.atomic
+    def update_option(option, data, user) -> DeliveryOption:
+        """Change the fields in ``data``. The code is kept: orders copy it. Orders already placed keep their charge."""
+        data = dict(data)
+        data.pop("code", None)
+        districts = data.pop("districts", None)
+        for field, value in data.items():
+            setattr(option, field, value)
+        option.updated_by = user
+        option.save()
+        if districts is not None:
+            option.districts.set(districts)
+        return option
 
     def get_options(self, district=None):
         """

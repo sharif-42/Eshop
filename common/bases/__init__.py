@@ -1,1 +1,1 @@
-from .services import BaseModelService
+from .service import BaseModelService
