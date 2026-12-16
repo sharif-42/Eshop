@@ -83,6 +83,15 @@ class StockService:
     def get_low_stock_threshold(self) -> int:
         return StockSettings.load().low_stock_threshold
 
+    @staticmethod
+    def set_low_stock_threshold(value, user=None) -> int:
+        """Change the shop-wide threshold (at least 1); shoppers see how many are left at or below it."""
+        settings = StockSettings.load()
+        settings.low_stock_threshold = value
+        settings.updated_by = user
+        settings.save()  # full_clean refuses values below 1
+        return settings.low_stock_threshold
+
     def refresh(self, product):
         """Re-read the stock settings and totals of ``product`` (e.g. one from the cache) from the database."""
         fresh = Product.objects.filter(pk=product.pk).annotate(total_stock=self.total_stock_expression()).values(
@@ -92,6 +101,17 @@ class StockService:
         return product
 
     # --- changing --------------------------------------------------------------------------
+
+    @staticmethod
+    def manual_change_error(variant, change, reason) -> str | None:
+        """Why staff can't make this restock or adjustment, or None if they can."""
+        if change == 0:
+            return "Enter a positive or negative number of units."
+        if reason == StockReason.RESTOCK and change < 0:
+            return "A restock adds units; use an adjustment to remove them."
+        if variant.stock + change < 0:
+            return f"Stock can't go below 0 (now {variant.stock})."
+        return None
 
     @transaction.atomic
     def record(self, variant, change, reason, *, order=None, note="", user=None) -> StockMovement:

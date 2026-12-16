@@ -1,0 +1,57 @@
+from django.urls import path
+
+from dashboard.views import attributes, auth, catalogs, customers, orders, products, reviews, stock
+
+app_name = "dashboard"
+
+urlpatterns = [
+    path("", auth.HomeView.as_view(), name="home"),
+    path("login/", auth.LoginView.as_view(), name="login"),
+    path("logout/", auth.LogoutView.as_view(), name="logout"),
+
+    path("orders/", orders.OrderListView.as_view(), name="order-list"),
+    path("orders/<str:uuid>/", orders.OrderDetailView.as_view(), name="order-detail"),
+    path("orders/<str:uuid>/status/<str:status>/", orders.OrderStatusView.as_view(), name="order-status"),
+
+    path("customers/", customers.CustomerListView.as_view(), name="customer-list"),
+    path("customers/<int:pk>/", customers.CustomerDetailView.as_view(), name="customer-detail"),
+    path("customers/<int:pk>/block/", customers.CustomerBlockView.as_view(), name="customer-block"),
+
+    path("reviews/", reviews.ReviewListView.as_view(), name="review-list"),
+    path("reviews/<int:pk>/visibility/", reviews.ReviewVisibilityView.as_view(), name="review-visibility"),
+
+    path("products/", products.ProductListView.as_view(), name="product-list"),
+    path("products/new/", products.ProductCreateView.as_view(), name="product-new"),
+    path("products/<str:code>/", products.ProductDetailView.as_view(), name="product-detail"),
+    path("products/<str:code>/details/", products.ProductDetailsView.as_view(), name="product-details"),
+    path("products/<str:code>/options/", products.ProductOptionsView.as_view(), name="product-options"),
+    path("products/<str:code>/variants/<str:variant_code>/", products.VariantUpdateView.as_view(),
+         name="variant-update"),
+    path("products/<str:code>/variants/<str:variant_code>/stock/", products.StockChangeView.as_view(),
+         name="stock-change"),
+    path("products/<str:code>/stock-history/", products.MovementListView.as_view(), name="movement-list"),
+    path("products/<str:code>/images/", products.ImageUploadView.as_view(), name="image-upload"),
+    path("products/<str:code>/images/<int:image_id>/", products.ImageUpdateView.as_view(), name="image-update"),
+    path("products/<str:code>/images/<int:image_id>/move/", products.ImageMoveView.as_view(), name="image-move"),
+    path("products/<str:code>/images/<int:image_id>/delete/", products.ImageDeleteView.as_view(),
+         name="image-delete"),
+    path("products/<str:code>/prices/", products.PriceCreateView.as_view(), name="price-create"),
+    path("products/<str:code>/prices/<int:price_id>/deactivate/", products.PriceDeactivateView.as_view(),
+         name="price-deactivate"),
+
+    path("catalogs/", catalogs.CatalogListView.as_view(), name="catalog-list"),
+    path("catalogs/new/", catalogs.CatalogCreateView.as_view(), name="catalog-new"),
+    path("catalogs/<str:code>/", catalogs.CatalogDetailView.as_view(), name="catalog-detail"),
+    path("catalogs/<str:code>/products/", catalogs.CatalogProductsView.as_view(), name="catalog-products"),
+    path("catalogs/<str:code>/products/<str:product_code>/remove/", catalogs.CatalogProductRemoveView.as_view(),
+         name="catalog-product-remove"),
+
+    path("stock/", stock.StockOverviewView.as_view(), name="stock"),
+    path("stock/movements/", stock.StockMovementLogView.as_view(), name="stock-movements"),
+    path("stock/settings/", stock.StockSettingsView.as_view(), name="stock-settings"),
+    path("stock/<str:variant_code>/change/", stock.StockOverviewChangeView.as_view(), name="stock-overview-change"),
+
+    path("attributes/", attributes.AttributeListView.as_view(), name="attribute-list"),
+    path("attributes/new/", attributes.AttributeEditView.as_view(), name="attribute-new"),
+    path("attributes/<str:code>/", attributes.AttributeEditView.as_view(), name="attribute-edit"),
+]

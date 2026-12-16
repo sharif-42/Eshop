@@ -1,0 +1,26 @@
+{% load dashboard_tags %}{# Page bar under a list. Needs page, target (the swapped element) and noun. #}
+<nav class="pagination" aria-label="Pages">
+  <span role="status">{% if page.paginator.count %}{{ page.start_index }}–{{ page.end_index }} of {{ page.paginator.count }} {{ noun }}{{ page.paginator.count|pluralize }}{% else %}0 {{ noun }}s{% endif %}</span>
+  <div class="pages">
+    {% if page.has_previous %}
+    {% query page=1 as first %}{% query page=page.previous_page_number as previous %}
+    <a class="page-link" href="{{ first }}" hx-get="{{ first }}" hx-target="{{ target }}" hx-swap="outerHTML" hx-push-url="true" aria-label="First page">{% icon "chevrons-left" 16 %}</a>
+    <a class="page-link" href="{{ previous }}" hx-get="{{ previous }}" hx-target="{{ target }}" hx-swap="outerHTML" hx-push-url="true" aria-label="Previous page">{% icon "chevron-left" 16 %}</a>
+    {% else %}
+    <span class="page-link is-disabled">{% icon "chevrons-left" 16 %}</span><span class="page-link is-disabled">{% icon "chevron-left" 16 %}</span>
+    {% endif %}
+    {% page_range page as numbers %}
+    {% for number in numbers %}
+    {% if number == page.paginator.ELLIPSIS %}<span class="page-gap">…</span>
+    {% elif number == page.number %}<span class="page-link" aria-current="page">{{ number }}</span>
+    {% else %}{% query page=number as url %}<a class="page-link" href="{{ url }}" hx-get="{{ url }}" hx-target="{{ target }}" hx-swap="outerHTML" hx-push-url="true">{{ number }}</a>{% endif %}
+    {% endfor %}
+    {% if page.has_next %}
+    {% query page=page.next_page_number as next %}{% query page=page.paginator.num_pages as last %}
+    <a class="page-link" href="{{ next }}" hx-get="{{ next }}" hx-target="{{ target }}" hx-swap="outerHTML" hx-push-url="true" aria-label="Next page">{% icon "chevron-right" 16 %}</a>
+    <a class="page-link" href="{{ last }}" hx-get="{{ last }}" hx-target="{{ target }}" hx-swap="outerHTML" hx-push-url="true" aria-label="Last page">{% icon "chevrons-right" 16 %}</a>
+    {% else %}
+    <span class="page-link is-disabled">{% icon "chevron-right" 16 %}</span><span class="page-link is-disabled">{% icon "chevrons-right" 16 %}</span>
+    {% endif %}
+  </div>
+</nav>

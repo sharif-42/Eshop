@@ -12,6 +12,11 @@ from reviews.services import ReviewService
 from wishlists.services import WishlistService
 
 
+
+def product_cache_key(code) -> str:
+    """Cache key of the product instance ``get_product_by_code(use_cache=True)`` stores; cleared on save and delete."""
+    return f"product-{code}"
+
 class ProductService:
     model = Product
     price_service_class = PriceService
@@ -194,7 +199,7 @@ class ProductService:
         :return: Product object
         """
         product = None
-        cache_key = f"product-{code}"
+        cache_key = product_cache_key(code)
         if use_cache:
             cached_response = self.get_cached_product(cache_key=cache_key)
             if cached_response:

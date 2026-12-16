@@ -1,0 +1,20 @@
+{% extends "dashboard/base.html" %}
+{% block title %}Log in{% endblock %}
+{% block body %}
+<main class="login-page">
+  <div class="card login">
+    <p class="brand"><span class="brand-mark" aria-hidden="true">{{ shop_name|slice:":1"|upper }}</span><span>{{ shop_name }}</span></p>
+    <h1>Welcome back</h1>
+    <p class="lead">Log in to the staff dashboard with your phone number or email.</p>
+    {% include "dashboard/includes/messages.html" %}
+    {% include "dashboard/includes/form_errors.html" %}
+    <form method="post" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ next }}">
+      {% include "dashboard/includes/field.html" with field=form.identifier %}
+      {% include "dashboard/includes/field.html" with field=form.password %}
+      <div class="form-actions"><button type="submit" class="button button-primary">Log in</button></div>
+    </form>
+  </div>
+</main>
+{% endblock %}

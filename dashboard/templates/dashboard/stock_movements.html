@@ -1,0 +1,34 @@
+{% extends "dashboard/base.html" %}
+{% load dashboard_tags %}
+{% block title %}Stock movements{% endblock %}
+{% block content %}
+<header class="page-header">
+  <div>
+    <a class="back-link" href="{% url 'dashboard:stock' %}">{% icon "arrow-left" 16 %}Stock</a>
+    <h1>Stock movements</h1>
+    <p class="subtitle">Every change to stock: restocks, adjustments, sales and cancelled orders.</p>
+  </div>
+</header>
+{% url 'dashboard:stock-movements' as list_url %}
+<form method="get" action="{{ list_url }}" role="search"
+      hx-get="{{ list_url }}" hx-target="#movement-log" hx-swap="outerHTML" hx-push-url="true" hx-trigger="input delay:250ms, submit">
+  <div class="toolbar">
+    <div class="search-box">
+      {% icon "search" %}
+      <label class="sr-only" for="search">Search</label>
+      <input type="search" id="search" name="search" value="{{ filters.search }}" placeholder="Product or variant code…" autocomplete="off">
+    </div>
+    <div class="toolbar-filters">
+      <label class="sr-only" for="reason">Reason</label>
+      <select id="reason" name="reason">
+        <option value="">All reasons</option>
+        {% for value, label in reasons %}<option value="{{ value }}"{% if filters.reason == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </div>
+  </div>
+</form>
+<div class="card">
+  <div class="card-header"><h2>All movements</h2></div>
+  {% include "dashboard/partials/stock_movements.html" %}
+</div>
+{% endblock %}

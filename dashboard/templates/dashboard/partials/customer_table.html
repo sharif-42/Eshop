@@ -1,0 +1,27 @@
+{% load dashboard_tags %}
+<div id="customer-table">
+  <div class="card-body table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>Name</th><th>Phone</th><th>Email</th><th class="num">Orders</th><th class="num">Spent</th><th>Joined</th><th>Status</th><th class="col-action"><span class="sr-only">Open</span></th></tr>
+      </thead>
+      <tbody>
+        {% for customer in page %}
+        <tr>
+          <td><span class="person-cell"><span class="avatar" aria-hidden="true">{{ customer|initials }}</span><a class="row-title" href="{% url 'dashboard:customer-detail' pk=customer.pk %}">{{ customer.get_full_name|default:"No name" }}</a></span></td>
+          <td class="nowrap">{{ customer.phone_number }}</td>
+          <td>{{ customer.email|default:"—" }}</td>
+          <td class="num">{{ customer.order_count }}</td>
+          <td class="num">{{ customer.spent|default:0|taka }}</td>
+          <td class="nowrap">{{ customer.joined_date|date:"j M Y" }}</td>
+          <td>{% if customer.is_blocked %}<span class="status status-blocked">Blocked</span>{% else %}<span class="status status-active">Active</span>{% endif %}</td>
+          <td class="col-action"><a class="icon-button" href="{% url 'dashboard:customer-detail' pk=customer.pk %}" aria-label="Open {{ customer|person }}" title="Open">{% icon "chevron-right" 16 %}</a></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="8" class="empty">{% if filtered %}No customers match these filters. <a href="{% url 'dashboard:customer-list' %}">Clear filters</a>{% else %}No customers yet.{% endif %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "dashboard/includes/pagination.html" with target="#customer-table" noun="customer" %}
+</div>

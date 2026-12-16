@@ -1,0 +1,52 @@
+{% load dashboard_tags %}
+<section class="card section" id="prices" aria-labelledby="prices-title">
+  <div class="card-header"><div><h2 id="prices-title">Price windows</h2><p class="subtitle">A window sets the price for a stretch of time, such as a sale. Outside every window the price is {{ product.default_price|taka }}, set in Details.</p></div></div>
+  <div class="card-body">
+  {% include "dashboard/includes/notice.html" %}
+
+  {% if prices %}
+  <div class="table-frame">
+    <table class="table">
+      <thead>
+        <tr><th class="num">Price</th><th>From</th><th>Until</th><th>Status</th><th><span class="sr-only">Actions</span></th></tr>
+      </thead>
+      <tbody>
+        {% for price in prices %}
+        <tr class="{% if not price.is_active %}is-off{% endif %}">
+          <td class="num">{{ price.amount|taka }}</td>
+          <td class="nowrap">{{ price.valid_from|date:"j M Y, H:i" }}</td>
+          <td class="nowrap">{{ price.valid_until|date:"j M Y, H:i" }}</td>
+          <td><span class="status status-{{ price.state }}">{{ price.state|capfirst }}</span></td>
+          <td class="actions">
+            {% if price.is_active %}
+            <form class="inline-form" method="post" action="{% url 'dashboard:price-deactivate' code=product.code price_id=price.pk %}"
+                  hx-post="{% url 'dashboard:price-deactivate' code=product.code price_id=price.pk %}" hx-target="#prices" hx-swap="outerHTML"
+                  hx-confirm="Turn off this price window? The product falls back to its other prices.">
+              {% csrf_token %}<button type="submit" class="link-button quiet">Turn off</button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+
+  <h3>Add a window</h3>
+  {% with form=price_form %}
+  <form method="post" action="{% url 'dashboard:price-create' code=product.code %}" novalidate
+        hx-post="{% url 'dashboard:price-create' code=product.code %}" hx-target="#prices" hx-swap="outerHTML">
+    {% csrf_token %}
+    {% include "dashboard/includes/form_errors.html" %}
+    <div class="add-row">
+      {% include "dashboard/includes/field.html" with field=form.amount %}
+      {% include "dashboard/includes/field.html" with field=form.valid_from %}
+      {% include "dashboard/includes/field.html" with field=form.valid_until %}
+      <div class="form-actions"><button type="submit" class="button">Add window</button></div>
+    </div>
+  </form>
+  {% endwith %}
+  </div>
+</section>
+{% if oob_header %}{% include "dashboard/partials/product_header.html" %}{% endif %}

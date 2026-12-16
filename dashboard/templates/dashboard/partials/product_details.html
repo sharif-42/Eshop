@@ -1,0 +1,15 @@
+<section class="card section" id="details" aria-labelledby="details-title">
+  <div class="card-header"><div><h2 id="details-title">Details</h2><p class="subtitle">What shoppers see, when the product is on sale, and how stock works.</p></div></div>
+  <div class="card-body">
+  {% include "dashboard/includes/notice.html" %}
+  {% with form=details_form %}
+  <form class="form" method="post" action="{% url 'dashboard:product-details' code=product.code %}" novalidate
+        hx-post="{% url 'dashboard:product-details' code=product.code %}" hx-target="#details" hx-swap="outerHTML">
+    {% csrf_token %}
+    {% include "dashboard/includes/product_fields.html" %}
+    <div class="form-actions"><button type="submit" class="button button-primary">Save details</button></div>
+  </form>
+  {% endwith %}
+  </div>
+</section>
+{% if oob_header %}{% include "dashboard/partials/product_header.html" %}{% endif %}

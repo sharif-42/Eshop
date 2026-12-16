@@ -1,0 +1,9 @@
+<div id="movement-log">
+  <div class="card-body table-wrap">
+    {% with movements=page.object_list %}
+    {% if movements %}{% include "dashboard/includes/movement_table.html" with show_product=True %}
+    {% else %}<p class="empty">No stock movements match.</p>{% endif %}
+    {% endwith %}
+  </div>
+  {% include "dashboard/includes/pagination.html" with target="#movement-log" noun="movement" %}
+</div>

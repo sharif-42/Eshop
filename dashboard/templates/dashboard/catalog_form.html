@@ -1,0 +1,39 @@
+{% extends "dashboard/base.html" %}
+{% load dashboard_tags %}
+{% block title %}{% if catalog %}{{ catalog.name }}{% else %}New catalog{% endif %}{% endblock %}
+{% block content %}
+<header class="page-header">
+  <div>
+    <a class="back-link" href="{% url 'dashboard:catalog-list' %}">{% icon "arrow-left" 16 %}Catalogs</a>
+    <h1>{% if catalog %}{{ catalog.name }}{% else %}New catalog{% endif %}</h1>
+    {% if catalog %}
+    <p class="facts">
+      {% if catalog.is_active %}<span class="status status-active">Active</span>{% else %}<span class="status status-off">Off</span>{% endif %}
+      <span class="code">{{ catalog.code }}</span>
+      <span>{{ products|length }} product{{ products|length|pluralize }}</span>
+    </p>
+    {% else %}<p class="subtitle">Products are added after the catalog is created.</p>{% endif %}
+  </div>
+</header>
+
+<section class="card section" aria-labelledby="catalog-details-title">
+  <div class="card-header"><h2 id="catalog-details-title">Details</h2></div>
+  <form class="card-body form" method="post" novalidate>
+    {% csrf_token %}
+    {% include "dashboard/includes/form_errors.html" %}
+    <div class="form-row">
+      {% include "dashboard/includes/field.html" with field=form.name %}
+      {% include "dashboard/includes/field.html" with field=form.code %}
+      {% include "dashboard/includes/field.html" with field=form.sort_order %}
+    </div>
+    {% include "dashboard/includes/field.html" with field=form.description %}
+    {% include "dashboard/includes/field.html" with field=form.is_active %}
+    <div class="form-actions">
+      <button type="submit" class="button button-primary">{% if catalog %}Save details{% else %}Create catalog{% endif %}</button>
+      {% if not catalog %}<a class="button" href="{% url 'dashboard:catalog-list' %}">Cancel</a>{% endif %}
+    </div>
+  </form>
+</section>
+
+{% if catalog %}{% include "dashboard/partials/catalog_products.html" %}{% endif %}
+{% endblock %}

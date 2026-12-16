@@ -1,0 +1,17 @@
+{% load dashboard_tags %}
+<header class="page-header" id="product-header"{% if oob_header %} hx-swap-oob="true"{% endif %}>
+  <div>
+    <a class="back-link" href="{% url 'dashboard:product-list' %}">{% icon "arrow-left" 16 %}Products</a>
+    <h1>{{ product.name }}</h1>
+    <p class="facts">
+      <span class="status status-{{ status }}">{{ status|status_label }}</span>
+      <span class="code">{{ product.code }}</span>
+      <span>{{ current_price|taka }} now</span>
+      {% if not product.track_stock %}<span>Unlimited stock</span>{% endif %}
+      {% if product.pre_order %}<span>Pre-order</span>{% endif %}
+    </p>
+  </div>
+  {% if storefront_url and status == "active" %}
+  <div class="actions"><a class="button" href="{{ storefront_url }}/products/{{ product.code }}" target="_blank" rel="noopener">{% icon "external" 16 %}View in shop</a></div>
+  {% endif %}
+</header>

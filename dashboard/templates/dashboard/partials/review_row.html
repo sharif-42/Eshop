@@ -1,0 +1,31 @@
+{% load dashboard_tags %}
+<tr id="review-{{ review.pk }}" class="{% if review.is_hidden %}is-off{% endif %}">
+  <td><a class="row-title" href="{% url 'dashboard:product-detail' code=review.product.code %}">{{ review.product.name }}</a></td>
+  <td><a href="{% url 'dashboard:customer-detail' pk=review.user.pk %}">{{ review.user|person }}</a></td>
+  <td><span class="stars" aria-label="{{ review.rating }} out of 5">{% stars review.rating %}</span></td>
+  <td class="review-text">
+    {% if review.title %}<strong>{{ review.title }}</strong>{% endif %}
+    {% if review.body %}<span class="muted">{{ review.body|truncatechars:140 }}</span>{% endif %}
+    {% if not review.title and not review.body %}<span class="muted">Rating only</span>{% endif %}
+  </td>
+  <td class="period">{{ review.created_at|date:"j M Y" }}{% if review.edited_at %}<span class="muted">edited</span>{% endif %}</td>
+  <td>
+    {% if review.is_hidden %}<span class="status status-hidden">Hidden</span>{% if review.hidden_reason %}<span class="muted cell-note">{{ review.hidden_reason }}</span>{% endif %}
+    {% else %}<span class="status status-visible">Visible</span>{% endif %}
+  </td>
+  <td class="actions">
+    <form class="review-action" method="post" action="{% url 'dashboard:review-visibility' pk=review.pk %}"
+          hx-post="{% url 'dashboard:review-visibility' pk=review.pk %}" hx-target="#review-{{ review.pk }}" hx-swap="outerHTML">
+      {% csrf_token %}
+      {% if review.is_hidden %}
+      <input type="hidden" name="hidden" value="0">
+      <button type="submit" class="button button-small">Show</button>
+      {% else %}
+      <input type="hidden" name="hidden" value="1">
+      <label class="sr-only" for="reason-{{ review.pk }}">Reason for hiding</label>
+      <input type="text" id="reason-{{ review.pk }}" name="reason" maxlength="255" placeholder="Reason (staff only)">
+      <button type="submit" class="button button-small button-danger">Hide</button>
+      {% endif %}
+    </form>
+  </td>
+</tr>

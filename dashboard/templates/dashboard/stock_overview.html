@@ -1,0 +1,70 @@
+{% extends "dashboard/base.html" %}
+{% load dashboard_tags %}
+{% block title %}Stock{% endblock %}
+{% block content %}
+<header class="page-header">
+  <div>
+    <h1>Stock</h1>
+    <p class="subtitle">Every variant that tracks stock, lowest first. Restock or adjust it here or on the product page.</p>
+  </div>
+  <div class="actions"><a class="button" href="{% url 'dashboard:stock-movements' %}">{% icon "layers" 16 %}Stock movements</a></div>
+</header>
+
+{% url 'dashboard:stock' as list_url %}
+<section class="stats" aria-label="Summary">
+  <div class="card stat">
+    <div class="stat-top">Tracked variants <span class="stat-icon">{% icon "package" %}</span></div>
+    <p class="stat-value">{{ summary.variants }}</p>
+    <p class="stat-foot">on sale, stock counted</p>
+  </div>
+  <div class="card stat">
+    <div class="stat-top">Units in stock <span class="stat-icon">{% icon "layers" %}</span></div>
+    <p class="stat-value">{{ summary.units }}</p>
+    <p class="stat-foot">across those variants</p>
+  </div>
+  <a class="card stat" href="{{ list_url }}?level=low">
+    <div class="stat-top">Low stock <span class="stat-icon warn">{% icon "alert" %}</span></div>
+    <p class="stat-value">{{ summary.low }}</p>
+    <p class="stat-foot">{{ summary.threshold }} unit{{ summary.threshold|pluralize }} or fewer left</p>
+  </a>
+  <a class="card stat" href="{{ list_url }}?level=out">
+    <div class="stat-top">Out of stock <span class="stat-icon danger">{% icon "box-off" %}</span></div>
+    <p class="stat-value">{{ summary.out }}</p>
+    <p class="stat-foot">can't be ordered</p>
+  </a>
+</section>
+
+<form method="get" action="{{ list_url }}" role="search"
+      hx-get="{{ list_url }}" hx-target="#stock-table" hx-swap="outerHTML" hx-push-url="true" hx-trigger="input delay:250ms, submit">
+  <div class="toolbar">
+    <div class="search-box">
+      {% icon "search" %}
+      <label class="sr-only" for="search">Search</label>
+      <input type="search" id="search" name="search" value="{{ filters.search }}" placeholder="Product, variant or code…" autocomplete="off">
+    </div>
+    <div class="toolbar-filters">
+      <label class="sr-only" for="level">Stock</label>
+      <select id="level" name="level">
+        <option value="">Any stock</option>
+        {% for value, label in levels %}<option value="{{ value }}"{% if filters.level == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+      <noscript><button type="submit" class="button">Filter</button></noscript>
+    </div>
+  </div>
+</form>
+
+<div class="order-grid">
+  <div class="card">
+    <div class="card-header"><h2>Variants</h2></div>
+    {% include "dashboard/partials/stock_table.html" %}
+  </div>
+  <section class="card" aria-labelledby="settings-title">
+    <div class="card-header"><h2 id="settings-title">Settings</h2></div>
+    <form class="card-body" method="post" action="{% url 'dashboard:stock-settings' %}" novalidate>
+      {% csrf_token %}
+      {% include "dashboard/includes/field.html" with field=settings_form.low_stock_threshold %}
+      <button type="submit" class="button">Save</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

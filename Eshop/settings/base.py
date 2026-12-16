@@ -66,6 +66,7 @@ LOCAL_APPS = [
     'carts',
     'catalogs',
     'common',
+    'dashboard',
     'inventory',
     'locations',
     'notifications',
@@ -102,6 +103,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'dashboard.context_processors.dashboard',
             ],
         },
     },
@@ -239,5 +241,8 @@ SHELL_PLUS = "ipython"
 SMS_BACKEND = env("SMS_BACKEND", default="notifications.backends.ConsoleSmsBackend")
 # Starts every SMS.
 SHOP_NAME = env("SHOP_NAME", default="Eshop")
+
+# The staff dashboard (/dashboard/) shows and reads dates in this zone; the API stays in UTC.
+DASHBOARD_TIME_ZONE = env("DASHBOARD_TIME_ZONE", default="Asia/Dhaka")
 # The storefront's address, for links in SMS (e.g. https://shop.example). Empty: no links.
 STOREFRONT_URL = env("STOREFRONT_URL", default="")

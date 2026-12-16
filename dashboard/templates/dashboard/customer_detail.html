@@ -1,0 +1,127 @@
+{% extends "dashboard/base.html" %}
+{% load dashboard_tags %}
+{% block title %}{{ customer|person }}{% endblock %}
+{% block content %}
+<header class="page-header">
+  <div>
+    <a class="back-link" href="{% url 'dashboard:customer-list' %}">{% icon "arrow-left" 16 %}Customers</a>
+    <h1>{{ customer|person }}</h1>
+    <p class="facts">
+      {% if customer.is_blocked %}<span class="status status-blocked">Blocked</span>{% else %}<span class="status status-active">Active</span>{% endif %}
+      {% if customer.is_staff %}<span class="status status-confirmed">Staff</span>{% endif %}
+      <span>Joined {{ customer.joined_date|date:"j M Y" }}</span>
+      <span>{{ orders.paginator.count }} order{{ orders.paginator.count|pluralize }} · {{ spent|taka }} spent</span>
+    </p>
+  </div>
+  {% if not customer.is_staff %}
+  <div class="actions">
+    {% if customer.is_blocked %}
+    <button type="button" class="button button-primary" data-dialog="block-dialog">Unblock</button>
+    {% else %}
+    <button type="button" class="button button-danger" data-dialog="block-dialog">Block customer</button>
+    {% endif %}
+  </div>
+  {% endif %}
+</header>
+
+{% if not customer.is_staff %}
+<dialog id="block-dialog" aria-labelledby="block-title">
+  <h2 id="block-title">{% if customer.is_blocked %}Unblock {{ customer|person }}?{% else %}Block {{ customer|person }}?{% endif %}</h2>
+  <p class="lead">{% if customer.is_blocked %}They can log in and order again.{% else %}They're signed out of the shop at once and can't log in, order or review until unblocked. Their orders stay as they are.{% endif %}</p>
+  <form method="post" action="{% url 'dashboard:customer-block' pk=customer.pk %}">
+    {% csrf_token %}
+    <input type="hidden" name="blocked" value="{% if customer.is_blocked %}0{% else %}1{% endif %}">
+    <div class="form-actions">
+      <button type="submit" class="button {% if customer.is_blocked %}button-primary{% else %}button-danger{% endif %}">{% if customer.is_blocked %}Unblock{% else %}Block{% endif %}</button>
+      <button type="button" class="button" data-close>Back</button>
+    </div>
+  </form>
+</dialog>
+{% endif %}
+
+<div class="order-grid">
+  <div>
+    <section class="card section" aria-labelledby="orders-title">
+      <div class="card-header">
+        <h2 id="orders-title">Orders</h2>
+        {% if orders.has_next %}<a href="{% url 'dashboard:order-list' %}?search={{ customer.phone_number|urlencode }}">All {{ orders.paginator.count }} orders</a>{% endif %}
+      </div>
+      <div class="card-body table-wrap">
+        <table class="table">
+          <thead><tr><th>Order</th><th>Placed</th><th class="num">Items</th><th class="num">Total</th><th>Status</th></tr></thead>
+          <tbody>
+            {% for order in orders %}
+            <tr>
+              <td><a class="row-title mono" href="{% url 'dashboard:order-detail' uuid=order.uuid %}">{{ order|order_number }}</a></td>
+              <td class="nowrap">{{ order.created_at|date:"j M Y, H:i" }}</td>
+              <td class="num">{{ order.item_count|default:0 }}</td>
+              <td class="num">{{ order.total|taka }}</td>
+              <td><span class="status status-{{ order.status }}">{{ order.get_status_display }}</span></td>
+            </tr>
+            {% empty %}<tr><td colspan="5" class="empty">No orders yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card section" aria-labelledby="reviews-title">
+      <div class="card-header"><h2 id="reviews-title">Reviews</h2></div>
+      <div class="card-body">
+        {% for review in reviews %}
+        <div class="review-line">
+          <span class="stars" aria-label="{{ review.rating }} out of 5">{% stars review.rating %}</span>
+          <a href="{% url 'dashboard:product-detail' code=review.product.code %}">{{ review.product.name }}</a>
+          {% if review.is_hidden %}<span class="status status-hidden">Hidden</span>{% endif %}
+          {% if review.title or review.body %}<p class="muted">{% if review.title %}<strong>{{ review.title }}</strong> {% endif %}{{ review.body|truncatechars:160 }}</p>{% endif %}
+        </div>
+        {% empty %}<p class="muted">No reviews yet.</p>
+        {% endfor %}
+      </div>
+    </section>
+  </div>
+
+  <div>
+    <section class="card section" aria-labelledby="contact-title">
+      <div class="card-header"><h2 id="contact-title">Contact</h2></div>
+      <div class="card-body">
+        <dl class="details">
+          <dt>Phone</dt><dd>{{ customer.phone_number }}</dd>
+          <dt>Email</dt><dd>{{ customer.email|default:"—" }}</dd>
+          <dt>Last login</dt><dd>{{ customer.last_login|date:"j M Y, H:i"|default:"Never" }}</dd>
+        </dl>
+      </div>
+    </section>
+
+    <section class="card section" aria-labelledby="address-title">
+      <div class="card-header"><h2 id="address-title">Saved address</h2></div>
+      <div class="card-body">
+        {% if address %}
+        <address class="address">
+          <strong>{{ address.recipient_name }}</strong><br>
+          {{ address.phone_number }}<br>
+          {{ address.address_line }}<br>
+          {{ address.area.name }}, {{ address.area.district.name }}{% if address.postcode %} {{ address.postcode }}{% endif %}<br>
+          {{ address.area.district.division.name }}
+        </address>
+        {% else %}<p class="muted">No saved address.</p>{% endif %}
+      </div>
+    </section>
+
+    <section class="card section" aria-labelledby="logins-title">
+      <div class="card-header"><h2 id="logins-title">Recent logins</h2></div>
+      <div class="card-body">
+        <ul class="login-list">
+          {% for attempt in login_attempts %}
+          <li>
+            <span class="stock {% if not attempt.is_successful %}stock-out{% endif %}">{% if attempt.is_successful %}Logged in{% else %}Failed{% endif %}</span>
+            <span class="nowrap muted">{{ attempt.attempted_time|date:"j M Y, H:i" }} · {{ attempt.get_source_display }}</span>
+          </li>
+          {% empty %}<li class="muted">No logins recorded.</li>
+          {% endfor %}
+        </ul>
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}

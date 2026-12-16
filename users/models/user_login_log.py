@@ -3,8 +3,13 @@ from django.db import models
 from django.utils.translation import gettext_lazy as _
 
 
+class LoginSource(models.TextChoices):
+    API = "api", _("API")
+    DASHBOARD = "dashboard", _("Dashboard")
+
+
 class UserLoginLog(models.Model):
-    """One API login attempt, successful or not."""
+    """One login attempt through the API or the dashboard, successful or not."""
     identifier = models.CharField(
         max_length=255,
         help_text=_("Phone number (normalized) or email (lowercased) used for the attempt."),
@@ -20,6 +25,10 @@ class UserLoginLog(models.Model):
     is_successful = models.BooleanField(
         default=True,
         help_text=_('True denotes that the login was successful'),
+    )
+    source = models.CharField(
+        max_length=16, choices=LoginSource.choices, default=LoginSource.API,
+        help_text=_("Where the attempt came from: the API (storefront) or the staff dashboard."),
     )
     attempted_time = models.DateTimeField(_('time attempted'), auto_now_add=True)
     ip_address = models.GenericIPAddressField(

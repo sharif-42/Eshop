@@ -53,3 +53,22 @@ class PriceService:
             product=OuterRef("pk"), is_active=True, valid_from__lte=at, valid_until__gt=at,
         ).values("amount")[:1]
         return Coalesce(Subquery(covering), F("default_price"))
+
+    # --- staff edits -------------------------------------------------------------------------
+
+    def get_price_windows(self, product):
+        """All of the product's price windows, latest start first."""
+        return self.model.objects.filter(product=product).order_by("-valid_from", "-id")
+
+    def add_price(self, product, amount, valid_from, valid_until, user) -> Price:
+        """Add an active price window; PriceValidator refuses one overlapping another active window."""
+        price = self.model(product=product, amount=amount, valid_from=valid_from, valid_until=valid_until,
+                           code=f"{product.code[:110]}-{valid_from:%Y%m%d%H%M}", created_by=user, updated_by=user)
+        price.save()
+        return price
+
+    def deactivate_price(self, price, user) -> Price:
+        price.is_active = False
+        price.updated_by = user
+        price.save()
+        return price

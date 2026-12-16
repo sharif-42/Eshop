@@ -1,0 +1,139 @@
+{% extends "dashboard/base.html" %}
+{% load dashboard_tags %}
+{% block title %}Order {{ order|order_number }}{% endblock %}
+{% block content %}
+<header class="page-header">
+  <div>
+    <a class="back-link" href="{% url 'dashboard:order-list' %}">{% icon "arrow-left" 16 %}Orders</a>
+    <h1>Order <span class="mono">{{ order|order_number }}</span></h1>
+    <p class="facts">
+      <span class="status status-{{ order.status }}">{{ order.get_status_display }}</span>
+      <span>Placed {{ order.created_at|date:"j M Y, H:i" }}</span>
+      <span>{{ order.total|taka }}</span>
+    </p>
+  </div>
+  {% if moves %}
+  <div class="actions">
+    {% for move in moves %}
+    <button type="button" class="button{% if forloop.first and move.status != 'cancelled' %} button-primary{% endif %}{% if move.status == 'cancelled' %} button-danger{% endif %}" data-dialog="move-{{ move.status }}">{{ move.label }}</button>
+    {% endfor %}
+  </div>
+  {% endif %}
+</header>
+
+{% for move in moves %}
+<dialog id="move-{{ move.status }}" aria-labelledby="move-{{ move.status }}-title"{% if open_dialog == move.status %} data-show{% endif %}>
+  <h2 id="move-{{ move.status }}-title">{{ move.label }}</h2>
+  <p class="lead">Order {{ order|order_number }} · {{ order.total|taka }}. The customer gets an SMS.</p>
+  <form method="post" action="{% url 'dashboard:order-status' uuid=order.uuid status=move.status %}" novalidate>
+    {% csrf_token %}
+    {% include "dashboard/includes/form_errors.html" with form=move.form %}
+    {% for field in move.form %}{% include "dashboard/includes/field.html" %}{% endfor %}
+    <div class="form-actions">
+      <button type="submit" class="button {% if move.status == 'cancelled' %}button-danger{% else %}button-primary{% endif %}">{{ move.label }}</button>
+      <button type="button" class="button" data-close>Back</button>
+    </div>
+  </form>
+</dialog>
+{% endfor %}
+
+<div class="order-grid">
+  <div>
+    <section class="card section" aria-labelledby="items-title">
+      <div class="card-header"><h2 id="items-title">Items</h2></div>
+      <div class="card-body table-wrap">
+        <table class="table">
+          <thead><tr><th>Product</th><th class="num">Unit price</th><th class="num">Qty</th><th class="num">Total</th></tr></thead>
+          <tbody>
+            {% for item in items %}
+            <tr>
+              <td>
+                {% if item.product %}<a class="row-title" href="{% url 'dashboard:product-detail' code=item.product.code %}">{{ item.product_name }}</a>{% else %}<span class="row-title">{{ item.product_name }}</span>{% endif %}
+                <span class="code">{% if item.variant_name %}{{ item.variant_name }} · {% endif %}{{ item.variant_code|default:item.product_code }}</span>
+              </td>
+              <td class="num">{{ item.unit_price|taka }}</td>
+              <td class="num">{{ item.quantity }}</td>
+              <td class="num">{{ item.line_total|taka }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+          <tfoot>
+            <tr><td colspan="3" class="num muted">Subtotal</td><td class="num">{{ order.subtotal|taka }}</td></tr>
+            <tr><td colspan="3" class="num muted">Delivery{% if order.delivery_option_name %} · {{ order.delivery_option_name }}{% endif %}</td><td class="num">{{ order.delivery_charge|taka }}</td></tr>
+            <tr class="total-row"><td colspan="3" class="num">Total</td><td class="num">{{ order.total|taka }}</td></tr>
+          </tfoot>
+        </table>
+      </div>
+    </section>
+
+    <section class="card section" aria-labelledby="timeline-title">
+      <div class="card-header"><h2 id="timeline-title">Timeline</h2></div>
+      <div class="card-body">
+        <ol class="timeline">
+          {% for change in timeline %}
+          <li>
+            <span class="status status-{{ change.status }}">{{ change.get_status_display }}</span>
+            <span class="nowrap">{{ change.created_at|date:"j M Y, H:i" }}</span>
+            <span class="muted">{% if change.changed_by %}by {{ change.changed_by|person }}{% if change.changed_by == order.user %} (customer){% endif %}{% endif %}</span>
+            {% if change.note %}<p class="timeline-note">{{ change.note }}</p>{% endif %}
+          </li>
+          {% empty %}<li class="muted">No history kept for this order.</li>
+          {% endfor %}
+        </ol>
+      </div>
+    </section>
+  </div>
+
+  <div>
+    <section class="card section" aria-labelledby="customer-title">
+      <div class="card-header"><h2 id="customer-title">Customer</h2></div>
+      <div class="card-body">
+        <dl class="details">
+          <dt>Account</dt><dd><a href="{% url 'dashboard:customer-detail' pk=order.user.pk %}">{{ order.user|person }}</a></dd>
+          <dt>Phone</dt><dd>{{ order.user.phone_number }}</dd>
+          {% if order.user.email %}<dt>Email</dt><dd>{{ order.user.email }}</dd>{% endif %}
+        </dl>
+      </div>
+    </section>
+
+    <section class="card section" aria-labelledby="delivery-title">
+      <div class="card-header"><h2 id="delivery-title">Delivery</h2></div>
+      <div class="card-body">
+        {% if order.address_line %}
+        <address class="address">
+          <strong>{{ order.recipient_name }}</strong><br>
+          {{ order.phone_number }}<br>
+          {{ order.address_line }}<br>
+          {{ order.area_name }}, {{ order.district_name }}{% if order.postcode %} {{ order.postcode }}{% endif %}<br>
+          {{ order.division_name }}
+        </address>
+        {% else %}<p class="muted">No address kept for this order.</p>{% endif %}
+        <dl class="details">
+          <dt>Option</dt><dd>{{ order.delivery_option_name|default:"—" }}</dd>
+          {% if order.courier_name %}<dt>Courier</dt><dd>{{ order.courier_name }}</dd>{% endif %}
+          {% if order.tracking_number %}<dt>Tracking</dt><dd class="mono">{{ order.tracking_number }}</dd>{% endif %}
+          {% if order.cancellation_reason %}<dt>Cancelled</dt><dd>{{ order.cancellation_reason }}</dd>{% endif %}
+        </dl>
+      </div>
+    </section>
+
+    <section class="card section" aria-labelledby="payment-title">
+      <div class="card-header"><h2 id="payment-title">Payment</h2></div>
+      <div class="card-body">
+        <dl class="details">
+          <dt>Method</dt><dd>{{ order.get_payment_method_display }}</dd>
+          <dt>Status</dt><dd><span class="status status-{{ order.payment_status }}">{{ order.get_payment_status_display }}</span></dd>
+          {% if order.paid_at %}<dt>Paid</dt><dd>{{ order.paid_at|date:"j M Y, H:i" }}</dd>{% endif %}
+        </dl>
+      </div>
+    </section>
+
+    {% if order.note %}
+    <section class="card section" aria-labelledby="note-title">
+      <div class="card-header"><h2 id="note-title">Customer's note</h2></div>
+      <div class="card-body"><p class="note-text">{{ order.note|linebreaksbr }}</p></div>
+    </section>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

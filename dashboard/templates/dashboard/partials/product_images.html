@@ -1,0 +1,65 @@
+{% load dashboard_tags %}
+<section class="card section" id="images" aria-labelledby="images-title">
+  <div class="card-header"><div><h2 id="images-title">Images</h2><p class="subtitle">The first image is the main one. Tag an image with a value, such as a colour, to show it only for that value.</p></div></div>
+  <div class="card-body">
+  {% include "dashboard/includes/notice.html" %}
+
+  {% if images %}
+  <ol class="image-list">
+    {% for image in images %}
+    <li class="image-row">
+      <img src="{{ image.image.url }}" alt="{{ image.alt_text }}" width="72" height="72" loading="lazy">
+      {% with form=image.form %}
+      <form class="image-fields" method="post" action="{% url 'dashboard:image-update' code=product.code image_id=image.pk %}" novalidate
+            hx-post="{% url 'dashboard:image-update' code=product.code image_id=image.pk %}" hx-target="#images" hx-swap="outerHTML">
+        {% csrf_token %}
+        {% include "dashboard/includes/field.html" with field=form.alt_text %}
+        {% include "dashboard/includes/field.html" with field=form.attribute_value %}
+        <div class="field"><button type="submit" class="button" id="image-{{ image.pk }}-save">Save</button></div>
+      </form>
+      {% endwith %}
+      <div class="order">
+        {% if forloop.first %}<span class="status status-active main-mark">Main</span>{% endif %}
+        {% if not forloop.first %}
+        <form class="inline-form" method="post" action="{% url 'dashboard:image-move' code=product.code image_id=image.pk %}"
+              hx-post="{% url 'dashboard:image-move' code=product.code image_id=image.pk %}" hx-target="#images" hx-swap="outerHTML">
+          {% csrf_token %}<input type="hidden" name="direction" value="up">
+          <button type="submit" class="button button-small" id="image-{{ image.pk }}-up" aria-label="Move image {{ forloop.counter }} up">Up</button>
+        </form>
+        {% endif %}
+        {% if not forloop.last %}
+        <form class="inline-form" method="post" action="{% url 'dashboard:image-move' code=product.code image_id=image.pk %}"
+              hx-post="{% url 'dashboard:image-move' code=product.code image_id=image.pk %}" hx-target="#images" hx-swap="outerHTML">
+          {% csrf_token %}<input type="hidden" name="direction" value="down">
+          <button type="submit" class="button button-small" id="image-{{ image.pk }}-down" aria-label="Move image {{ forloop.counter }} down">Down</button>
+        </form>
+        {% endif %}
+        <form class="inline-form" method="post" action="{% url 'dashboard:image-delete' code=product.code image_id=image.pk %}"
+              hx-post="{% url 'dashboard:image-delete' code=product.code image_id=image.pk %}" hx-target="#images" hx-swap="outerHTML"
+              hx-confirm="Delete this image? The file is removed too.">
+          {% csrf_token %}
+          <button type="submit" class="link-button danger">Delete</button>
+        </form>
+      </div>
+    </li>
+    {% endfor %}
+  </ol>
+  {% else %}
+  <p class="help spaced">No images yet. The shop shows a blank tile until one is added.</p>
+  {% endif %}
+
+  {% with form=upload_form %}
+  <form class="upload-box" method="post" enctype="multipart/form-data" action="{% url 'dashboard:image-upload' code=product.code %}" novalidate
+        hx-post="{% url 'dashboard:image-upload' code=product.code %}" hx-encoding="multipart/form-data" hx-target="#images" hx-swap="outerHTML">
+    {% csrf_token %}
+    <div class="field{% if form.images.errors %} has-error{% endif %}">
+      <label for="{{ form.images.id_for_label }}">Add images</label>
+      {{ form.images }}
+      <p class="help">{{ form.images.help_text }} Several can be chosen at once; they're added at the end.</p>
+      {% for error in form.images.errors %}<p class="error">{{ error }}</p>{% endfor %}
+    </div>
+    <button type="submit" class="button">{% icon "upload" 16 %}Upload</button>
+  </form>
+  {% endwith %}
+  </div>
+</section>

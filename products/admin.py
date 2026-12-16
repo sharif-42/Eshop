@@ -5,10 +5,9 @@ from django.forms.models import BaseInlineFormSet
 from inventory.constants import MANUAL_REASONS
 from inventory.models import StockMovement
 from inventory.services import StockService
-from products.services import VariantService
+from products.services import AttributeService, ProductEditService
 from .models import (
     MAX_OPTIONS,
-    MAX_VARIANTS,
     Attribute,
     AttributeValue,
     Product,
@@ -31,7 +30,7 @@ class AttributeValueFormSet(BaseInlineFormSet):
         super().clean()
         for form in self.deleted_forms:
             value = form.instance
-            if value.pk and (value.product_attributes.exists() or value.variants.exists()):
+            if value.pk and AttributeService.is_in_use(value):
                 raise forms.ValidationError(
                     f'"{value.value}" is used by products. Remove it from those products first.')
 
@@ -94,16 +93,10 @@ class ProductAttributeForm(forms.ModelForm):
 class ProductAttributeFormSet(BaseInlineFormSet):
     def clean(self):
         super().clean()
-        kept = [form for form in self.forms
+        kept = [form.cleaned_data for form in self.forms
                 if getattr(form, "cleaned_data", None) and not form.cleaned_data.get("DELETE")]
-        if len(kept) > MAX_OPTIONS:
-            raise forms.ValidationError(f"A product can use at most {MAX_OPTIONS} attributes.")
-        combinations = 1
-        for form in kept:
-            combinations *= len(form.cleaned_data.get("values") or [])
-        if combinations > MAX_VARIANTS:
-            raise forms.ValidationError(
-                f"These values make {combinations} combinations; a product can have at most {MAX_VARIANTS}.")
+        picks = [(data["attribute"], list(data.get("values") or [])) for data in kept if data.get("attribute")]
+        ProductEditService.validate_options(picks)
 
 
 class ProductAttributeInline(admin.TabularInline):
@@ -189,12 +182,10 @@ class StockChangeForm(forms.ModelForm):
             return data
         if variant is None:
             self.add_error("variant", "Choose the variant whose stock changes.")
-        elif change == 0:
-            self.add_error("change", "Enter a positive or negative number of units.")
-        elif reason == "restock" and change < 0:
-            self.add_error("change", "A restock adds units; use an adjustment to remove them.")
-        elif variant.stock + change < 0:
-            self.add_error("change", f"Stock can't go below 0 (now {variant.stock}).")
+            return data
+        error = StockService.manual_change_error(variant, change, reason)
+        if error:
+            self.add_error("change", error)
         return data
 
 
@@ -244,12 +235,11 @@ class ProductAdmin(admin.ModelAdmin):
     def save_related(self, request, form, formsets, change):
         super().save_related(request, form, formsets, change)
         product = form.instance
-        created = VariantService().sync(product)
+        created = ProductEditService().sync_variants(product)
         if created:
             self.message_user(request, f"Created {len(created)} variant(s) with stock 0. "
                                        "Deactivate the ones you don't sell.", messages.SUCCESS)
-        hidden_stock = ProductVariant.objects.filter(product=product, is_active=False, stock__gt=0)
-        for variant in hidden_stock:
+        for variant in ProductEditService.inactive_variants_with_stock(product):
             self.message_user(
                 request, f"Inactive variant {variant.code} still has {variant.stock} in stock; "
                          "adjust it to 0 or move the units to an active variant.", messages.WARNING)

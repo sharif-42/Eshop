@@ -1,0 +1,16 @@
+<div id="review-table">
+  <div class="card-body table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>Product</th><th>Customer</th><th>Rating</th><th>Review</th><th>Date</th><th>Status</th><th><span class="sr-only">Actions</span></th></tr>
+      </thead>
+      <tbody>
+        {% for review in page %}{% include "dashboard/partials/review_row.html" %}
+        {% empty %}
+        <tr><td colspan="7" class="empty">{% if filtered %}No reviews match these filters. <a href="{% url 'dashboard:review-list' %}">Clear filters</a>{% else %}No reviews yet.{% endif %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "dashboard/includes/pagination.html" with target="#review-table" noun="review" %}
+</div>

@@ -1,0 +1,119 @@
+{% load dashboard_tags %}
+<section class="card section" id="variants" aria-labelledby="variants-title">
+  <div class="card-header"><div><h2 id="variants-title">Options, variants and stock</h2><p class="subtitle">Tick the values this product is sold in. Saving creates a variant, with stock 0, for every new combination.</p></div></div>
+  <div class="card-body">
+  {% include "dashboard/includes/notice.html" %}
+
+  {% with form=options_form %}
+  {% if form.attributes %}
+  <form class="options-box" method="post" action="{% url 'dashboard:product-options' code=product.code %}" data-options-form
+        hx-post="{% url 'dashboard:product-options' code=product.code %}" hx-target="#variants" hx-swap="outerHTML">
+    {% csrf_token %}
+    {% include "dashboard/includes/form_errors.html" %}
+    {% for attribute, field in form.groups %}
+    <fieldset data-attribute>
+      <legend>{{ attribute.name }}</legend>
+      <div class="chips">
+        {% for choice in field %}
+        <label class="chip" for="{{ choice.id_for_label }}">{{ choice.tag }}{% with value=choice.data.value.instance %}{% if value.swatch %}<span class="swatch" style="background: {{ value.swatch }}"></span>{% endif %}{{ value.value }}{% endwith %}</label>
+        {% empty %}<span class="help">No values yet.</span>
+        {% endfor %}
+      </div>
+    </fieldset>
+    {% endfor %}
+    <div class="form-actions">
+      <button type="submit" class="button button-primary">Save options</button>
+      <span class="combinations" data-combinations aria-live="polite"></span>
+    </div>
+  </form>
+  {% else %}
+  <p class="help">No attributes yet. Add Size, Colour and the like on the <a href="{% url 'dashboard:attribute-list' %}">Attributes</a> page.</p>
+  {% endif %}
+  {% endwith %}
+
+  <h3>Variants</h3>
+  <div class="table-frame">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Variant</th>
+          <th class="num">Stock</th>
+          <th class="num">Order</th>
+          <th>On sale</th>
+          <th><span class="sr-only">Actions</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for variant in variants %}
+        <tr class="{% if not variant.is_active %}is-off{% endif %}"
+            hx-post="{% url 'dashboard:variant-update' code=product.code variant_code=variant.code %}"
+            hx-trigger="change" hx-include="this" hx-target="#variants" hx-swap="outerHTML">
+          <td>
+            <span class="row-title">{% if variant.is_default %}{% if has_options %}Without options{% else %}The product{% endif %}{% else %}{{ variant.name }}{% endif %}</span>
+            <span class="code">{{ variant.code }}</span>
+          </td>
+          <td class="num">
+            {% if not product.track_stock %}<span class="muted">Unlimited</span>
+            {% elif variant.stock <= 0 %}<span class="stock stock-out">{{ variant.stock }}</span>
+            {% elif variant.stock <= low_stock_threshold %}<span class="stock stock-low">{{ variant.stock }}</span>
+            {% else %}<span class="stock">{{ variant.stock }}</span>{% endif %}
+          </td>
+          <td class="num">
+            <label class="sr-only" for="variant-{{ variant.pk }}-order">Order of {{ variant.name|default:variant.code }}</label>
+            <input type="number" id="variant-{{ variant.pk }}-order" name="sort_order" value="{{ variant.sort_order }}" step="1">
+          </td>
+          <td>
+            {% if variant.is_default and not has_options %}
+            <input type="hidden" name="is_active" value="on"><span class="muted">Always</span>
+            {% else %}
+            <label class="check"><input type="checkbox" id="variant-{{ variant.pk }}-active" name="is_active"{% if variant.is_active %} checked{% endif %}> <span>{% if variant.is_active %}Yes{% else %}No{% endif %}</span></label>
+            {% endif %}
+          </td>
+          <td class="actions">
+            {% if product.track_stock %}<button type="button" class="button button-small" data-dialog="stock-{{ variant.pk }}">Change stock</button>{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if hidden_stock %}
+  <ul class="warnings">
+    {% for variant in hidden_stock %}<li>{{ variant.name|default:variant.code }} is off but still has {{ variant.stock }} in stock. Adjust it to 0, or turn it back on.</li>{% endfor %}
+  </ul>
+  {% endif %}
+
+  {% if product.track_stock %}
+  {% for variant in variants %}
+  {% with form=variant.stock_form %}
+  <dialog id="stock-{{ variant.pk }}" aria-labelledby="stock-{{ variant.pk }}-title"{% if open_dialog == form.prefix %} data-show{% endif %}>
+    <h2 id="stock-{{ variant.pk }}-title">Change stock</h2>
+    <p class="lead">{{ product.name }}{% if variant.name %} · {{ variant.name }}{% endif %}. Now {{ variant.stock }} in stock.</p>
+    <form method="post" action="{% url 'dashboard:stock-change' code=product.code variant_code=variant.code %}" novalidate
+          hx-post="{% url 'dashboard:stock-change' code=product.code variant_code=variant.code %}" hx-target="#variants" hx-swap="outerHTML">
+      {% csrf_token %}
+      {% include "dashboard/includes/form_errors.html" %}
+      {% include "dashboard/includes/field.html" with field=form.change %}
+      {% include "dashboard/includes/field.html" with field=form.reason %}
+      {% include "dashboard/includes/field.html" with field=form.note %}
+      <div class="form-actions">
+        <button type="submit" class="button button-primary">Save</button>
+        <button type="button" class="button" data-close>Cancel</button>
+      </div>
+    </form>
+  </dialog>
+  {% endwith %}
+  {% endfor %}
+
+  <h3>Stock history</h3>
+  {% if movements %}
+  <div class="table-frame">
+    {% include "dashboard/includes/movement_table.html" %}
+  </div>
+  <p class="help"><a href="{% url 'dashboard:movement-list' code=product.code %}">All stock history</a></p>
+  {% else %}
+  <p class="help">No stock changes yet.</p>
+  {% endif %}
+  {% endif %}
+  </div>
+</section>

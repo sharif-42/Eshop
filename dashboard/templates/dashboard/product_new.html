@@ -1,0 +1,20 @@
+{% extends "dashboard/base.html" %}
+{% block title %}New product{% endblock %}
+{% load dashboard_tags %}
+{% block content %}
+<header class="page-header">
+  <div>
+    <a class="back-link" href="{% url 'dashboard:product-list' %}">{% icon "arrow-left" 16 %}Products</a>
+    <h1>New product</h1>
+    <p class="subtitle">Options, stock, images and price windows are added after the product is created.</p>
+  </div>
+</header>
+<form class="card card-body form form-card" method="post" novalidate>
+  {% csrf_token %}
+  {% include "dashboard/includes/product_fields.html" %}
+  <div class="form-actions">
+    <button type="submit" class="button button-primary">Create product</button>
+    <a class="button" href="{% url 'dashboard:product-list' %}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

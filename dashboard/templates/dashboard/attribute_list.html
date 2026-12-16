@@ -1,0 +1,37 @@
+{% extends "dashboard/base.html" %}
+{% block title %}Attributes{% endblock %}
+{% load dashboard_tags %}
+{% block content %}
+<header class="page-header">
+  <div>
+    <h1>Attributes</h1>
+    <p class="subtitle">Choices shoppers make, such as Size or Colour. Each product picks the ones it uses.</p>
+  </div>
+  <div class="actions"><a class="button button-primary" href="{% url 'dashboard:attribute-new' %}">{% icon "plus" %}New attribute</a></div>
+</header>
+<div class="card">
+  <div class="card-header"><h2>All attributes</h2></div>
+  <div class="card-body table-wrap">
+  <table class="table">
+    <thead><tr><th>Name</th><th>Values</th><th class="num">Order</th><th class="num">Products</th></tr></thead>
+    <tbody>
+      {% for attribute in attributes %}
+      <tr>
+        <td>
+          <a class="row-title" href="{% url 'dashboard:attribute-edit' code=attribute.code %}">{{ attribute.name }}</a>
+          <span class="code">{{ attribute.code }}</span>
+        </td>
+        <td>
+          {% for value in attribute.values.all %}{% if value.swatch %}<span class="swatch" style="background: {{ value.swatch }}"></span> {% endif %}{{ value.value }}{% if not forloop.last %}, {% endif %}{% empty %}<span class="muted">No values</span>{% endfor %}
+        </td>
+        <td class="num">{{ attribute.sort_order }}</td>
+        <td class="num">{{ attribute.product_count }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="4" class="empty">No attributes yet. <a href="{% url 'dashboard:attribute-new' %}">Add the first one</a>, such as Size.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+{% endblock %}

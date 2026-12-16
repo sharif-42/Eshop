@@ -23,6 +23,13 @@ class AccountBlockedException(APIException):
     default_detail = _("This account has been blocked.")
 
 
+class NotStaffException(base.BaseException):
+    """Right password, but the account isn't staff: raised only by the dashboard login."""
+    status_code = status.HTTP_403_FORBIDDEN
+    default_code = "NOT_STAFF"
+    default_detail = _("This account can't use the dashboard.")
+
+
 class PhoneAlreadyExistsException(base.BadRequestException):
     default_code = "PHONE_ALREADY_EXISTS"
     default_detail = _("An account with this phone number already exists.")
@@ -47,3 +54,8 @@ class AddressNotFoundException(base.NotFoundException):
 class InvalidResetCodeException(base.BadRequestException):
     default_code = "INVALID_RESET_CODE"
     default_detail = _("The code is wrong or has expired. Request a new one.")
+
+
+class CannotBlockStaffException(base.BadRequestException):
+    default_code = "CANNOT_BLOCK_STAFF"
+    default_detail = _("Staff accounts are blocked in the Django admin, not here.")

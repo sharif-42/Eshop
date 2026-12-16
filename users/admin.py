@@ -42,9 +42,9 @@ class UserAdmin(BaseUserAdmin):
 
 
 class UserLoginLogModelAdmin(admin.ModelAdmin):
-    """Read-only audit trail of API login attempts."""
-    list_display = ("identifier", "user", "is_successful", "ip_address", "attempted_time")
-    list_filter = ("is_successful",)
+    """Read-only audit trail of API and dashboard login attempts."""
+    list_display = ("identifier", "user", "source", "is_successful", "ip_address", "attempted_time")
+    list_filter = ("is_successful", "source")
     search_fields = ("identifier",)
     list_select_related = ("user",)
 

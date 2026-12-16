@@ -1,0 +1,58 @@
+{% extends "dashboard/base.html" %}
+{% load dashboard_tags %}
+{% block title %}Orders{% endblock %}
+{% block content %}
+<header class="page-header">
+  <div>
+    <h1>Orders</h1>
+    <p class="subtitle">Confirm, ship and deliver orders, or cancel them with a reason.</p>
+  </div>
+</header>
+
+{% url 'dashboard:order-list' as list_url %}
+<section class="stats" aria-label="Summary">
+  <a class="card stat" href="{{ list_url }}?status=pending">
+    <div class="stat-top">To confirm <span class="stat-icon warn">{% icon "receipt" %}</span></div>
+    <p class="stat-value">{{ summary.pending }}</p>
+    <p class="stat-foot">pending, waiting for a call</p>
+  </a>
+  <a class="card stat" href="{{ list_url }}?status=confirmed">
+    <div class="stat-top">To ship <span class="stat-icon">{% icon "package" %}</span></div>
+    <p class="stat-value">{{ summary.confirmed }}</p>
+    <p class="stat-foot">confirmed, not handed to a courier</p>
+  </a>
+  <a class="card stat" href="{{ list_url }}?status=shipped">
+    <div class="stat-top">On the way <span class="stat-icon">{% icon "store" %}</span></div>
+    <p class="stat-value">{{ summary.shipped }}</p>
+    <p class="stat-foot">shipped, not delivered yet</p>
+  </a>
+  <a class="card stat" href="{{ list_url }}?status=delivered">
+    <div class="stat-top">Delivered <span class="stat-icon">{% icon "check-circle" %}</span></div>
+    <p class="stat-value">{{ summary.delivered }}</p>
+    <p class="stat-foot"><span class="delta">{{ summary.delivered_total|default:0|taka }}</span> in the last 30 days</p>
+  </a>
+</section>
+
+<form method="get" action="{{ list_url }}" role="search"
+      hx-get="{{ list_url }}" hx-target="#order-table" hx-swap="outerHTML" hx-push-url="true" hx-trigger="input delay:250ms, submit">
+  <div class="toolbar">
+    <div class="search-box">
+      {% icon "search" %}
+      <label class="sr-only" for="search">Search</label>
+      <input type="search" id="search" name="search" value="{{ filters.search }}" placeholder="Order number, name or phone…" autocomplete="off">
+    </div>
+    <div class="toolbar-filters">
+      <label class="sr-only" for="status">Status</label>
+      <select id="status" name="status">
+        <option value="">All statuses</option>
+        {% for value, label in statuses %}<option value="{{ value }}"{% if filters.status == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+      <noscript><button type="submit" class="button">Filter</button></noscript>
+    </div>
+  </div>
+</form>
+<div class="card">
+  <div class="card-header"><h2>All orders</h2></div>
+  {% include "dashboard/partials/order_table.html" %}
+</div>
+{% endblock %}

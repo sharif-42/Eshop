@@ -1,0 +1,27 @@
+{% extends "dashboard/base.html" %}
+{% load dashboard_tags %}
+{% block title %}Catalogs{% endblock %}
+{% block content %}
+<header class="page-header">
+  <div>
+    <h1>Catalogs</h1>
+    <p class="subtitle">Groups of products shoppers can filter by, such as Laptops or Eid collection.</p>
+  </div>
+  <div class="actions"><a class="button button-primary" href="{% url 'dashboard:catalog-new' %}">{% icon "plus" %}New catalog</a></div>
+</header>
+{% url 'dashboard:catalog-list' as list_url %}
+<form method="get" action="{{ list_url }}" role="search"
+      hx-get="{{ list_url }}" hx-target="#catalog-table" hx-swap="outerHTML" hx-push-url="true" hx-trigger="input delay:250ms, submit">
+  <div class="toolbar">
+    <div class="search-box">
+      {% icon "search" %}
+      <label class="sr-only" for="search">Search</label>
+      <input type="search" id="search" name="search" value="{{ search }}" placeholder="Search by name or code…" autocomplete="off">
+    </div>
+  </div>
+</form>
+<div class="card">
+  <div class="card-header"><h2>All catalogs</h2></div>
+  {% include "dashboard/partials/catalog_table.html" %}
+</div>
+{% endblock %}

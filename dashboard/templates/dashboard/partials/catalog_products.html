@@ -1,0 +1,46 @@
+{% load dashboard_tags %}
+<section class="card section" id="catalog-products" aria-labelledby="catalog-products-title">
+  <div class="card-header">
+    <div><h2 id="catalog-products-title">Products</h2><p class="subtitle">Shoppers who pick this catalog see these products.</p></div>
+  </div>
+  <div class="card-body">
+    {% include "dashboard/includes/notice.html" %}
+    {% url 'dashboard:catalog-products' code=catalog.code as products_url %}
+    <form class="add-products" method="get" action="{{ products_url }}" role="search"
+          hx-get="{{ products_url }}" hx-target="#catalog-candidates" hx-swap="outerHTML" hx-trigger="input delay:250ms from:#product-search, submit">
+      <label class="label" for="product-search">Add products</label>
+      <div class="search-box">
+        {% icon "search" %}
+        <input type="search" id="product-search" name="search" value="{{ search }}" placeholder="Search products by name or code…" autocomplete="off">
+      </div>
+    </form>
+    {% include "dashboard/partials/catalog_candidates.html" %}
+
+    <h3>In this catalog</h3>
+    <div class="table-frame">
+      <table class="table">
+        <thead><tr><th class="col-thumb">Image</th><th>Name</th><th>Code</th><th>Status</th><th><span class="sr-only">Remove</span></th></tr></thead>
+        <tbody>
+          {% for product in products %}
+          {% with status=product|product_status %}
+          <tr>
+            <td class="col-thumb">{% with image=product.images.all|first %}{% if image %}<img class="thumb" src="{{ image.image.url }}" alt="" width="40" height="40" loading="lazy">{% else %}<span class="thumb-empty"></span>{% endif %}{% endwith %}</td>
+            <td><a class="row-title" href="{% url 'dashboard:product-detail' code=product.code %}">{{ product.name }}</a></td>
+            <td><span class="code">{{ product.code }}</span></td>
+            <td><span class="status status-{{ status }}">{{ status|status_label }}</span></td>
+            <td class="actions">
+              <form class="inline-form" method="post" action="{% url 'dashboard:catalog-product-remove' code=catalog.code product_code=product.code %}"
+                    hx-post="{% url 'dashboard:catalog-product-remove' code=catalog.code product_code=product.code %}" hx-target="#catalog-products" hx-swap="outerHTML">
+                {% csrf_token %}<button type="submit" class="link-button danger">Remove</button>
+              </form>
+            </td>
+          </tr>
+          {% endwith %}
+          {% empty %}
+          <tr><td colspan="5" class="empty">No products yet. Search above to add some.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>

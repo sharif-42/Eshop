@@ -1,0 +1,21 @@
+<div id="catalog-candidates" aria-live="polite">
+  {% if search %}
+  <ul class="candidates">
+    {% for product in candidates %}
+    <li>
+      {% with image=product.images.all|first %}{% if image %}<img class="thumb" src="{{ image.image.url }}" alt="" width="40" height="40" loading="lazy">{% else %}<span class="thumb-empty"></span>{% endif %}{% endwith %}
+      <span><span class="row-title">{{ product.name }}</span> <span class="code">{{ product.code }}</span></span>
+      <form method="post" action="{% url 'dashboard:catalog-products' code=catalog.code %}"
+            hx-post="{% url 'dashboard:catalog-products' code=catalog.code %}" hx-target="#catalog-products" hx-swap="outerHTML">
+        {% csrf_token %}
+        <input type="hidden" name="product" value="{{ product.code }}">
+        <input type="hidden" name="search" value="{{ search }}">
+        <button type="submit" class="button button-small" aria-label="Add {{ product.name }}">Add</button>
+      </form>
+    </li>
+    {% empty %}
+    <li class="muted">No products match “{{ search }}” outside this catalog.</li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</div>

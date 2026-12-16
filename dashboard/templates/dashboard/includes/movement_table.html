@@ -1,0 +1,29 @@
+{% load dashboard_tags %}
+<table class="table">
+  <thead>
+    <tr>
+      <th>When</th>
+      {% if show_product %}<th>Product</th>{% endif %}
+      <th>Variant</th>
+      <th class="num">Change</th>
+      <th class="num">After</th>
+      <th>Reason</th>
+      <th>Note</th>
+      <th>By</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for movement in movements %}
+    <tr>
+      <td class="nowrap">{{ movement.created_at|date:"j M Y, H:i" }}</td>
+      {% if show_product %}<td><a class="row-title" href="{% url 'dashboard:product-detail' code=movement.product.code %}">{{ movement.product.name }}</a></td>{% endif %}
+      <td>{{ movement.variant.name|default:movement.variant.code }}</td>
+      <td class="num">{{ movement.change|signed }}</td>
+      <td class="num">{{ movement.stock_after }}</td>
+      <td>{{ movement.get_reason_display }}{% if movement.order %} <a class="mono" href="{% url 'dashboard:order-detail' uuid=movement.order.uuid %}">{{ movement.order|order_number }}</a>{% endif %}</td>
+      <td>{{ movement.note }}</td>
+      <td>{% if movement.created_by %}{{ movement.created_by.get_full_name|default:movement.created_by.phone_number }}{% elif movement.order %}<span class="muted">Checkout</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>

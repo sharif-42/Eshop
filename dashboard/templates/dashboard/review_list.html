@@ -1,0 +1,39 @@
+{% extends "dashboard/base.html" %}
+{% load dashboard_tags %}
+{% block title %}Reviews{% endblock %}
+{% block content %}
+<header class="page-header">
+  <div>
+    <h1>Reviews</h1>
+    <p class="subtitle">Ratings from customers who received the product. Hidden reviews aren't shown or counted in the rating.</p>
+  </div>
+</header>
+{% url 'dashboard:review-list' as list_url %}
+<form method="get" action="{{ list_url }}" role="search"
+      hx-get="{{ list_url }}" hx-target="#review-table" hx-swap="outerHTML" hx-push-url="true" hx-trigger="input delay:250ms, submit">
+  <div class="toolbar">
+    <div class="search-box">
+      {% icon "search" %}
+      <label class="sr-only" for="search">Search</label>
+      <input type="search" id="search" name="search" value="{{ filters.search }}" placeholder="Product, customer or text…" autocomplete="off">
+    </div>
+    <div class="toolbar-filters">
+      <label class="sr-only" for="status">Visibility</label>
+      <select id="status" name="status">
+        <option value="">Visible and hidden</option>
+        {% for value, label in statuses %}<option value="{{ value }}"{% if filters.status == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+      <label class="sr-only" for="rating">Rating</label>
+      <select id="rating" name="rating">
+        <option value="">Any rating</option>
+        {% for value in ratings %}<option value="{{ value }}"{% if filters.rating == value %} selected{% endif %}>{{ value }} star{{ value|pluralize }}</option>{% endfor %}
+      </select>
+      <noscript><button type="submit" class="button">Filter</button></noscript>
+    </div>
+  </div>
+</form>
+<div class="card">
+  <div class="card-header"><h2>All reviews</h2></div>
+  {% include "dashboard/partials/review_table.html" %}
+</div>
+{% endblock %}

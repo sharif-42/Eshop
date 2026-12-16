@@ -1,0 +1,61 @@
+{% extends "dashboard/base.html" %}
+{% block title %}{% if attribute %}{{ attribute.name }}{% else %}New attribute{% endif %}{% endblock %}
+{% load dashboard_tags %}
+{% block content %}
+<header class="page-header">
+  <div>
+    <a class="back-link" href="{% url 'dashboard:attribute-list' %}">{% icon "arrow-left" 16 %}Attributes</a>
+    <h1>{% if attribute %}{{ attribute.name }}{% else %}New attribute{% endif %}</h1>
+  </div>
+</header>
+<form class="card card-body form form-card" method="post" novalidate>
+  {% csrf_token %}
+  {% include "dashboard/includes/form_errors.html" %}
+  <div class="form-row">
+    {% include "dashboard/includes/field.html" with field=form.name %}
+    {% include "dashboard/includes/field.html" with field=form.code %}
+    {% include "dashboard/includes/field.html" with field=form.sort_order %}
+  </div>
+
+  <div class="form-group">
+    <h3>Values</h3>
+    {{ formset.management_form }}
+    {% for error in formset.non_form_errors %}<p class="notice notice-error" role="alert">{{ error }}</p>{% endfor %}
+    <div class="table-frame">
+      <table class="table">
+        <thead><tr><th>Value</th><th>Code</th><th>Swatch</th><th class="num">Order</th><th>Remove</th></tr></thead>
+        <tbody>
+          {% for value_form in formset %}
+          <tr>
+            <td>
+              {% for hidden in value_form.hidden_fields %}{{ hidden }}{% endfor %}
+              <label class="sr-only" for="{{ value_form.value.id_for_label }}">Value</label>{{ value_form.value }}
+              {% for error in value_form.value.errors %}<p class="error">{{ error }}</p>{% endfor %}
+              {% for error in value_form.non_field_errors %}<p class="error">{{ error }}</p>{% endfor %}
+            </td>
+            <td>
+              <label class="sr-only" for="{{ value_form.code.id_for_label }}">Code</label>{{ value_form.code }}
+              {% for error in value_form.code.errors %}<p class="error">{{ error }}</p>{% endfor %}
+            </td>
+            <td>
+              <label class="sr-only" for="{{ value_form.swatch.id_for_label }}">Swatch</label>{{ value_form.swatch }}
+              {% for error in value_form.swatch.errors %}<p class="error">{{ error }}</p>{% endfor %}
+            </td>
+            <td class="num">
+              <label class="sr-only" for="{{ value_form.sort_order.id_for_label }}">Order</label>{{ value_form.sort_order }}
+            </td>
+            <td>{% if value_form.instance.pk %}<label class="check">{{ value_form.DELETE }} <span class="sr-only">Remove {{ value_form.instance.value }}</span></label>{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="help">Leave a row blank to skip it; save to get more blank rows. Codes are filled from the value when left blank. A value a product uses can't be removed.</p>
+  </div>
+
+  <div class="form-actions">
+    <button type="submit" class="button button-primary">{% if attribute %}Save{% else %}Create attribute{% endif %}</button>
+    <a class="button" href="{% url 'dashboard:attribute-list' %}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

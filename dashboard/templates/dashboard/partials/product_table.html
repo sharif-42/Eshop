@@ -1,0 +1,60 @@
+{% load dashboard_tags %}
+<div id="product-table">
+  <div class="card-body">
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th class="col-thumb">Image</th>
+            <th>Name</th>
+            <th>Code</th>
+            <th>Status</th>
+            <th>Valid from</th>
+            <th>Valid until</th>
+            <th>Stock</th>
+            <th class="num">Variants</th>
+            <th class="num">Price</th>
+            <th class="col-action"><span class="sr-only">Edit</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for product in page %}
+          {% with status=product|product_status %}
+          <tr>
+            <td class="col-thumb">
+              {% with image=product.images.all|first %}
+              {% if image %}<img class="thumb" src="{{ image.image.url }}" alt="" width="40" height="40" loading="lazy">{% else %}<span class="thumb-empty"></span>{% endif %}
+              {% endwith %}
+            </td>
+            <td><a class="row-title" href="{% url 'dashboard:product-detail' code=product.code %}">{{ product.name }}</a></td>
+            <td><span class="code">{{ product.code }}</span></td>
+            <td><span class="status status-{{ status }}">{{ status|status_label }}</span></td>
+            <td class="period">{% if product.valid_from %}{{ product.valid_from|date:"j M Y" }}<span class="muted">{{ product.valid_from|date:"H:i" }}</span>{% else %}<span class="muted">Not set</span>{% endif %}</td>
+            <td class="period">{% if product.valid_until %}{{ product.valid_until|date:"j M Y" }}<span class="muted">{{ product.valid_until|date:"H:i" }}</span>{% else %}<span class="muted">Not set</span>{% endif %}</td>
+            <td class="nowrap">
+              {% if not product.track_stock %}<span class="stock">Unlimited</span>
+              {% elif product.pre_order %}<span class="stock">{{ product.total_stock|default:0 }} · pre-order</span>
+              {% elif product.total_stock is None %}<span class="stock stock-none">No variant on</span>
+              {% elif product.total_stock == 0 %}<span class="stock stock-out">Out of stock</span>
+              {% elif product.total_stock <= low_stock_threshold %}<span class="stock stock-low">{{ product.total_stock }} left</span>
+              {% else %}<span class="stock">{{ product.total_stock }} in stock</span>{% endif %}
+            </td>
+            <td class="num">{{ product.variant_count }}</td>
+            <td class="num">{{ product.current_price|taka }}</td>
+            <td class="col-action"><a class="icon-button" href="{% url 'dashboard:product-detail' code=product.code %}" aria-label="Edit {{ product.name }}" title="Edit">{% icon "pencil" 16 %}</a></td>
+          </tr>
+          {% endwith %}
+          {% empty %}
+          <tr>
+            <td colspan="10" class="empty">
+              {% if filtered %}No products match these filters. <a href="{% url 'dashboard:product-list' %}">Clear filters</a>
+              {% else %}No products yet. <a href="{% url 'dashboard:product-new' %}">Create the first one</a>.{% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% include "dashboard/includes/pagination.html" with target="#product-table" noun="product" %}
+</div>

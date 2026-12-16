@@ -1,0 +1,28 @@
+{% load dashboard_tags %}
+<div id="catalog-table">
+  <div class="card-body table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>Name</th><th>Code</th><th class="num">Products</th><th class="num">Order</th><th>Status</th><th class="col-action"><span class="sr-only">Edit</span></th></tr>
+      </thead>
+      <tbody>
+        {% for catalog in page %}
+        <tr>
+          <td>
+            <a class="row-title" href="{% url 'dashboard:catalog-detail' code=catalog.code %}">{{ catalog.name }}</a>
+            {% if catalog.description %}<span class="muted cell-note">{{ catalog.description|truncatechars:70 }}</span>{% endif %}
+          </td>
+          <td><span class="code">{{ catalog.code }}</span></td>
+          <td class="num">{{ catalog.product_count }}</td>
+          <td class="num">{{ catalog.sort_order }}</td>
+          <td>{% if catalog.is_active %}<span class="status status-active">Active</span>{% else %}<span class="status status-off">Off</span>{% endif %}</td>
+          <td class="col-action"><a class="icon-button" href="{% url 'dashboard:catalog-detail' code=catalog.code %}" aria-label="Edit {{ catalog.name }}" title="Edit">{% icon "pencil" 16 %}</a></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="empty">{% if search %}No catalogs match “{{ search }}”.{% else %}No catalogs yet. <a href="{% url 'dashboard:catalog-new' %}">Create the first one</a>.{% endif %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "dashboard/includes/pagination.html" with target="#catalog-table" noun="catalog" %}
+</div>

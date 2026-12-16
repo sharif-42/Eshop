@@ -1,0 +1,17 @@
+<dialog id="{{ form.prefix }}" aria-labelledby="{{ form.prefix }}-title"{% if show %} data-show{% endif %}>
+  <h2 id="{{ form.prefix }}-title">Change stock</h2>
+  <p class="lead">{{ variant.product.name }}{% if variant.name %} · {{ variant.name }}{% endif %}. Now {{ variant.stock }} in stock.</p>
+  <form method="post" action="{% url 'dashboard:stock-overview-change' variant_code=variant.code %}" novalidate
+        hx-post="{% url 'dashboard:stock-overview-change' variant_code=variant.code %}" hx-target="#{{ form.prefix }}" hx-swap="outerHTML">
+    {% csrf_token %}
+    <input type="hidden" name="back" value="{{ back }}">
+    {% include "dashboard/includes/form_errors.html" %}
+    {% include "dashboard/includes/field.html" with field=form.change %}
+    {% include "dashboard/includes/field.html" with field=form.reason %}
+    {% include "dashboard/includes/field.html" with field=form.note %}
+    <div class="form-actions">
+      <button type="submit" class="button button-primary">Save</button>
+      <button type="button" class="button" data-close>Cancel</button>
+    </div>
+  </form>
+</dialog>

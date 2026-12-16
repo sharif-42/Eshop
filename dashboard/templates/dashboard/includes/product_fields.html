@@ -1,0 +1,38 @@
+{% include "dashboard/includes/form_errors.html" %}
+<div class="form-group">
+  <div class="form-row">
+    {% include "dashboard/includes/field.html" with field=form.name %}
+    {% include "dashboard/includes/field.html" with field=form.code %}
+  </div>
+  {% include "dashboard/includes/field.html" with field=form.short_description %}
+  {% include "dashboard/includes/field.html" with field=form.long_description %}
+</div>
+<div class="form-group">
+  <h3>Price and dates</h3>
+  <div class="form-row">
+    {% include "dashboard/includes/field.html" with field=form.default_price %}
+    {% include "dashboard/includes/field.html" with field=form.valid_from %}
+    {% include "dashboard/includes/field.html" with field=form.valid_until %}
+  </div>
+</div>
+<div class="form-group">
+  <h3>Selling</h3>
+  <div class="form-row">
+    {% include "dashboard/includes/field.html" with field=form.is_active %}
+    {% include "dashboard/includes/field.html" with field=form.track_stock %}
+    {% include "dashboard/includes/field.html" with field=form.pre_order %}
+  </div>
+</div>
+<div class="form-group">
+  <fieldset>
+    <legend>Catalogs</legend>
+    {% if form.catalogs.field.queryset %}
+    <div class="choices">
+      {% for choice in form.catalogs %}<label class="check" for="{{ choice.id_for_label }}">{{ choice.tag }} {{ choice.choice_label }}</label>{% endfor %}
+    </div>
+    {% else %}
+    <p class="help">No catalogs yet. They're created in the Django admin.</p>
+    {% endif %}
+    {% for error in form.catalogs.errors %}<p class="error">{{ error }}</p>{% endfor %}
+  </fieldset>
+</div>

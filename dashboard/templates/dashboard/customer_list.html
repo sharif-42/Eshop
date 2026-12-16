@@ -1,0 +1,34 @@
+{% extends "dashboard/base.html" %}
+{% load dashboard_tags %}
+{% block title %}Customers{% endblock %}
+{% block content %}
+<header class="page-header">
+  <div>
+    <h1>Customers</h1>
+    <p class="subtitle">Shopper accounts: their orders, reviews and logins. Block an account to stop it using the shop.</p>
+  </div>
+</header>
+{% url 'dashboard:customer-list' as list_url %}
+<form method="get" action="{{ list_url }}" role="search"
+      hx-get="{{ list_url }}" hx-target="#customer-table" hx-swap="outerHTML" hx-push-url="true" hx-trigger="input delay:250ms, submit">
+  <div class="toolbar">
+    <div class="search-box">
+      {% icon "search" %}
+      <label class="sr-only" for="search">Search</label>
+      <input type="search" id="search" name="search" value="{{ filters.search }}" placeholder="Name, phone or email…" autocomplete="off">
+    </div>
+    <div class="toolbar-filters">
+      <label class="sr-only" for="status">Status</label>
+      <select id="status" name="status">
+        <option value="">All customers</option>
+        {% for value, label in statuses %}<option value="{{ value }}"{% if filters.status == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+      <noscript><button type="submit" class="button">Filter</button></noscript>
+    </div>
+  </div>
+</form>
+<div class="card">
+  <div class="card-header"><h2>All customers</h2></div>
+  {% include "dashboard/partials/customer_table.html" %}
+</div>
+{% endblock %}

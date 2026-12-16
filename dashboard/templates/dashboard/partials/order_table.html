@@ -1,0 +1,30 @@
+{% load dashboard_tags %}
+<div id="order-table">
+  <div class="card-body table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>Order</th><th>Customer</th><th>Placed</th><th class="num">Items</th><th class="num">Total</th><th>Payment</th><th>Status</th><th class="col-action"><span class="sr-only">Open</span></th></tr>
+      </thead>
+      <tbody>
+        {% for order in page %}
+        <tr>
+          <td><a class="row-title mono" href="{% url 'dashboard:order-detail' uuid=order.uuid %}">{{ order|order_number }}</a></td>
+          <td>
+            <span class="row-title">{% if order.recipient_name %}{{ order.recipient_name }}{% else %}{{ order.user|person }}{% endif %}</span>
+            <span class="code">{{ order.phone_number|default:order.user.phone_number }}</span>
+          </td>
+          <td class="period">{{ order.created_at|date:"j M Y" }}<span class="muted">{{ order.created_at|date:"H:i" }}</span></td>
+          <td class="num">{{ order.item_count|default:0 }}</td>
+          <td class="num">{{ order.total|taka }}</td>
+          <td><span class="status status-{{ order.payment_status }}">{{ order.get_payment_status_display }}</span></td>
+          <td><span class="status status-{{ order.status }}">{{ order.get_status_display }}</span></td>
+          <td class="col-action"><a class="icon-button" href="{% url 'dashboard:order-detail' uuid=order.uuid %}" aria-label="Open order {{ order|order_number }}" title="Open">{% icon "chevron-right" 16 %}</a></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="8" class="empty">{% if filtered %}No orders match these filters. <a href="{% url 'dashboard:order-list' %}">Clear filters</a>{% else %}No orders yet.{% endif %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "dashboard/includes/pagination.html" with target="#order-table" noun="order" %}
+</div>

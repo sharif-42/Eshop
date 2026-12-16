@@ -1,0 +1,23 @@
+{% extends "dashboard/base.html" %}
+{% block title %}Stock history · {{ product.name }}{% endblock %}
+{% load dashboard_tags %}
+{% block content %}
+<header class="page-header">
+  <div>
+    <a class="back-link" href="{% url 'dashboard:product-detail' code=product.code %}">{% icon "arrow-left" 16 %}{{ product.name }}</a>
+    <h1>Stock history</h1>
+  </div>
+</header>
+{% with movements=page.object_list %}
+{% if movements %}
+<div class="card"><div class="card-body table-wrap spaced-top">{% include "dashboard/includes/movement_table.html" %}</div></div>
+{% else %}<p class="card empty">No stock changes yet.</p>{% endif %}
+{% endwith %}
+{% if page.paginator.num_pages > 1 %}
+<nav class="pagination" aria-label="Pages">
+  <span>{{ page.start_index }}–{{ page.end_index }} of {{ page.paginator.count }}</span>
+  {% if page.has_previous %}<a class="button button-small" href="?page={{ page.previous_page_number }}">Newer</a>{% endif %}
+  {% if page.has_next %}<a class="button button-small" href="?page={{ page.next_page_number }}">Older</a>{% endif %}
+</nav>
+{% endif %}
+{% endblock %}

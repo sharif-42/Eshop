@@ -1,0 +1,71 @@
+{% load static dashboard_tags %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Dashboard{% endblock %} · {{ shop_name }}</title>
+  <link rel="stylesheet" href="{% static 'dashboard/css/dashboard.css' %}?v=5">
+  <script src="{% static 'dashboard/js/htmx.min.js' %}" defer></script>
+  <script src="{% static 'dashboard/js/dashboard.js' %}?v=5" defer></script>
+</head>
+<body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+{% block body %}
+<div class="shell">
+  <nav class="sidebar" aria-label="Dashboard">
+    <a class="brand" href="{% url 'dashboard:home' %}">
+      <span class="brand-mark" aria-hidden="true">{{ shop_name|slice:":1"|upper }}</span>
+      <span>{{ shop_name }}</span>
+    </a>
+    {% url 'dashboard:order-list' as orders_url %}{% url 'dashboard:customer-list' as customers_url %}{% url 'dashboard:review-list' as reviews_url %}
+    {% url 'dashboard:product-list' as products_url %}{% url 'dashboard:catalog-list' as catalogs_url %}{% url 'dashboard:attribute-list' as attributes_url %}{% url 'dashboard:stock' as stock_url %}
+    <p class="nav-label">Sales</p>
+    <ul class="nav">
+      <li><a href="{{ orders_url }}"{% if request.path|startswith:orders_url %} aria-current="page"{% endif %}>{% icon "receipt" %}Orders</a></li>
+      <li><a href="{{ customers_url }}"{% if request.path|startswith:customers_url %} aria-current="page"{% endif %}>{% icon "users" %}Customers</a></li>
+      <li><a href="{{ reviews_url }}"{% if request.path|startswith:reviews_url %} aria-current="page"{% endif %}>{% icon "star" %}Reviews</a></li>
+    </ul>
+    <p class="nav-label">Catalogue</p>
+    <ul class="nav">
+      <li><a href="{{ products_url }}"{% if request.path|startswith:products_url %} aria-current="page"{% endif %}>{% icon "package" %}Products</a></li>
+      <li><a href="{{ catalogs_url }}"{% if request.path|startswith:catalogs_url %} aria-current="page"{% endif %}>{% icon "folder" %}Catalogs</a></li>
+      <li><a href="{{ attributes_url }}"{% if request.path|startswith:attributes_url %} aria-current="page"{% endif %}>{% icon "tag" %}Attributes</a></li>
+      <li><a href="{{ stock_url }}"{% if request.path|startswith:stock_url %} aria-current="page"{% endif %}>{% icon "layers" %}Stock</a></li>
+    </ul>
+    <div class="sidebar-foot">
+      <p class="nav-label">More</p>
+      <ul class="nav">
+        {% if storefront_url %}<li><a href="{{ storefront_url }}" target="_blank" rel="noopener">{% icon "store" %}Storefront</a></li>{% endif %}
+        {% if user.is_superuser %}<li><a href="{% url 'admin:index' %}">{% icon "settings" %}Django admin</a></li>{% endif %}
+        <li>
+          <form method="post" action="{% url 'dashboard:logout' %}">{% csrf_token %}
+            <button type="submit" class="nav-button">{% icon "logout" %}Log out</button>
+          </form>
+        </li>
+      </ul>
+    </div>
+  </nav>
+  <div class="workspace">
+    <header class="topbar">
+      <form class="topbar-search" method="get" action="{{ products_url }}" role="search">
+        {% icon "search" %}
+        <label class="sr-only" for="topbar-search">Search products</label>
+        <input type="search" id="topbar-search" name="search" placeholder="Search products by name or code…" autocomplete="off">
+      </form>
+      <div class="user-chip">
+        <span class="avatar" aria-hidden="true">{{ user|initials }}</span>
+        <span class="user-text">
+          <strong>{{ user.get_full_name|default:user.phone_number }}</strong>
+          <span>{% if user.is_superuser %}Administrator{% else %}Staff{% endif %}</span>
+        </span>
+      </div>
+    </header>
+    <main class="main" id="main">
+      {% include "dashboard/includes/messages.html" %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+<p class="request-error" id="request-error" role="alert" hidden></p>
+{% endblock %}
+</body>
+</html>

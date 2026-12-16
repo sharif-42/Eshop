@@ -1,5 +1,6 @@
 from django.core.exceptions import ValidationError
 
+from users.exceptions import CannotBlockStaffException
 from users.models import User
 from users.utils import normalize_phone
 
@@ -26,3 +27,17 @@ class UserService:
         if "@" in normalized:
             return self.model.objects.filter(email__iexact=normalized).first()
         return self.model.objects.filter(phone_number=normalized).first()
+
+    @staticmethod
+    def set_blocked(user, blocked) -> bool:
+        """
+        Block or unblock a customer; True when it changed. A blocked account can't log in, refresh
+        or use its tokens (see AuthService and users.authentication). Staff accounts are refused.
+        """
+        if user.is_staff:
+            raise CannotBlockStaffException()
+        if user.is_blocked == blocked:
+            return False
+        user.is_blocked = blocked
+        user.save(update_fields=["is_blocked", "updated_at"])
+        return True

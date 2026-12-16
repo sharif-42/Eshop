@@ -33,6 +33,7 @@ api_patterns = (
 
 urlpatterns = [
     path('admin/', admin.site.urls),
+    path('dashboard/', include('dashboard.urls')),
     path("api/v1/", include(api_patterns, namespace=settings.API_VERSION_NAMESPACE)),
 ]
 

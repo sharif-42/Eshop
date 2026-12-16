@@ -1,0 +1,79 @@
+{% extends "dashboard/base.html" %}
+{% load dashboard_tags %}
+{% block title %}Products{% endblock %}
+{% block content %}
+<header class="page-header">
+  <div>
+    <h1>Products</h1>
+    <p class="subtitle">Manage what the shop sells: details, options, stock, images and prices.</p>
+  </div>
+  <div class="actions"><a class="button button-primary" href="{% url 'dashboard:product-new' %}">{% icon "plus" %}New product</a></div>
+</header>
+
+{% url 'dashboard:product-list' as list_url %}
+<section class="stats" aria-label="Summary">
+  <div class="card stat">
+    <div class="stat-top">Products <span class="stat-icon">{% icon "package" %}</span></div>
+    <p class="stat-value">{{ summary.total }}</p>
+    <p class="stat-foot"><span class="delta">+{{ summary.added }}</span> added in the last 30 days</p>
+  </div>
+  <a class="card stat" href="{{ list_url }}?status=active">
+    <div class="stat-top">On sale <span class="stat-icon">{% icon "check-circle" %}</span></div>
+    <p class="stat-value">{{ summary.on_sale }}</p>
+    <p class="stat-foot">of {{ summary.total }} product{{ summary.total|pluralize }}</p>
+  </a>
+  <a class="card stat" href="{{ list_url }}?status=active&amp;stock=low">
+    <div class="stat-top">Low stock <span class="stat-icon warn">{% icon "alert" %}</span></div>
+    <p class="stat-value">{{ summary.low }}</p>
+    <p class="stat-foot">on sale, {{ summary.threshold }} unit{{ summary.threshold|pluralize }} or fewer left</p>
+  </a>
+  <a class="card stat" href="{{ list_url }}?status=active&amp;stock=out">
+    <div class="stat-top">Out of stock <span class="stat-icon danger">{% icon "box-off" %}</span></div>
+    <p class="stat-value">{{ summary.out }}</p>
+    <p class="stat-foot">on sale, nothing left to sell</p>
+  </a>
+</section>
+
+<form method="get" action="{{ list_url }}" role="search"
+      hx-get="{{ list_url }}" hx-target="#product-table" hx-swap="outerHTML"
+      hx-push-url="true" hx-trigger="input delay:250ms, submit">
+  <div class="toolbar">
+    <div class="search-box">
+      {% icon "search" %}
+      <label class="sr-only" for="search">Search</label>
+      <input type="search" id="search" name="search" value="{{ filters.search }}" placeholder="Search by name or code…" autocomplete="off">
+    </div>
+    <div class="toolbar-filters">
+      <label class="sr-only" for="status">Status</label>
+      <select id="status" name="status">
+        <option value="">All statuses</option>
+        {% for value, label in statuses %}<option value="{{ value }}"{% if filters.status == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+      <label class="sr-only" for="stock">Stock</label>
+      <select id="stock" name="stock">
+        <option value="">Any stock</option>
+        {% for value, label in stock_levels %}<option value="{{ value }}"{% if filters.stock == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+      <label class="sr-only" for="catalog">Catalog</label>
+      <select id="catalog" name="catalog">
+        <option value="">All catalogs</option>
+        {% for catalog in catalogs %}<option value="{{ catalog.code }}"{% if filters.catalog == catalog.code %} selected{% endif %}>{{ catalog.name }}</option>{% endfor %}
+      </select>
+      <noscript><button type="submit" class="button">Filter</button></noscript>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h2>All products</h2>
+      <div class="sort">
+        <label for="ordering">Sort by:</label>
+        <select id="ordering" name="ordering">
+          {% for value, label in orderings %}<option value="{{ value }}"{% if filters.ordering == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+      </div>
+    </div>
+    {% include "dashboard/partials/product_table.html" %}
+  </div>
+</form>
+{% endblock %}

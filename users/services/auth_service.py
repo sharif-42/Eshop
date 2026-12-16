@@ -15,9 +15,11 @@ from users.exceptions import (
     EmailAlreadyExistsException,
     InvalidCredentialsException,
     InvalidTokenException,
+    NotStaffException,
     PhoneAlreadyExistsException,
 )
 from users.models import User, UserLoginLog
+from users.models.user_login_log import LoginSource
 from users.models.users import normalize_email_address
 from users.utils import normalize_phone
 from users.services.user_service import UserService
@@ -63,12 +65,19 @@ class AuthService:
     # ---- login -------------------------------------------------------------
 
     def login(self, identifier, password, ip_address=None, user_agent=""):
+        """Check the credentials (``check_credentials``) and return ``(user, tokens)``."""
+        user = self.check_credentials(identifier, password, ip_address, user_agent)
+        return user, self.issue_tokens(user)
+
+    def check_credentials(self, identifier, password, ip_address=None, user_agent="",
+                          source=LoginSource.API, staff_only=False):
         """
-        Check the credentials and return ``(user, tokens)``. Every attempt is logged.
+        Return the user if the credentials are right and the account may log in. Every attempt is
+        logged with its ``source``.
 
         Unknown identifier, wrong password and inactive account all raise the same
-        ``InvalidCredentialsException``; a blocked account is only revealed after the
-        correct password.
+        ``InvalidCredentialsException``; a blocked account (and, with ``staff_only``, a non-staff
+        one) is only revealed after the correct password.
         """
         user = self.user_service_class().get_by_identifier(identifier)
         log = UserLoginLog(
@@ -76,6 +85,7 @@ class AuthService:
             user=user,
             ip_address=ip_address,
             user_agent=(user_agent or "")[:USER_AGENT_MAX_LENGTH],
+            source=source,
         )
 
         if user is None:
@@ -86,10 +96,13 @@ class AuthService:
         if user.is_blocked:
             self._save_log(log, successful=False)
             raise AccountBlockedException()
+        if staff_only and not user.is_staff:
+            self._save_log(log, successful=False)
+            raise NotStaffException()
 
         update_last_login(None, user)
         self._save_log(log, successful=True)
-        return user, self.issue_tokens(user)
+        return user
 
     @staticmethod
     def _save_log(log, successful):
