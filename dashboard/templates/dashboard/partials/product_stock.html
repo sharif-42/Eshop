@@ -1,0 +1,78 @@
+{% load dashboard_tags %}
+<section class="card section" id="stock" aria-labelledby="stock-title">
+  <div class="card-header"><div><h2 id="stock-title">Stock</h2><p class="subtitle">Every change is written to the stock history with who made it and why.</p></div></div>
+  <div class="card-body">
+  {% include "dashboard/includes/notice.html" %}
+
+  {% if not product.track_stock %}
+  <p class="help">Stock isn't tracked for this product, so it can always be ordered. Turn on <strong>Track stock</strong> in <a href="{% url 'dashboard:product-detail' code=product.code %}" hx-get="{% url 'dashboard:product-detail' code=product.code %}" hx-target="#product-tab" hx-swap="outerHTML" hx-push-url="true">Details</a> to count it.</p>
+  {% else %}
+  <dl class="mini-stats">
+    <div><dt>In stock</dt><dd>{{ stock_figures.units }}</dd><p>units over the variants on sale</p></div>
+    <div class="{% if stock_figures.low %}is-warn{% endif %}"><dt>Running low</dt><dd>{{ stock_figures.low }}</dd><p>at or below {{ low_stock_threshold }}</p></div>
+    <div class="{% if stock_figures.out %}is-danger{% endif %}"><dt>Out of stock</dt><dd>{{ stock_figures.out }}</dd><p>variant{{ stock_figures.out|pluralize }} that can't be ordered{% if product.pre_order %} (pre-order still takes them){% endif %}</p></div>
+    <div><dt>Last change</dt><dd class="small">{% if stock_figures.last_change %}{{ stock_figures.last_change|date:"j M Y" }}{% else %}None{% endif %}</dd><p>{% if stock_figures.last_change %}{{ stock_figures.last_change|date:"H:i" }}{% else %}no movements yet{% endif %}</p></div>
+  </dl>
+  <div class="table-frame">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Variant</th>
+          <th class="num">Stock</th>
+          <th>On sale</th>
+          <th><span class="sr-only">Actions</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for variant in variants %}
+        <tr class="{% if not variant.is_active %}is-off{% endif %}">
+          <td>
+            <span class="row-title">{% if variant.is_default %}{% if has_options %}Without options{% else %}The product{% endif %}{% else %}{{ variant.name }}{% endif %}</span>
+            <span class="code">{{ variant.code }}</span>
+          </td>
+          <td class="num">
+            {% if variant.stock <= 0 %}<span class="stock stock-out">{{ variant.stock }}</span>
+            {% elif variant.stock <= low_stock_threshold %}<span class="stock stock-low">{{ variant.stock }}</span>
+            {% else %}<span class="stock">{{ variant.stock }}</span>{% endif %}
+          </td>
+          <td>{% if variant.is_active %}Yes{% else %}<span class="muted">No</span>{% endif %}</td>
+          <td class="actions">
+            <button type="button" class="button button-small" data-dialog="stock-{{ variant.pk }}">Change stock</button>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if hidden_stock %}
+  <ul class="warnings">
+    {% for variant in hidden_stock %}<li>{{ variant.name|default:variant.code }} is off but still has {{ variant.stock }} in stock. Adjust it to 0, or turn it back on.</li>{% endfor %}
+  </ul>
+  {% endif %}
+
+  {% for variant in variants %}
+  {% with form=variant.stock_form %}
+  <dialog class="stock-dialog" id="stock-{{ variant.pk }}" aria-labelledby="stock-{{ variant.pk }}-title"{% if open_dialog == form.prefix %} data-show{% endif %}>
+    <h2 id="stock-{{ variant.pk }}-title">Change stock</h2>
+    <p class="lead">{{ product.name }}{% if variant.name %} · {{ variant.name }}{% endif %}</p>
+    <form method="post" action="{% url 'dashboard:stock-change' code=product.code variant_code=variant.code %}" novalidate data-stock-form
+          hx-post="{% url 'dashboard:stock-change' code=product.code variant_code=variant.code %}" hx-target="#stock" hx-swap="outerHTML">
+      {% csrf_token %}
+      {% include "dashboard/includes/stock_fields.html" %}
+    </form>
+  </dialog>
+  {% endwith %}
+  {% endfor %}
+
+  <h3>Stock history</h3>
+  {% if movements %}
+  <div class="table-frame">
+    {% include "dashboard/includes/movement_table.html" %}
+  </div>
+  <p class="help"><a href="{% url 'dashboard:movement-list' code=product.code %}">All stock history</a></p>
+  {% else %}
+  <p class="help">No stock changes yet.</p>
+  {% endif %}
+  {% endif %}
+  </div>
+</section>

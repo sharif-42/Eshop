@@ -1,0 +1,9 @@
+{# The tabs and one section, as on the product page: tab links swap this block and push the tab's URL. #}
+<div id="catalog-tab" data-title="{{ section_label }} · {{ catalog.name }} · {{ shop_name }}">
+  <nav class="tabs" aria-label="Sections">
+    {% for tab in tabs %}
+    <a href="{{ tab.url }}" hx-get="{{ tab.url }}" hx-target="#catalog-tab" hx-swap="outerHTML" hx-push-url="true" hx-indicator="#catalog-tab"{% if tab.key == section %} aria-current="page"{% endif %}>{{ tab.label }}</a>
+    {% endfor %}
+  </nav>
+  {% include section_template %}
+</div>

@@ -3,11 +3,11 @@ from decimal import Decimal
 
 import pytest
 from django.urls import reverse
-from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APIClient
 
 from carts.models import Cart
+from common.dates import shop_today
 from orders.constants import OrderStatus
 from orders.models import DeliveryOption, Order
 from users.models import Address
@@ -85,7 +85,7 @@ class TestCheckout:
             cart_item_factory(cart=user_cart, product=product)
         inactive.is_active = False
         inactive.save()
-        expired.valid_until = timezone.now() - timedelta(hours=1)
+        expired.valid_until = shop_today() - timedelta(days=1)
         expired.save()
 
         response = client_for(user).post(ORDERS_URL, {})

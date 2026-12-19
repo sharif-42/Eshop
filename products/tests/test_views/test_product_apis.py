@@ -4,9 +4,10 @@ from decimal import Decimal
 import pytest
 from django.conf import settings
 from django.urls import reverse
-from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APIClient
+
+from common.dates import shop_today
 
 
 # urls/views for tests
@@ -56,8 +57,8 @@ class TestProductListAPI:
         "overrides",
         [
             pytest.param({"is_active": False}, id="inactive"),
-            pytest.param({"valid_until": timezone.now() - timedelta(days=1)}, id="expired"),
-            pytest.param({"valid_from": timezone.now() + timedelta(days=1)}, id="not-yet-valid"),
+            pytest.param({"valid_until": shop_today() - timedelta(days=1)}, id="expired"),
+            pytest.param({"valid_from": shop_today() + timedelta(days=1)}, id="not-yet-valid"),
             pytest.param({"valid_from": None, "valid_until": None}, id="no-validity-window"),
         ],
     )

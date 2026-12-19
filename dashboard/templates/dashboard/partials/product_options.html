@@ -1,0 +1,73 @@
+{% load dashboard_tags %}
+<section class="card section" id="options" aria-labelledby="options-title">
+  <div class="card-header"><div><h2 id="options-title">Options and variants</h2><p class="subtitle">Tick the values this product is sold in. Saving creates a variant, with stock 0, for every new combination.</p></div></div>
+  <div class="card-body">
+  {% include "dashboard/includes/notice.html" %}
+
+  {% with form=options_form %}
+  {% if form.attributes %}
+  <form class="options-box" method="post" action="{% url 'dashboard:product-options' code=product.code %}" data-options-form
+        hx-post="{% url 'dashboard:product-options' code=product.code %}" hx-target="#options" hx-swap="outerHTML">
+    {% csrf_token %}
+    {% include "dashboard/includes/form_errors.html" %}
+    {% for attribute, field in form.groups %}
+    <fieldset data-attribute>
+      <legend>{{ attribute.name }}</legend>
+      <div class="chips">
+        {% for choice in field %}
+        <label class="chip" for="{{ choice.id_for_label }}">{{ choice.tag }}{% with value=choice.data.value.instance %}{% if value.swatch %}<span class="swatch" style="background: {{ value.swatch }}"></span>{% endif %}{{ value.value }}{% endwith %}</label>
+        {% empty %}<span class="help">No values yet.</span>
+        {% endfor %}
+      </div>
+    </fieldset>
+    {% endfor %}
+    <div class="form-actions">
+      <button type="submit" class="button button-primary">Save options</button>
+      <span class="combinations" data-combinations aria-live="polite"></span>
+    </div>
+  </form>
+  {% else %}
+  <div class="empty-note">{% icon "tag" %}<span>No attributes yet, so this product is sold as a single item. To sell it in sizes, colours and the like, add those first.</span>
+    <a class="button button-small" href="{% url 'dashboard:attribute-new' %}">{% icon "plus" 16 %}Add an attribute</a></div>
+  {% endif %}
+  {% endwith %}
+
+  <h3>Variants <span class="count">{{ variants_on }} of {{ variants|length }} on sale</span></h3>
+  {% if not has_options %}<p class="help">Without options the product is sold as this one variant.</p>{% endif %}
+  <div class="table-frame">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Variant</th>
+          <th class="num">Order</th>
+          <th>On sale</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for variant in variants %}
+        <tr class="{% if not variant.is_active %}is-off{% endif %}"
+            hx-post="{% url 'dashboard:variant-update' code=product.code variant_code=variant.code %}"
+            hx-trigger="change" hx-include="this" hx-target="#options" hx-swap="outerHTML">
+          <td>
+            <span class="row-title">{% if variant.is_default %}{% if has_options %}Without options{% else %}The product{% endif %}{% else %}{{ variant.name }}{% endif %}</span>
+            <span class="code">{{ variant.code }}</span>
+          </td>
+          <td class="num">
+            <label class="sr-only" for="variant-{{ variant.pk }}-order">Order of {{ variant.name|default:variant.code }}</label>
+            <input type="number" id="variant-{{ variant.pk }}-order" name="sort_order" value="{{ variant.sort_order }}" step="1">
+          </td>
+          <td>
+            {% if variant.is_default and not has_options %}
+            <input type="hidden" name="is_active" value="on"><span class="muted">Always</span>
+            {% else %}
+            <label class="check"><input type="checkbox" id="variant-{{ variant.pk }}-active" name="is_active"{% if variant.is_active %} checked{% endif %}> <span>{% if variant.is_active %}Yes{% else %}No{% endif %}</span></label>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="help">Each variant's stock is set on the <a href="{% url 'dashboard:product-stock' code=product.code %}" hx-get="{% url 'dashboard:product-stock' code=product.code %}" hx-target="#product-tab" hx-swap="outerHTML" hx-push-url="true">Stock</a> tab.</p>
+  </div>
+</section>

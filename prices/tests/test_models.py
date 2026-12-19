@@ -4,13 +4,13 @@ from decimal import Decimal
 import pytest
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
-from django.utils import timezone
 
+from common.dates import shop_today
 from prices.models import Price
 
 pytestmark = pytest.mark.django_db
 
-NOW = timezone.now()
+NOW = shop_today()
 DAY = timedelta(days=1)
 
 
@@ -22,11 +22,16 @@ class TestPriceFieldValidation:
 
         assert "amount" in exc.value.message_dict
 
-    def test_valid_until_must_be_after_valid_from(self, price_factory):
+    def test_valid_until_can_not_be_before_valid_from(self, price_factory):
         with pytest.raises(ValidationError) as exc:
-            price_factory.create(valid_from=NOW, valid_until=NOW)
+            price_factory.create(valid_from=NOW, valid_until=NOW - DAY)
 
         assert "valid_until" in exc.value.message_dict
+
+    def test_a_one_day_window_is_allowed(self, price_factory):
+        price_factory.create(valid_from=NOW, valid_until=NOW)
+
+        assert Price.objects.count() == 1
 
 
 class TestPriceOverlapValidation:
@@ -39,9 +44,15 @@ class TestPriceOverlapValidation:
 
     def test_back_to_back_prices_are_allowed(self, product, price_factory):
         price_factory.create(product=product, valid_from=NOW, valid_until=NOW + DAY)
-        price_factory.create(product=product, valid_from=NOW + DAY, valid_until=NOW + 2 * DAY)
+        price_factory.create(product=product, valid_from=NOW + 2 * DAY, valid_until=NOW + 3 * DAY)
 
         assert Price.objects.filter(product=product).count() == 2
+
+    def test_windows_sharing_a_day_overlap(self, product, price_factory):
+        price_factory.create(product=product, valid_from=NOW, valid_until=NOW + DAY)
+
+        with pytest.raises(ValidationError):
+            price_factory.create(product=product, valid_from=NOW + DAY, valid_until=NOW + 2 * DAY)
 
     def test_overlap_with_inactive_price_is_allowed(self, product, price_factory):
         price_factory.create(product=product, valid_from=NOW, valid_until=NOW + 2 * DAY, is_active=False)

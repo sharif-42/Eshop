@@ -1,0 +1,40 @@
+{% load dashboard_tags %}
+{# The fields of a Change stock dialog: add or remove, how many, why. dashboard.js keeps the preview in step. #}
+<div class="stock-now">
+  <span class="stock-now-label">In stock now</span>
+  <span class="stock-now-figure" data-stock-now="{{ variant.stock }}">{{ variant.stock }}</span>
+</div>
+{% include "dashboard/includes/form_errors.html" %}
+<div class="segmented" role="radiogroup" aria-label="Add or remove units">
+  {% for choice in form.direction %}
+  <label class="segment segment-{{ choice.data.value }}">{{ choice.tag }}<span>{% if choice.data.value == "add" %}{% icon "plus" 16 %}{% else %}{% icon "minus" 16 %}{% endif %}{{ choice.choice_label }}</span></label>
+  {% endfor %}
+</div>
+<div class="field{% if form.quantity.errors %} has-error{% endif %}">
+  <label for="{{ form.quantity.id_for_label }}">{{ form.quantity.label }}</label>
+  <div class="stepper">
+    <button type="button" class="stepper-button" data-step="-1" aria-label="One fewer">{% icon "minus" 16 %}</button>
+    {{ form.quantity }}
+    <button type="button" class="stepper-button" data-step="1" aria-label="One more">{% icon "plus" 16 %}</button>
+  </div>
+  <div class="quick-amounts" aria-label="Quick amounts">
+    <button type="button" class="chip" data-amount="5">5</button><button type="button" class="chip" data-amount="10">10</button><button type="button" class="chip" data-amount="25">25</button><button type="button" class="chip" data-amount="50">50</button>
+  </div>
+  {% for error in form.quantity.errors %}<p class="error">{{ error }}</p>{% endfor %}
+</div>
+<p class="stock-preview" data-stock-preview aria-live="polite"></p>
+<fieldset class="reason-choices">
+  <legend>Reason</legend>
+  {% for value, label, hint in form.reason_choices %}
+  <label class="reason-choice" data-reason="{{ value }}">
+    <input type="radio" name="{{ form.reason.html_name }}" value="{{ value }}"{% if form.reason.value == value %} checked{% endif %}>
+    <span><strong>{{ label }}</strong><small>{{ hint }}</small></span>
+  </label>
+  {% endfor %}
+  {% for error in form.reason.errors %}<p class="error">{{ error }}</p>{% endfor %}
+</fieldset>
+{% include "dashboard/includes/field.html" with field=form.note %}
+<div class="form-actions">
+  <button type="button" class="button" data-close>Cancel</button>
+  <button type="submit" class="button button-primary" data-stock-submit>Save</button>
+</div>

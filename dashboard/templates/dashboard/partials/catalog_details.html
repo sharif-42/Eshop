@@ -1,0 +1,45 @@
+{% load dashboard_tags %}
+<div id="catalog-details"{% if catalog %} class="order-grid"{% endif %}>
+  <section class="card section" aria-labelledby="catalog-details-title">
+    <div class="card-header"><div><h2 id="catalog-details-title">Details</h2><p class="subtitle">How the catalog is named and ordered in the shop's filters.</p></div></div>
+    <div class="card-body">
+    {% include "dashboard/includes/notice.html" %}
+    {% if catalog %}{% url 'dashboard:catalog-detail' code=catalog.code as save_url %}{% else %}{% url 'dashboard:catalog-new' as save_url %}{% endif %}
+    <form class="form" method="post" action="{{ save_url }}" novalidate
+          {% if catalog %}hx-post="{{ save_url }}" hx-target="#catalog-details" hx-swap="outerHTML"{% endif %}>
+      {% csrf_token %}
+      {% include "dashboard/includes/form_errors.html" %}
+      <div class="form-row">
+        {% include "dashboard/includes/field.html" with field=form.name %}
+        {% include "dashboard/includes/field.html" with field=form.code %}
+      </div>
+      {% include "dashboard/includes/field.html" with field=form.description %}
+      <div class="form-row form-row-narrow">
+        {% include "dashboard/includes/field.html" with field=form.sort_order %}
+        {% include "dashboard/includes/field.html" with field=form.is_active %}
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="button button-primary">{% if catalog %}Save details{% else %}Create catalog{% endif %}</button>
+        {% if not catalog %}<a class="button" href="{% url 'dashboard:catalog-list' %}">Cancel</a>{% endif %}
+      </div>
+    </form>
+    </div>
+  </section>
+
+  {% if catalog %}
+  <section class="card section" aria-labelledby="catalog-summary-title">
+    <div class="card-header"><h2 id="catalog-summary-title">Summary</h2></div>
+    <div class="card-body">
+      <dl class="details">
+        <dt>Products</dt>
+        <dd>{{ product_count }} product{{ product_count|pluralize }}{% if product_count %}<br><span class="muted">{{ on_sale_count }} on sale now</span><br><a href="{% url 'dashboard:catalog-products' code=catalog.code %}" hx-get="{% url 'dashboard:catalog-products' code=catalog.code %}" hx-target="#catalog-tab" hx-swap="outerHTML" hx-push-url="true">Manage products</a>{% endif %}</dd>
+        <dt>Created</dt>
+        <dd>{{ catalog.created_at|date:"j M Y" }}{% if catalog.created_by %}<br><span class="muted">by {{ catalog.created_by|person }}</span>{% endif %}</dd>
+        <dt>Changed</dt>
+        <dd>{{ catalog.updated_at|date:"j M Y, H:i" }}{% if catalog.updated_by %}<br><span class="muted">by {{ catalog.updated_by|person }}</span>{% endif %}</dd>
+      </dl>
+    </div>
+  </section>
+  {% endif %}
+</div>
+{% if oob_header %}{% include "dashboard/partials/catalog_header.html" %}{% endif %}

@@ -1,7 +1,7 @@
 from django.core.cache import cache
 from django.db.models import Case, Count, Exists, F, IntegerField, Max, Min, OuterRef, Q, Value, When
-from django.utils import timezone
 
+from common.dates import shop_today
 from prices.services import PriceService
 from products.constants import ProductOrdering
 from products.exceptions import ProductNotFoundException
@@ -114,9 +114,9 @@ class ProductService:
 
     def _active_products(self):
         """Active products inside their validity window, annotated with ``current_price``."""
-        now = timezone.now()
-        return self.model.objects.filter(is_active=True, valid_from__lte=now, valid_until__gte=now).annotate(
-            current_price=self.price_service_class().current_price_expression(now),
+        today = shop_today()
+        return self.model.objects.filter(is_active=True, valid_from__lte=today, valid_until__gte=today).annotate(
+            current_price=self.price_service_class().current_price_expression(today),
         )
 
     def _filter(self, products, catalogs=None, min_price=None, max_price=None, options=None, in_stock=False):

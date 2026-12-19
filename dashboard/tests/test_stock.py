@@ -28,13 +28,14 @@ class TestStockOverview:
         prefix = f"stock-{variant.pk}"
 
         refused = staff_client.post(url("stock-overview-change", variant_code="kettle"),
-                                    {f"{prefix}-change": "-5", f"{prefix}-reason": "adjustment", "back": "level=low"},
+                                    {f"{prefix}-direction": "remove", f"{prefix}-quantity": "5", f"{prefix}-reason": "adjustment", "back": "level=low"},
                                     **htmx)
         assert "can&#x27;t go below 0" in refused.content.decode()
         assert "data-show" in refused.content.decode()
+        assert f'value="remove" id="id_{prefix}-direction_1" checked' in refused.content.decode()
 
         saved = staff_client.post(url("stock-overview-change", variant_code="kettle"),
-                                  {f"{prefix}-change": "10", f"{prefix}-reason": "restock", "back": "level=low"},
+                                  {f"{prefix}-quantity": "10", f"{prefix}-reason": "restock", "back": "level=low"},
                                   **htmx)
         variant.refresh_from_db()
         assert variant.stock == 12

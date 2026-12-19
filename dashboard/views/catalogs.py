@@ -1,6 +1,7 @@
 from django.contrib import messages
 from django.http import Http404
 from django.shortcuts import redirect, render
+from django.urls import reverse
 from django.views import View
 
 from catalogs.services import CatalogService
@@ -32,13 +33,23 @@ class CatalogCreateView(StaffRequiredMixin, View):
         if not form.is_valid():
             return render(request, self.template_name, {"form": form})
         catalog = self.service_class().create_catalog(form.cleaned_data, request.user)
-        messages.success(request, f"Created {catalog.name}. Add its products below.")
+        messages.success(request, f"Created {catalog.name}. Add its products on the Products tab.")
         return redirect("dashboard:catalog-detail", code=catalog.code)
 
 
 class CatalogPageMixin(StaffRequiredMixin):
+    """
+    Loads the catalog and builds its page: one tab per section, each at its own URL, like the product
+    page. Tab links swap ``#catalog-tab`` with htmx; any tab URL also loads as a whole page.
+    """
+
     queries_class = CatalogQueries
     service_class = CatalogService
+    tabs = {
+        # section: (label, URL name of the tab, template)
+        "details": ("Details", "catalog-detail", "dashboard/partials/catalog_details.html"),
+        "products": ("Products", "catalog-products", "dashboard/partials/catalog_products.html"),
+    }
 
     def load_catalog(self, code):
         catalog = self.queries_class().find_catalog(code)
@@ -46,51 +57,93 @@ class CatalogPageMixin(StaffRequiredMixin):
             raise Http404("No such catalog.")
         return catalog
 
+    def tab_url(self, catalog, section):
+        return reverse(f"dashboard:{self.tabs[section][1]}", kwargs={"code": catalog.code})
+
+    def page_context(self, catalog, section, **overrides):
+        """The page header, the tabs and one section."""
+        queries = self.queries_class()
+        counts = queries.product_counts(catalog)
+        context = {
+            "catalog": catalog,
+            "product_count": counts["total"],
+            "on_sale_count": counts["on_sale"],
+            "section": section,
+            "section_label": self.tabs[section][0],
+            "section_template": self.tabs[section][2],
+            "tabs": [{"key": key, "label": label, "url": self.tab_url(catalog, key)}
+                     for key, (label, _, _) in self.tabs.items()],
+        }
+        if section == "details":
+            context["form"] = CatalogForm(instance=catalog)
+        else:
+            context.update(self.products_context(catalog))
+        context.update(overrides)
+        return context
+
     def products_context(self, catalog, search="", notice=None):
         queries = self.queries_class()
         return {"catalog": catalog, "products": queries.products(catalog), "search": search,
                 "candidates": queries.products_to_add(catalog, search), "notice": notice}
 
+    def render_tab(self, request, catalog, section, **overrides):
+        """A tab: htmx gets the tabs and the section, to swap in; anything else the whole page."""
+        context = self.page_context(catalog, section, **overrides)
+        template = "dashboard/partials/catalog_tab.html" if is_htmx(request) else "dashboard/catalog_form.html"
+        return render(request, template, context)
+
     def render_products(self, request, catalog, search="", notice=None):
-        """The products card: alone for htmx, otherwise back to the page."""
+        """The products card: alone for htmx, otherwise back to the Products tab."""
         if is_htmx(request):
             return render(request, "dashboard/partials/catalog_products.html",
                           self.products_context(catalog, search, notice))
         if notice:
             messages.success(request, notice)
-        return redirect("dashboard:catalog-detail", code=catalog.code)
+        return redirect(self.tab_url(catalog, "products"))
 
 
 class CatalogDetailView(CatalogPageMixin, View):
-    template_name = "dashboard/catalog_form.html"
+    """The Details tab; POST saves the details."""
 
     def get(self, request, code):
-        catalog = self.load_catalog(code)
-        return self.show(request, catalog, CatalogForm(instance=catalog))
+        return self.render_tab(request, self.load_catalog(code), "details")
 
     def post(self, request, code):
         catalog = self.load_catalog(code)
         form = CatalogForm(request.POST, instance=catalog)
         if not form.is_valid():
-            return self.show(request, catalog, form)
+            catalog.refresh_from_db()  # the header keeps the saved name, not the refused one
+            return self.respond_details(request, catalog, form=form, notice="Not saved. Check the fields marked below.",
+                                        notice_is_error=True)
         self.service_class.update_catalog(catalog, form.cleaned_data, request.user)
-        messages.success(request, f"Saved {catalog.name}.")
-        return redirect("dashboard:catalog-detail", code=catalog.code)
+        if not is_htmx(request):
+            messages.success(request, f"Saved {catalog.name}.")
+            return redirect(self.tab_url(catalog, "details"))
+        return self.respond_details(request, catalog, notice="Saved.")
 
-    def show(self, request, catalog, form):
-        return render(request, self.template_name, {"form": form, **self.products_context(catalog)})
+    def respond_details(self, request, catalog, **overrides):
+        """htmx gets the Details section with the page header out of band (name and status may change)."""
+        if not is_htmx(request):
+            return self.render_tab(request, catalog, "details", **overrides)
+        context = self.page_context(catalog, "details", oob_header=True, **overrides)
+        return render(request, "dashboard/partials/catalog_details.html", context)
 
 
 class CatalogProductsView(CatalogPageMixin, View):
-    """GET searches for products to add; POST adds one (``product`` = its code)."""
+    """
+    The Products tab. GET with ``search`` (the search box) returns only the products to add; POST adds
+    one (``product`` = its code).
+    """
 
     def get(self, request, code):
         catalog = self.load_catalog(code)
-        search = request.GET.get("search", "").strip()
+        if "search" not in request.GET:
+            return self.render_tab(request, catalog, "products")
+        search = request.GET["search"].strip()
         if is_htmx(request):  # the search box swaps only its results, keeping its focus
             return render(request, "dashboard/partials/catalog_candidates.html",
                           self.products_context(catalog, search))
-        return self.render_products(request, catalog, search)
+        return self.render_tab(request, catalog, "products", **self.products_context(catalog, search))
 
     def post(self, request, code):
         catalog = self.load_catalog(code)

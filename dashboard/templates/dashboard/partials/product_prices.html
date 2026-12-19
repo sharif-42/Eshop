@@ -1,52 +1,196 @@
 {% load dashboard_tags %}
 <section class="card section" id="prices" aria-labelledby="prices-title">
-  <div class="card-header"><div><h2 id="prices-title">Price windows</h2><p class="subtitle">A window sets the price for a stretch of time, such as a sale. Outside every window the price is {{ product.default_price|taka }}, set in Details.</p></div></div>
+  <div class="card-header"><div><h2 id="prices-title">Prices</h2><p class="subtitle">Set a different price for some days, such as a sale. On every other day the product sells at its usual price, set in Details.</p></div>
+    <button type="button" class="button button-primary" data-dialog="price-add">{% icon "plus" 16 %}Add price</button>
+  </div>
   <div class="card-body">
   {% include "dashboard/includes/notice.html" %}
 
+  <dl class="mini-stats">
+    <div{% if current_window %} class="is-sale"{% endif %}>
+      <dt>Price now</dt>
+      <dd>{{ current_price|taka }}</dd>
+      <p>{% if current_window %}A set price{% if current_window.off > 0 %}, {{ current_window.off }}% off{% endif %}{% else %}The usual price{% endif %}</p>
+    </div>
+    <div>
+      <dt>Usual price</dt>
+      <dd>{{ product.default_price|taka }}</dd>
+      <p><a href="{% url 'dashboard:product-detail' code=product.code %}">Change in Details</a></p>
+    </div>
+    <div>
+      <dt>Set price today</dt>
+      {% if current_window %}
+      <dd class="small">Until {{ current_window.valid_until|date:"j M" }}</dd>
+      <p>{% if current_window.days_left == 1 %}Today is the last day{% else %}{{ current_window.days_left }} days left, today included{% endif %}</p>
+      {% else %}
+      <dd class="small">None</dd><p>The usual price applies</p>
+      {% endif %}
+    </div>
+    <div>
+      <dt>Next price</dt>
+      {% if next_window %}
+      <dd class="small">{{ next_window.valid_from|date:"j M Y" }}</dd>
+      <p>{{ next_window.amount|taka }} for {{ next_window.days }} day{{ next_window.days|pluralize }}</p>
+      {% else %}
+      <dd class="small">None</dd><p>Nothing planned</p>
+      {% endif %}
+    </div>
+  </dl>
+
+
   {% if prices %}
   <div class="table-frame">
-    <table class="table">
+    <table class="table price-table">
       <thead>
-        <tr><th class="num">Price</th><th>From</th><th>Until</th><th>Status</th><th><span class="sr-only">Actions</span></th></tr>
+        <tr><th>Status</th><th class="num">Price</th><th class="num">vs usual</th><th>Valid from</th><th>Valid to</th><th class="num">Length</th><th class="col-actions">Actions</th></tr>
       </thead>
       <tbody>
         {% for price in prices %}
-        <tr class="{% if not price.is_active %}is-off{% endif %}">
-          <td class="num">{{ price.amount|taka }}</td>
-          <td class="nowrap">{{ price.valid_from|date:"j M Y, H:i" }}</td>
-          <td class="nowrap">{{ price.valid_until|date:"j M Y, H:i" }}</td>
-          <td><span class="status status-{{ price.state }}">{{ price.state|capfirst }}</span></td>
-          <td class="actions">
-            {% if price.is_active %}
+        <tr class="{% if not price.is_active %}is-off{% elif price.state == 'current' %}is-current{% endif %}">
+          <td><span class="status status-{{ price.state }}">{% if price.state == "current" %}On now{% else %}{{ price.state|capfirst }}{% endif %}</span></td>
+          <td class="num"><strong>{{ price.amount|taka }}</strong></td>
+          <td class="num">{% if price.change is None %}<span class="muted">–</span>{% elif price.change < 0 %}<span class="change-down">{{ price.off }}% off</span>{% elif price.change > 0 %}<span class="change-up">+{{ price.change }}%</span>{% else %}<span class="muted">same</span>{% endif %}</td>
+          <td class="nowrap">{{ price.valid_from|date:"j M Y" }}</td>
+          <td class="nowrap">{{ price.valid_until|date:"j M Y" }}</td>
+          <td class="num">{{ price.days }} day{{ price.days|pluralize }}</td>
+          <td class="col-actions"><div class="icon-actions">
+            {% if price.editable %}
+            <button type="button" class="icon-button" data-dialog="price-{{ price.pk }}" aria-label="Replace the price from {{ price.valid_from|date:'j M Y' }} with a new one" title="Edit (adds a new price)">{% icon "pencil" 16 %}</button>
+            {% if price.can_change %}<button type="button" class="icon-button" data-dialog="change-{{ price.pk }}" aria-label="Change the price from a date, from {{ price.valid_from|date:'j M Y' }} price" title="Change from a date">{% icon "split" 16 %}</button>{% endif %}
             <form class="inline-form" method="post" action="{% url 'dashboard:price-deactivate' code=product.code price_id=price.pk %}"
                   hx-post="{% url 'dashboard:price-deactivate' code=product.code price_id=price.pk %}" hx-target="#prices" hx-swap="outerHTML"
-                  hx-confirm="Turn off this price window? The product falls back to its other prices.">
-              {% csrf_token %}<button type="submit" class="link-button quiet">Turn off</button>
+                  hx-confirm="The product goes back to its usual price on these days. The price stays in the list, turned off."
+                  data-confirm-title="Turn off this price?" data-confirm-button="Turn off" data-confirm-tone="warn">
+              {% csrf_token %}<button type="submit" class="icon-button" aria-label="Turn off the price from {{ price.valid_from|date:'j M Y' }}" title="Turn off">{% icon "power" 16 %}</button>
             </form>
-            {% endif %}
-          </td>
+            {% else %}<span class="muted" title="{% if price.is_active %}Ended prices can't be changed{% else %}Turned off{% endif %}">–</span>{% endif %}
+          </div></td>
         </tr>
         {% endfor %}
       </tbody>
     </table>
   </div>
+  {% else %}
+  <p class="empty-note">{% icon "clock" %}<span>No set prices yet. Use Add price for a sale or a price change on some days.</span></p>
   {% endif %}
 
-  <h3>Add a window</h3>
+
   {% with form=price_form %}
-  <form method="post" action="{% url 'dashboard:price-create' code=product.code %}" novalidate
-        hx-post="{% url 'dashboard:price-create' code=product.code %}" hx-target="#prices" hx-swap="outerHTML">
-    {% csrf_token %}
-    {% include "dashboard/includes/form_errors.html" %}
-    <div class="add-row">
-      {% include "dashboard/includes/field.html" with field=form.amount %}
-      {% include "dashboard/includes/field.html" with field=form.valid_from %}
-      {% include "dashboard/includes/field.html" with field=form.valid_until %}
-      <div class="form-actions"><button type="submit" class="button">Add window</button></div>
-    </div>
-  </form>
+  <dialog class="price-dialog" id="price-add" aria-labelledby="price-add-title"{% if open_dialog == "price-add" %} data-show{% endif %}>
+    <h2 id="price-add-title">Add a price</h2>
+    <p class="lead">{{ product.name }} · usually {{ product.default_price|taka }}</p>
+    <form method="post" action="{% url 'dashboard:price-create' code=product.code %}" novalidate
+          hx-post="{% url 'dashboard:price-create' code=product.code %}" hx-target="#prices" hx-swap="outerHTML"
+          data-price-form data-reset-on-close data-usual="{{ product.default_price|default:'' }}">
+      {% csrf_token %}
+      {% include "dashboard/includes/form_errors.html" %}
+      <div class="field{% if form.amount.errors %} has-error{% endif %}">
+        <label for="{{ form.amount.id_for_label }}">{{ form.amount.label }}</label>
+        <div class="input-prefix"><span aria-hidden="true">৳</span>{{ form.amount }}</div>
+        {% if product.default_price %}
+        <div class="quick-amounts" aria-label="Discount from the usual price">
+          <button type="button" class="chip" data-off="10">10% off</button><button type="button" class="chip" data-off="15">15% off</button><button type="button" class="chip" data-off="20">20% off</button><button type="button" class="chip" data-off="25">25% off</button>
+        </div>
+        {% endif %}
+        {% for error in form.amount.errors %}<p class="error">{{ error }}</p>{% endfor %}
+      </div>
+      <div class="field-pair">
+        <div class="field{% if form.valid_from.errors %} has-error{% endif %}">
+          <label for="{{ form.valid_from.id_for_label }}">First day</label>
+          {{ form.valid_from }}
+          {% for error in form.valid_from.errors %}<p class="error">{{ error }}</p>{% endfor %}
+        </div>
+        <div class="field{% if form.valid_until.errors %} has-error{% endif %}">
+          <label for="{{ form.valid_until.id_for_label }}">Last day <span class="muted">(included)</span></label>
+          {{ form.valid_until }}
+          {% for error in form.valid_until.errors %}<p class="error">{{ error }}</p>{% endfor %}
+        </div>
+      </div>
+      <div class="quick-amounts length-chips" aria-label="How many days">
+        <button type="button" class="chip" data-days="1">1 day</button><button type="button" class="chip" data-days="7">1 week</button><button type="button" class="chip" data-days="14">2 weeks</button><button type="button" class="chip" data-days="30">30 days</button>
+      </div>
+      <p class="price-summary dialog-summary" data-price-summary aria-live="polite"></p>
+      <div class="form-actions">
+        <button type="button" class="button" data-close>Cancel</button>
+        <button type="submit" class="button button-primary">Add price</button>
+      </div>
+    </form>
+  </dialog>
   {% endwith %}
+
+
+  {% for price in prices %}{% if price.can_change %}
+  {% with form=price.change_form %}
+  <dialog class="price-dialog" id="change-{{ price.pk }}" aria-labelledby="change-{{ price.pk }}-title"{% if open_dialog == form.prefix %} data-show{% endif %}>
+    <h2 id="change-{{ price.pk }}-title">Change the price from a date</h2>
+    <p class="lead">Now {{ price.amount|taka }} from {{ price.valid_from|date:"j M Y" }} to {{ price.valid_until|date:"j M Y" }}. It will end the day before the date you pick, and the new price starts that day.</p>
+    <form method="post" action="{% url 'dashboard:price-change-from' code=product.code price_id=price.pk %}" novalidate
+          hx-post="{% url 'dashboard:price-change-from' code=product.code price_id=price.pk %}" hx-target="#prices" hx-swap="outerHTML"
+          data-change-form data-old-amount="{{ price.amount }}" data-old-from="{{ price.valid_from|date:'Y-m-d' }}" data-usual="{{ product.default_price|default:'' }}">
+      {% csrf_token %}
+      {% include "dashboard/includes/form_errors.html" %}
+      <div class="field-pair">
+        <div class="field{% if form.day.errors %} has-error{% endif %}">
+          <label for="{{ form.day.id_for_label }}">{{ form.day.label }}</label>
+          <input type="date" name="{{ form.day.html_name }}" id="{{ form.day.id_for_label }}" value="{{ form.day.value|date:'Y-m-d'|default:form.day.value }}"
+                 min="{{ price.change_first_day|date:'Y-m-d' }}" max="{{ price.valid_until|date:'Y-m-d' }}">
+          {% for error in form.day.errors %}<p class="error">{{ error }}</p>{% endfor %}
+        </div>
+        <div class="field{% if form.amount.errors %} has-error{% endif %}">
+          <label for="{{ form.amount.id_for_label }}">{{ form.amount.label }}</label>
+          <div class="input-prefix"><span aria-hidden="true">৳</span>{{ form.amount }}</div>
+          {% for error in form.amount.errors %}<p class="error">{{ error }}</p>{% endfor %}
+        </div>
+      </div>
+      {% include "dashboard/includes/field.html" with field=form.valid_until %}
+      <p class="help field-note">Keep {{ price.valid_until|date:"j M Y" }} to run to the old end, or pick another last day.</p>
+      <ol class="change-preview" data-change-preview aria-live="polite"></ol>
+      <div class="form-actions">
+        <button type="button" class="button" data-close>Cancel</button>
+        <button type="submit" class="button button-primary">Change price</button>
+      </div>
+    </form>
+  </dialog>
+  {% endwith %}
+  {% endif %}{% endfor %}
+
+  {% for price in prices %}{% if price.editable %}
+  {% with form=price.form %}
+  <dialog class="price-dialog" id="price-{{ price.pk }}" aria-labelledby="price-{{ price.pk }}-title"{% if open_dialog == form.prefix %} data-show{% endif %}>
+    <h2 id="price-{{ price.pk }}-title">Replace this price</h2>
+    <p class="lead">Prices aren't changed once set. Saving adds a new price and turns this one off; it stays in the list.</p>
+    <form method="post" action="{% url 'dashboard:price-update' code=product.code price_id=price.pk %}" novalidate
+          hx-post="{% url 'dashboard:price-update' code=product.code price_id=price.pk %}" hx-target="#prices" hx-swap="outerHTML"
+          data-price-form data-usual="{{ product.default_price|default:'' }}">
+      {% csrf_token %}
+      {% include "dashboard/includes/form_errors.html" %}
+      <div class="field{% if form.amount.errors %} has-error{% endif %}">
+        <label for="{{ form.amount.id_for_label }}">{{ form.amount.label }}</label>
+        <div class="input-prefix"><span aria-hidden="true">৳</span>{{ form.amount }}</div>
+        {% for error in form.amount.errors %}<p class="error">{{ error }}</p>{% endfor %}
+      </div>
+      <div class="field-pair">
+        <div class="field{% if form.valid_from.errors %} has-error{% endif %}">
+          <label for="{{ form.valid_from.id_for_label }}">First day</label>
+          {{ form.valid_from }}
+          {% for error in form.valid_from.errors %}<p class="error">{{ error }}</p>{% endfor %}
+        </div>
+        <div class="field{% if form.valid_until.errors %} has-error{% endif %}">
+          <label for="{{ form.valid_until.id_for_label }}">Last day <span class="muted">(included)</span></label>
+          {{ form.valid_until }}
+          {% for error in form.valid_until.errors %}<p class="error">{{ error }}</p>{% endfor %}
+        </div>
+      </div>
+      <p class="price-summary dialog-summary" data-price-summary aria-live="polite"></p>
+      <div class="form-actions">
+        <button type="button" class="button" data-close>Cancel</button>
+        <button type="submit" class="button button-primary">Add new price</button>
+      </div>
+    </form>
+  </dialog>
+  {% endwith %}
+  {% endif %}{% endfor %}
+
   </div>
 </section>
 {% if oob_header %}{% include "dashboard/partials/product_header.html" %}{% endif %}

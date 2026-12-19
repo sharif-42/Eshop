@@ -43,3 +43,27 @@ class TestCatalogs:
         staff_client.post(url("catalog-products", code="eid"), {"product": "saree-blue"}, **htmx)
         staff_client.post(url("catalog-product-remove", code="eid", product_code="saree-red"), **htmx)
         assert list(catalog.catalog_products.values_list("product__code", flat=True)) == ["saree-blue"]
+
+    @pytest.mark.parametrize("name, label", [("catalog-detail", "Details"), ("catalog-products", "Products")])
+    def test_each_tab_has_its_own_url_and_htmx_gets_only_the_tab(self, staff_client, htmx, name, label):
+        CatalogFactory(code="eid", name="Eid")
+        current = f'aria-current="page">{label}</a>'
+
+        page = staff_client.get(url(name, code="eid")).content.decode()
+        assert current in page and 'class="page-header"' in page
+
+        tab = staff_client.get(url(name, code="eid"), **htmx).content.decode()
+        assert current in tab and f'data-title="{label} · Eid' in tab
+        assert 'class="page-header"' not in tab
+
+    def test_saving_details_with_htmx_returns_the_section_and_the_header(self, staff_client, htmx):
+        CatalogFactory(code="eid", name="Eid", sort_order=0)
+
+        response = staff_client.post(url("catalog-detail", code="eid"),
+                                     {"name": "Eid sale", "sort_order": 3, "description": ""}, **htmx)
+
+        content = response.content.decode()
+        assert "Saved." in content
+        assert 'id="catalog-header" hx-swap-oob="true"' in content and "<h1>Eid sale</h1>" in content
+        catalog = Catalog.objects.get(code="eid")
+        assert (catalog.name, catalog.sort_order, catalog.is_active) == ("Eid sale", 3, False)

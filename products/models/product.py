@@ -17,17 +17,17 @@ class Product(BaseModel):
     long_description = models.TextField(
         help_text=_("Long Description"), blank=True, default=""
     )
-    valid_from = models.DateTimeField(
+    valid_from = models.DateField(
         null=True,
         blank=True,
         verbose_name=_("Valid from"),
-        help_text=_("Enter the datetime from which the product is valid"),
+        help_text=_("First day the product is on sale (the shop's day, SHOP_TIME_ZONE)."),
     )
-    valid_until = models.DateTimeField(
+    valid_until = models.DateField(
         null=True,
         blank=True,
         verbose_name=_("Valid until"),
-        help_text=_("Enter the datetime on which the product's validity expires"),
+        help_text=_("Last day the product is on sale (inclusive)."),
     )
     default_price = models.DecimalField(
         max_digits=12,

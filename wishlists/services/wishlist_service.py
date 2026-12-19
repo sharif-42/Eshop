@@ -1,7 +1,7 @@
 from django.db.models import Exists, OuterRef, Subquery, Value
-from django.utils import timezone
 
 from carts.exceptions import ProductNotAvailableException
+from common.dates import shop_today
 from products.exceptions import ProductNotFoundException
 from products.models import Product
 from wishlists.exceptions import WishlistFullException
@@ -59,7 +59,7 @@ class WishlistService:
     @staticmethod
     def _is_visible(product):
         """Active and inside its validity window: the product list's rule."""
-        now = timezone.now()
+        today = shop_today()
         if not product.is_active or product.valid_from is None or product.valid_until is None:
             return False
-        return product.valid_from <= now <= product.valid_until
+        return product.valid_from <= today <= product.valid_until

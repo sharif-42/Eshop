@@ -2,8 +2,8 @@ from datetime import timedelta
 from decimal import Decimal
 
 import factory
-from django.utils import timezone
 
+from common.dates import shop_today
 from products.models import Product, ProductImage, ProductVariant
 
 
@@ -18,8 +18,8 @@ class ProductFactory(factory.django.DjangoModelFactory):
     is_active = True
     short_description = factory.Faker("sentence")
     long_description = factory.Faker("paragraph")
-    valid_from = factory.LazyFunction(lambda: timezone.now() - timedelta(days=1))
-    valid_until = factory.LazyFunction(lambda: timezone.now() + timedelta(days=1))
+    valid_from = factory.LazyFunction(lambda: shop_today() - timedelta(days=1))
+    valid_until = factory.LazyFunction(lambda: shop_today() + timedelta(days=1))
     default_price = Decimal("100.00")
     pre_order = False
     track_stock = False

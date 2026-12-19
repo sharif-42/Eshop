@@ -242,7 +242,9 @@ SMS_BACKEND = env("SMS_BACKEND", default="notifications.backends.ConsoleSmsBacke
 # Starts every SMS.
 SHOP_NAME = env("SHOP_NAME", default="Eshop")
 
+# The shop's day: product and price dates (valid_from/valid_until) start and end at midnight here.
+SHOP_TIME_ZONE = env("SHOP_TIME_ZONE", default="Asia/Dhaka")
 # The staff dashboard (/dashboard/) shows and reads dates in this zone; the API stays in UTC.
-DASHBOARD_TIME_ZONE = env("DASHBOARD_TIME_ZONE", default="Asia/Dhaka")
+DASHBOARD_TIME_ZONE = env("DASHBOARD_TIME_ZONE", default=SHOP_TIME_ZONE)
 # The storefront's address, for links in SMS (e.g. https://shop.example). Empty: no links.
 STOREFRONT_URL = env("STOREFRONT_URL", default="")

@@ -7,7 +7,7 @@
         {% for variant in page %}
         <tr>
           <td class="col-thumb">{% with image=variant.product.images.all|first %}{% if image %}<img class="thumb" src="{{ image.image.url }}" alt="" width="40" height="40" loading="lazy">{% else %}<span class="thumb-empty"></span>{% endif %}{% endwith %}</td>
-          <td><a class="row-title" href="{% url 'dashboard:product-detail' code=variant.product.code %}#variants">{{ variant.product.name }}</a></td>
+          <td><a class="row-title" href="{% url 'dashboard:product-stock' code=variant.product.code %}">{{ variant.product.name }}</a></td>
           <td>{{ variant.name|default:"—" }}<span class="code">{{ variant.code }}</span></td>
           <td class="nowrap">
             {% if variant.stock <= 0 %}<span class="stock stock-out">{{ variant.stock }}{% if variant.product.pre_order %} · pre-order{% endif %}</span>

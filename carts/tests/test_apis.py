@@ -3,11 +3,11 @@ from uuid import uuid4
 
 import pytest
 from django.urls import reverse
-from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APIClient
 
 from carts.models import Cart
+from common.dates import shop_today
 
 pytestmark = pytest.mark.django_db
 
@@ -74,11 +74,11 @@ class TestGuestCart:
 class TestCartItemErrors:
 
     def test_unavailable_and_unknown_products_cannot_be_added(self, product_factory):
-        now = timezone.now()
+        today = shop_today()
         unavailable = [
             product_factory(is_active=False),
-            product_factory(valid_until=now - timedelta(hours=1)),
-            product_factory(valid_from=now + timedelta(hours=1), valid_until=now + timedelta(days=1)),
+            product_factory(valid_until=today - timedelta(days=1)),
+            product_factory(valid_from=today + timedelta(days=1), valid_until=today + timedelta(days=2)),
         ]
 
         for product in unavailable:

@@ -1,10 +1,11 @@
 from django.core.paginator import Paginator
 from datetime import timedelta
 
-from django.db.models import Count, Prefetch, Q
+from django.db.models import Avg, Count, Prefetch, Q
 from django.utils import timezone
 
 from catalogs.services import CatalogService
+from common.dates import shop_today
 from inventory.models import StockMovement
 from inventory.services import StockService
 from prices.services import PriceService
@@ -34,26 +35,26 @@ class ProductStatus:
     }
 
     @classmethod
-    def of(cls, product, now=None) -> str:
-        now = now or timezone.now()
+    def of(cls, product, today=None) -> str:
+        today = today or shop_today()
         if not product.is_active:
             return cls.INACTIVE
         if product.valid_from is None or product.valid_until is None:
             return cls.UNDATED
-        if product.valid_from > now:
+        if product.valid_from > today:
             return cls.SCHEDULED
-        if product.valid_until < now:
+        if product.valid_until < today:
             return cls.EXPIRED
         return cls.ACTIVE
 
     @classmethod
-    def q(cls, status, now) -> Q:
-        """Filter for products in ``status`` at ``now``; the same rule as ``of``."""
+    def q(cls, status, today) -> Q:
+        """Filter for products in ``status`` on the day ``today``; the same rule as ``of``."""
         dated = Q(valid_from__isnull=False, valid_until__isnull=False)
         return {
-            cls.ACTIVE: Q(is_active=True, valid_from__lte=now, valid_until__gte=now),
-            cls.SCHEDULED: Q(is_active=True, valid_from__gt=now) & dated,
-            cls.EXPIRED: Q(is_active=True, valid_until__lt=now, valid_from__lte=now),
+            cls.ACTIVE: Q(is_active=True, valid_from__lte=today, valid_until__gte=today),
+            cls.SCHEDULED: Q(is_active=True, valid_from__gt=today) & dated,
+            cls.EXPIRED: Q(is_active=True, valid_until__lt=today, valid_from__lte=today),
             cls.INACTIVE: Q(is_active=False),
             cls.UNDATED: Q(is_active=True) & ~dated,
         }[status]
@@ -81,16 +82,16 @@ class ProductQueries:
 
     def list_products(self, search="", status="", catalog="", stock="", ordering="newest", page=1):
         """A page of products, each annotated with ``current_price``, ``total_stock`` and ``variant_count``."""
-        now = timezone.now()
+        today = shop_today()
         products = self.model.objects.annotate(
-            current_price=PriceService().current_price_expression(now),
+            current_price=PriceService().current_price_expression(today),
             total_stock=StockService.total_stock_expression(),
             variant_count=Count("variants", filter=Q(variants__is_active=True), distinct=True),
         ).prefetch_related(product_images_prefetch())
         if search:
             products = products.filter(Q(name__icontains=search) | Q(code__icontains=search))
         if status in ProductStatus.LABELS:
-            products = products.filter(ProductStatus.q(status, now))
+            products = products.filter(ProductStatus.q(status, today))
         if catalog:
             products = products.filter(catalog_products__catalog__code=catalog)
         if stock in StockLevel.LABELS:
@@ -103,12 +104,11 @@ class ProductQueries:
         The figures over the list: all products and those added in the last 30 days, products on sale,
         and products on sale that are low on or out of stock.
         """
-        now = timezone.now()
-        on_sale = ProductStatus.q(ProductStatus.ACTIVE, now)
+        on_sale = ProductStatus.q(ProductStatus.ACTIVE, shop_today())
         threshold = self.low_stock_threshold()
         figures = self.model.objects.annotate(total_stock=StockService.total_stock_expression()).aggregate(
             total=Count("pk"),
-            added=Count("pk", filter=Q(created_at__gte=now - timedelta(days=30))),
+            added=Count("pk", filter=Q(created_at__gte=timezone.now() - timedelta(days=30))),
             on_sale=Count("pk", filter=on_sale),
             low=Count("pk", filter=on_sale & StockLevel.q(StockLevel.LOW, threshold)),
             out=Count("pk", filter=on_sale & StockLevel.q(StockLevel.OUT, threshold)),
@@ -116,7 +116,22 @@ class ProductQueries:
         return {**figures, "threshold": threshold}
 
     def find_product(self, code) -> Product | None:
-        return self.model.objects.filter(code=code).first()
+        return self.model.objects.select_related("created_by", "updated_by").filter(code=code).first()
+
+    @staticmethod
+    def product_summary(product) -> dict:
+        """The figures beside a product's details: variants, stock, images, catalogs and its rating."""
+        variants = ProductVariant.objects.filter(product=product, is_active=True)
+        reviews = product.reviews.filter(is_hidden=False).aggregate(count=Count("pk"), average=Avg("rating"))
+        return {
+            "variant_count": variants.count(),
+            "total_stock": Product.objects.filter(pk=product.pk).annotate(
+                total=StockService.total_stock_expression()).values_list("total", flat=True).first(),
+            "image_count": ProductImage.objects.filter(product=product).count(),
+            "catalogs": list(CatalogService().get_product_catalogs(product)),
+            "review_count": reviews["count"],
+            "average_rating": reviews["average"],
+        }
 
     @staticmethod
     def catalog_choices():

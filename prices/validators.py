@@ -6,7 +6,7 @@ class PriceValidator:
     """
     Model-level rules for a Price, run on every save via ``Price.validators``.
 
-    The validity window is half-open: [valid_from, valid_until).
+    The window runs from valid_from to valid_until, both days included.
     """
 
     def __init__(self, obj):
@@ -18,9 +18,9 @@ class PriceValidator:
             # Missing dates are already reported by field validation.
             return
 
-        if price.valid_until <= price.valid_from:
+        if price.valid_until < price.valid_from:
             raise ValidationError(
-                {"valid_until": _("valid_until must be later than valid_from.")}
+                {"valid_until": _("valid_until can't be before valid_from.")}
             )
 
         if price.is_active and price.product_id and self._overlapping_prices().exists():
@@ -37,8 +37,8 @@ class PriceValidator:
             .filter(
                 product_id=price.product_id,
                 is_active=True,
-                valid_from__lt=price.valid_until,
-                valid_until__gt=price.valid_from,
+                valid_from__lte=price.valid_until,
+                valid_until__gte=price.valid_from,
             )
             .exclude(pk=price.pk)
         )

@@ -2,10 +2,10 @@ from datetime import timedelta
 
 import pytest
 from django.urls import reverse
-from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APIClient
 
+from common.dates import shop_today
 from wishlists.models import WishlistItem
 from wishlists.services import WishlistService
 
@@ -64,7 +64,7 @@ def test_unknown_or_unavailable_products_are_refused(user, product_factory, code
 def test_a_product_taken_off_sale_is_left_out_but_stays_saved(user, product_factory):
     product = product_factory.create(code="seasonal")
     client_for(user).post(WISHLIST_URL, {"product_code": "seasonal"})
-    product.valid_until = timezone.now() - timedelta(minutes=1)
+    product.valid_until = shop_today() - timedelta(days=1)
     product.save()
 
     assert client_for(user).get(WISHLIST_URL).data["count"] == 0

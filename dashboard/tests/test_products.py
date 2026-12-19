@@ -1,13 +1,13 @@
-from datetime import timedelta
+from datetime import date, timedelta
 from decimal import Decimal
 
 import pytest
 from django.core.cache import cache
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
-from django.utils import timezone
 
 from catalogs.tests.factories import CatalogFactory
+from common.dates import shop_today
 from inventory.models import StockMovement
 from prices.tests.factories import PriceFactory
 from products.models import AttributeValue, Product, ProductImage, ProductVariant
@@ -26,7 +26,7 @@ def url(name, **kwargs):
 def product_data(**changes):
     data = {
         "code": "kettle-17", "name": "Electric kettle", "short_description": "", "long_description": "",
-        "default_price": "1850", "valid_from": "2026-01-01T09:00", "valid_until": "2030-01-01T09:00",
+        "default_price": "1850", "valid_from": "2026-01-01", "valid_until": "2030-01-01",
         "track_stock": "on", "is_active": "on",
     }
     data.update(changes)
@@ -34,7 +34,7 @@ def product_data(**changes):
 
 
 class TestProducts:
-    def test_create_makes_the_default_variant_and_reads_dates_in_dhaka_time(self, staff, staff_client):
+    def test_create_makes_the_default_variant(self, staff, staff_client):
         catalog = CatalogFactory()
         response = staff_client.post(url("product-new"), product_data(catalogs=[catalog.pk]))
 
@@ -43,7 +43,7 @@ class TestProducts:
         assert default_variant(product).is_active
         assert product.created_by == staff
         assert list(product.catalog_products.values_list("catalog_id", flat=True)) == [catalog.pk]
-        assert product.valid_from.astimezone(timezone.UTC).hour == 3  # 09:00 in Dhaka (+6)
+        assert (product.valid_from, product.valid_until) == (date(2026, 1, 1), date(2030, 1, 1))
 
     @pytest.mark.parametrize("code", ["new", "filters", "has space"])
     def test_reserved_and_malformed_codes_are_refused(self, staff_client, code):
@@ -72,8 +72,8 @@ class TestProducts:
     def test_list_filters_by_status_and_search(self, staff_client):
         ProductFactory(name="Cotton panjabi", code="panjabi")
         ProductFactory(name="Kettle", code="kettle", is_active=False)
-        ProductFactory(name="Cotton saree", code="saree", valid_from=timezone.now() + timedelta(days=3),
-                       valid_until=timezone.now() + timedelta(days=9))
+        ProductFactory(name="Cotton saree", code="saree", valid_from=shop_today() + timedelta(days=3),
+                       valid_until=shop_today() + timedelta(days=9))
 
         response = staff_client.get(url("product-list"), {"search": "cotton", "status": "active"})
 
@@ -117,12 +117,58 @@ class TestProductList:
         page = staff_client.get(url("product-list"), **htmx).context["page"]
         assert page[0].variant_count == 2
 
-    def test_valid_period_is_shown_in_dhaka_time(self, staff_client):
-        ProductFactory(valid_from=timezone.datetime(2026, 1, 1, 3, 0, tzinfo=timezone.UTC),
-                       valid_until=timezone.datetime(2030, 6, 30, 18, 0, tzinfo=timezone.UTC))
-        content = staff_client.get(url("product-list")).content.decode()
-        assert '1 Jan 2026<span class="muted">09:00</span>' in content
-        assert '1 Jul 2030<span class="muted">00:00</span>' in content
+    def test_a_product_ending_today_is_still_on_sale(self, staff_client):
+        ProductFactory(code="last-day", valid_from=date(2026, 1, 1), valid_until=shop_today())
+        page = staff_client.get(url("product-list"), {"status": "active"}).context["page"]
+        assert [product.code for product in page] == ["last-day"]
+
+
+class TestProductTabs:
+    @pytest.mark.parametrize("name, label", [
+        ("product-detail", "Details"), ("product-catalogs", "Catalogs"), ("product-options", "Options and variants"), ("product-stock", "Stock"),
+        ("image-upload", "Images"), ("price-create", "Prices")])
+    def test_each_tab_has_its_own_url_and_htmx_gets_only_the_tab(self, staff_client, htmx, name, label):
+        ProductFactory(code="kettle", name="Kettle", track_stock=True)
+        current = f'aria-current="page">{label}</a>'
+
+        page = staff_client.get(url(name, code="kettle")).content.decode()
+        assert current in page
+        assert 'id="product-header"' in page
+
+        tab = staff_client.get(url(name, code="kettle"), **htmx).content.decode()
+        assert current in tab
+        assert f'data-title="{label} · Kettle' in tab
+        assert 'id="product-header"' not in tab
+
+    def test_details_tab_sums_up_stock_images_and_says_when_it_leaves_the_shop(self, staff_client):
+        kettle = ProductFactory(code="kettle", track_stock=True, stock=4, valid_until=shop_today())
+        ProductImageFactory(product=kettle)
+
+        content = staff_client.get(url("product-detail", code="kettle")).content.decode()
+
+        assert f"On sale until {shop_today():%-d %b %Y}, the last day included." in content
+        assert "4 in stock" in content and "1 variant on sale" in content and "1 image</a>" in content
+
+        stock = staff_client.get(url("product-stock", code="kettle")).content.decode()
+        assert "<dt>In stock</dt><dd>4</dd>" in stock
+
+    def test_catalogs_are_saved_on_their_tab_and_saving_details_leaves_them(self, staff_client, htmx):
+        kettle = ProductFactory(code="kettle-17")
+        kitchen, gifts = CatalogFactory(), CatalogFactory()
+
+        staff_client.post(url("product-catalogs", code="kettle-17"), {"catalogs": [kitchen.pk, gifts.pk]}, **htmx)
+        staff_client.post(url("product-details", code="kettle-17"), product_data(), **htmx)
+
+        assert set(kettle.catalog_products.values_list("catalog_id", flat=True)) == {kitchen.pk, gifts.pk}
+
+    def test_a_plain_stock_change_returns_to_the_stock_tab(self, staff_client):
+        kettle = ProductFactory(code="kettle", track_stock=True, stock=1)
+        default = default_variant(kettle)
+
+        response = staff_client.post(url("stock-change", code="kettle", variant_code=default.code), {
+            f"stock-{default.pk}-quantity": "2", f"stock-{default.pk}-reason": "restock"})
+
+        assert response["Location"] == url("product-stock", code="kettle")
 
 
 class TestOptionsAndVariants:
@@ -176,7 +222,7 @@ class TestStock:
         default = default_variant(kettle)
 
         staff_client.post(url("stock-change", code="kettle", variant_code=default.code), {
-            f"stock-{default.pk}-change": "5", f"stock-{default.pk}-reason": "restock",
+            f"stock-{default.pk}-quantity": "5", f"stock-{default.pk}-reason": "restock",
             f"stock-{default.pk}-note": "Delivery"}, **htmx)
 
         movement = StockMovement.objects.get()
@@ -187,7 +233,7 @@ class TestStock:
         default = default_variant(kettle)
 
         response = staff_client.post(url("stock-change", code="kettle", variant_code=default.code), {
-            f"stock-{default.pk}-change": "-3", f"stock-{default.pk}-reason": "adjustment"}, **htmx)
+            f"stock-{default.pk}-direction": "remove", f"stock-{default.pk}-quantity": "3", f"stock-{default.pk}-reason": "adjustment"}, **htmx)
 
         content = response.content.decode()
         assert "Stock can&#x27;t go below 0 (now 2)." in content
@@ -217,15 +263,95 @@ class TestImages:
         assert list(kettle.images.values_list("pk", flat=True)) == [added.pk, first.pk]
 
 
+    def test_an_image_edit_with_an_error_reopens_its_dialog(self, staff_client, htmx):
+        image = ProductImageFactory(product=ProductFactory(code="kettle"))
+
+        response = staff_client.post(url("image-update", code="kettle", image_id=image.pk),
+                                     {f"image-{image.pk}-alt_text": "x" * 300}, **htmx)
+
+        assert f'id="image-{image.pk}" aria-labelledby="image-{image.pk}-title" data-show' in response.content.decode()
+
+
 class TestPrices:
+    def test_editing_a_price_adds_a_new_one_and_turns_the_old_off(self, staff, staff_client, htmx):
+        kettle = ProductFactory(code="kettle")
+        today = shop_today()
+        sale = PriceFactory(product=kettle, amount=Decimal("90"), valid_from=today, valid_until=today + timedelta(days=5))
+        PriceFactory(product=kettle, amount=Decimal("80"), valid_from=today + timedelta(days=10),
+                     valid_until=today + timedelta(days=12))
+        prefix = f"price-{sale.pk}"
+
+        refused = staff_client.post(url("price-update", code="kettle", price_id=sale.pk), {
+            f"{prefix}-amount": "85", f"{prefix}-valid_from": f"{today:%Y-%m-%d}",
+            f"{prefix}-valid_until": f"{today + timedelta(days=11):%Y-%m-%d}"}, **htmx).content.decode()
+        assert "already has an active price that overlaps" in refused
+        assert f'id="{prefix}" aria-labelledby="{prefix}-title" data-show' in refused
+        sale.refresh_from_db()
+        assert sale.is_active and kettle.prices.count() == 2  # nothing changed
+
+        staff_client.post(url("price-update", code="kettle", price_id=sale.pk), {
+            f"{prefix}-amount": "85", f"{prefix}-valid_from": f"{today:%Y-%m-%d}",
+            f"{prefix}-valid_until": f"{today + timedelta(days=7):%Y-%m-%d}"}, **htmx)
+        sale.refresh_from_db()
+        assert (sale.amount, sale.valid_until, sale.is_active) == (Decimal("90"), today + timedelta(days=5), False)
+        new = kettle.prices.get(is_active=True, valid_from=today)
+        assert (new.amount, new.valid_until, new.created_by) == (Decimal("85"), today + timedelta(days=7), staff)
+
+    def test_changing_from_a_date_ends_the_price_the_day_before(self, staff, staff_client, htmx):
+        kettle = ProductFactory(code="kettle", default_price=Decimal("1000"))
+        today = shop_today()
+        start, end = today + timedelta(days=2), today + timedelta(days=31)
+        price = PriceFactory(product=kettle, amount=Decimal("1200"), valid_from=start, valid_until=end)
+        prefix = f"change-{price.pk}"
+        day = today + timedelta(days=12)
+
+        refused = staff_client.post(url("price-change-from", code="kettle", price_id=price.pk), {
+            f"{prefix}-day": f"{start:%Y-%m-%d}", f"{prefix}-amount": "1500",
+            f"{prefix}-valid_until": f"{end:%Y-%m-%d}"}, **htmx).content.decode()
+        assert "Pick a day from" in refused
+        assert f'id="{prefix}" aria-labelledby="{prefix}-title" data-show' in refused
+
+        staff_client.post(url("price-change-from", code="kettle", price_id=price.pk), {
+            f"{prefix}-day": f"{day:%Y-%m-%d}", f"{prefix}-amount": "1500",
+            f"{prefix}-valid_until": f"{end:%Y-%m-%d}"}, **htmx)
+
+        price.refresh_from_db()
+        assert not price.is_active
+        active = list(kettle.prices.filter(is_active=True).order_by("valid_from")
+                      .values_list("amount", "valid_from", "valid_until"))
+        assert active == [(Decimal("1200"), start, day - timedelta(days=1)), (Decimal("1500"), day, end)]
+
+    def test_an_ended_price_cant_be_edited(self, staff_client):
+        kettle = ProductFactory(code="kettle")
+        today = shop_today()
+        ended = PriceFactory(product=kettle, valid_from=today - timedelta(days=9), valid_until=today - timedelta(days=2))
+
+        response = staff_client.post(url("price-update", code="kettle", price_id=ended.pk), {
+            f"price-{ended.pk}-amount": "1", f"price-{ended.pk}-valid_from": f"{today:%Y-%m-%d}",
+            f"price-{ended.pk}-valid_until": f"{today:%Y-%m-%d}"})
+
+        assert response.status_code == 404
+
     def test_an_overlapping_window_is_refused_with_the_reason(self, staff_client, htmx):
         kettle = ProductFactory(code="kettle")
-        now = timezone.now()
-        PriceFactory(product=kettle, amount=Decimal("90"), valid_from=now, valid_until=now + timedelta(days=10))
+        today = shop_today()
+        PriceFactory(product=kettle, amount=Decimal("90"), valid_from=today, valid_until=today + timedelta(days=10))
 
         response = staff_client.post(url("price-create", code="kettle"), {
-            "amount": "80", "valid_from": (now + timedelta(days=2)).strftime("%Y-%m-%dT%H:%M"),
-            "valid_until": (now + timedelta(days=20)).strftime("%Y-%m-%dT%H:%M")}, **htmx)
+            "amount": "80", "valid_from": f"{today + timedelta(days=10):%Y-%m-%d}",
+            "valid_until": f"{today + timedelta(days=20):%Y-%m-%d}"}, **htmx)
 
         assert "already has an active price that overlaps" in response.content.decode()
+        assert 'id="price-add" aria-labelledby="price-add-title" data-show' in response.content.decode()
         assert kettle.prices.count() == 1
+
+    def test_a_window_shows_its_days_and_how_far_it_is_from_the_usual_price(self, staff_client):
+        kettle = ProductFactory(code="kettle", default_price=Decimal("1000"))
+        PriceFactory(product=kettle, amount=Decimal("850"), valid_from=shop_today(), valid_until=shop_today() + timedelta(days=6))
+
+        content = staff_client.get(url("price-create", code="kettle")).content.decode()
+
+        assert "15% off" in content
+        assert '<td class="num">7 days</td>' in content
+        assert "Until " in content and "7 days left, today included" in content
+        assert "Nothing planned" in content

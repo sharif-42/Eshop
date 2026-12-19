@@ -13,6 +13,7 @@ from carts.exceptions import (
     VariantRequiredException,
 )
 from carts.models import Cart, CartItem
+from common.dates import shop_today
 from inventory.exceptions import InsufficientStockException
 from inventory.services import StockService
 from inventory.services.stock_service import insufficient_stock_details
@@ -124,7 +125,7 @@ class CartService:
             if variant is None:  # no options but no usable variant either: nothing to sell
                 raise ProductNotAvailableException(message=f"Product '{product.code}' is not available.")
             variant.product = product
-        if not (self._is_available(product, timezone.now()) and variant.is_active):
+        if not (self._is_available(product, shop_today()) and variant.is_active):
             raise ProductNotAvailableException(message=f"Product '{variant.code}' is not available.")
         return variant
 
@@ -203,7 +204,7 @@ class CartService:
         prices = self.price_service_class().get_product_prices(item.product for item in items)
         stock_service = self.stock_service_class()
         self._annotate_total_stock([item.product for item in items])
-        now = timezone.now()
+        today = shop_today()
 
         lines = []
         total = Decimal("0")
@@ -212,7 +213,7 @@ class CartService:
             line_total = price * item.quantity
             orderable = stock_service.orderable_quantity(item.variant)
             # Out of stock counts as unavailable, like an inactive product or variant.
-            available = self._is_available(item.product, now) and item.variant.is_active and orderable != 0
+            available = self._is_available(item.product, today) and item.variant.is_active and orderable != 0
             if available:
                 total += line_total
             lines.append({
@@ -243,9 +244,9 @@ class CartService:
             product.total_stock = totals.get(product.pk)
 
     @staticmethod
-    def _is_available(product, now):
-        """Same rule as the catalog: active and inside the validity window."""
-        return product.is_active and product.valid_from <= now <= product.valid_until
+    def _is_available(product, today):
+        """Same rule as the catalog: active and inside its days."""
+        return product.is_active and product.valid_from <= today <= product.valid_until
 
     # ---- cleanup ----------------------------------------------------------
 

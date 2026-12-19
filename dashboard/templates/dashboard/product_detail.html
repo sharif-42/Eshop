@@ -1,15 +1,6 @@
 {% extends "dashboard/base.html" %}
-{% block title %}{{ product.name }}{% endblock %}
+{% block title %}{{ section_label }} · {{ product.name }}{% endblock %}
 {% block content %}
 {% include "dashboard/partials/product_header.html" %}
-<nav class="tabs" aria-label="Sections">
-  <a href="#details">Details</a>
-  <a href="#variants">Options, variants and stock</a>
-  <a href="#images">Images</a>
-  <a href="#prices">Price windows</a>
-</nav>
-{% include "dashboard/partials/product_details.html" %}
-{% include "dashboard/partials/product_variants.html" %}
-{% include "dashboard/partials/product_images.html" %}
-{% include "dashboard/partials/product_prices.html" %}
+{% include "dashboard/partials/product_tab.html" %}
 {% endblock %}

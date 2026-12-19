@@ -2,6 +2,8 @@ from django.core.paginator import Paginator
 from django.db.models import Count, Q
 
 from catalogs.models import Catalog
+from common.dates import shop_today
+from dashboard.services.product_queries import ProductStatus
 from products.models import Product
 from rest_utils.fields import product_images_prefetch
 
@@ -21,7 +23,13 @@ class CatalogQueries:
         return Paginator(catalogs.order_by("sort_order", "name", "id"), PAGE_SIZE).get_page(page)
 
     def find_catalog(self, code) -> Catalog | None:
-        return self.model.objects.filter(code=code).first()
+        return self.model.objects.select_related("created_by", "updated_by").filter(code=code).first()
+
+    @staticmethod
+    def product_counts(catalog) -> dict:
+        """``total`` products in the catalog and how many of them are ``on_sale`` today."""
+        return Product.objects.filter(catalog_products__catalog=catalog).aggregate(
+            total=Count("pk"), on_sale=Count("pk", filter=ProductStatus.q(ProductStatus.ACTIVE, shop_today())))
 
     @staticmethod
     def products(catalog):

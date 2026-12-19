@@ -1,0 +1,15 @@
+{% load dashboard_tags %}
+<header class="page-header" id="catalog-header"{% if oob_header %} hx-swap-oob="true"{% endif %}>
+  <div>
+    <a class="back-link" href="{% url 'dashboard:catalog-list' %}">{% icon "arrow-left" 16 %}Catalogs</a>
+    <h1>{{ catalog.name }}</h1>
+    <p class="facts">
+      {% if catalog.is_active %}<span class="status status-active">Active</span>{% else %}<span class="status status-off">Off</span>{% endif %}
+      <span class="code">{{ catalog.code }}</span>
+      <span>{{ product_count }} product{{ product_count|pluralize }}</span>
+    </p>
+  </div>
+  {% if storefront_url and catalog.is_active %}
+  <div class="actions"><a class="button" href="{{ storefront_url }}/?catalog={{ catalog.code|urlencode }}" target="_blank" rel="noopener">{% icon "external" 16 %}View in shop</a></div>
+  {% endif %}
+</header>

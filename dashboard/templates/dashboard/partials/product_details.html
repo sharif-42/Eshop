@@ -1,15 +1,57 @@
-<section class="card section" id="details" aria-labelledby="details-title">
-  <div class="card-header"><div><h2 id="details-title">Details</h2><p class="subtitle">What shoppers see, when the product is on sale, and how stock works.</p></div></div>
-  <div class="card-body">
-  {% include "dashboard/includes/notice.html" %}
-  {% with form=details_form %}
-  <form class="form" method="post" action="{% url 'dashboard:product-details' code=product.code %}" novalidate
-        hx-post="{% url 'dashboard:product-details' code=product.code %}" hx-target="#details" hx-swap="outerHTML">
-    {% csrf_token %}
-    {% include "dashboard/includes/product_fields.html" %}
-    <div class="form-actions"><button type="submit" class="button button-primary">Save details</button></div>
-  </form>
-  {% endwith %}
+{% load dashboard_tags %}
+<div class="order-grid" id="details">
+  <section class="card section" aria-labelledby="details-title">
+    <div class="card-header"><div><h2 id="details-title">Details</h2><p class="subtitle">What shoppers see, when the product is on sale, and how stock works.</p></div></div>
+    <div class="card-body">
+    {% include "dashboard/includes/notice.html" %}
+    {% with form=details_form %}
+    <form class="form" method="post" action="{% url 'dashboard:product-details' code=product.code %}" novalidate
+          hx-post="{% url 'dashboard:product-details' code=product.code %}" hx-target="#details" hx-swap="outerHTML">
+      {% csrf_token %}
+      {% include "dashboard/includes/product_fields.html" %}
+      <div class="form-actions"><button type="submit" class="button button-primary">Save details</button></div>
+    </form>
+    {% endwith %}
+    </div>
+  </section>
+
+  <div class="side-stack">
+    <section class="card" aria-labelledby="sale-title">
+      <div class="card-header"><h2 id="sale-title">In the shop</h2></div>
+      <div class="card-body">
+        <p class="sale-state"><span class="status status-{{ status }}">{{ status|status_label }}</span></p>
+        <p class="help">
+          {% if status == "active" %}On sale until {{ product.valid_until|date:"j M Y" }}, the last day included.
+          {% elif status == "scheduled" %}Shows in the shop from {{ product.valid_from|date:"j M Y" }}.
+          {% elif status == "expired" %}Left the shop after {{ product.valid_until|date:"j M Y" }}. Move <strong>Valid until</strong> to sell it again.
+          {% elif status == "inactive" %}Turned off, so it's hidden everywhere. Tick <strong>Active</strong> to show it.
+          {% else %}Needs both <strong>Valid from</strong> and <strong>Valid until</strong> to show in the shop.{% endif %}
+        </p>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="summary-title">
+      <div class="card-header"><h2 id="summary-title">Summary</h2></div>
+      <div class="card-body">
+        <dl class="details details-wide">
+          <dt>Price now</dt>
+          <dd>{{ current_price|taka }}{% if current_price != product.default_price %}<br><span class="muted">a set price; usually {{ product.default_price|taka }}</span>{% endif %}</dd>
+          <dt>Stock</dt>
+          <dd>{% if not product.track_stock %}Unlimited{% elif summary.total_stock is None %}<span class="muted">No variant on sale</span>{% else %}{{ summary.total_stock }} in stock{% endif %}<br>
+            {% url 'dashboard:product-stock' code=product.code as stock_url %}<a href="{{ stock_url }}" hx-get="{{ stock_url }}" hx-target="#product-tab" hx-swap="outerHTML" hx-push-url="true">{{ summary.variant_count }} variant{{ summary.variant_count|pluralize }} on sale</a></dd>
+          <dt>Images</dt>
+          <dd>{% url 'dashboard:image-upload' code=product.code as images_url %}<a href="{{ images_url }}" hx-get="{{ images_url }}" hx-target="#product-tab" hx-swap="outerHTML" hx-push-url="true">{% if summary.image_count %}{{ summary.image_count }} image{{ summary.image_count|pluralize }}{% else %}None yet: add one{% endif %}</a></dd>
+          <dt>Catalogs</dt>
+          <dd>{% url 'dashboard:product-catalogs' code=product.code as catalogs_url %}<a href="{{ catalogs_url }}" hx-get="{{ catalogs_url }}" hx-target="#product-tab" hx-swap="outerHTML" hx-push-url="true">{% for catalog in summary.catalogs %}{{ catalog.name }}{% if not forloop.last %}, {% endif %}{% empty %}None{% endfor %}</a></dd>
+          <dt>Rating</dt>
+          <dd>{% if summary.review_count %}<span class="stars" aria-hidden="true">{% stars summary.average_rating|floatformat:0 %}</span> <span class="muted">{{ summary.average_rating|floatformat:1 }} from {{ summary.review_count }} review{{ summary.review_count|pluralize }}</span>{% else %}<span class="muted">No reviews yet</span>{% endif %}</dd>
+          <dt>Created</dt>
+          <dd>{{ product.created_at|date:"j M Y" }}{% if product.created_by %}<br><span class="muted">by {{ product.created_by|person }}</span>{% endif %}</dd>
+          <dt>Changed</dt>
+          <dd>{{ product.updated_at|date:"j M Y, H:i" }}{% if product.updated_by %}<br><span class="muted">by {{ product.updated_by|person }}</span>{% endif %}</dd>
+        </dl>
+      </div>
+    </section>
   </div>
-</section>
+</div>
 {% if oob_header %}{% include "dashboard/partials/product_header.html" %}{% endif %}

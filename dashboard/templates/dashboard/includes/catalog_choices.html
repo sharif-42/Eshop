@@ -1,0 +1,13 @@
+<div class="form-group">
+  <fieldset>
+    <legend{% if hide_legend %} class="sr-only"{% endif %}>Catalogs</legend>
+    {% if form.catalogs.field.queryset %}
+    <div class="choices">
+      {% for choice in form.catalogs %}<label class="check" for="{{ choice.id_for_label }}">{{ choice.tag }} {{ choice.choice_label }}</label>{% endfor %}
+    </div>
+    {% else %}
+    <p class="help">No catalogs yet. Add one on the <a href="{% url 'dashboard:catalog-list' %}">Catalogs</a> page.</p>
+    {% endif %}
+    {% for error in form.catalogs.errors %}<p class="error">{{ error }}</p>{% endfor %}
+  </fieldset>
+</div>

@@ -1,7 +1,7 @@
 from decimal import Decimal
 
 from django.contrib.postgres.constraints import ExclusionConstraint
-from django.contrib.postgres.fields import DateTimeRangeField, RangeBoundary, RangeOperators
+from django.contrib.postgres.fields import DateRangeField, DateTimeRangeField, RangeBoundary, RangeOperators
 from django.core.validators import MinValueValidator
 from django.db import models
 from django.db.models import F, Func, Q
@@ -13,15 +13,23 @@ from products.models import Product
 
 
 class TsTzRange(Func):
+    """The old timestamp windows; migration 0001 imports it."""
+
     function = "TSTZRANGE"
     output_field = DateTimeRangeField()
 
 
+class DateRange(Func):
+    function = "DATERANGE"
+    output_field = DateRangeField()
+
+
 class Price(BaseModel):
     """
-    A product's price for the half-open window [valid_from, valid_until).
+    A product's price from ``valid_from`` to ``valid_until``, both days included (the shop's days,
+    SHOP_TIME_ZONE).
 
-    At most one active price of a product may cover any instant.
+    At most one active price of a product may cover any day.
     """
 
     validators = [PriceValidator]
@@ -38,27 +46,27 @@ class Price(BaseModel):
         validators=[MinValueValidator(Decimal("0.00001"))],
         help_text=_("Price amount; must be greater than zero."),
     )
-    valid_from = models.DateTimeField(
+    valid_from = models.DateField(
         verbose_name=_("Valid from"),
-        help_text=_("Start of the validity window (inclusive)."),
+        help_text=_("First day of the price (inclusive)."),
     )
-    valid_until = models.DateTimeField(
+    valid_until = models.DateField(
         verbose_name=_("Valid until"),
-        help_text=_("End of the validity window (exclusive)."),
+        help_text=_("Last day of the price (inclusive)."),
     )
 
     class Meta:
         constraints = [
             models.CheckConstraint(
-                condition=Q(valid_until__gt=F("valid_from")),
-                name="price_valid_until_after_valid_from",
+                condition=Q(valid_until__gte=F("valid_from")),
+                name="price_valid_until_not_before_valid_from",
             ),
             ExclusionConstraint(
                 name="price_no_overlapping_active_windows",
                 expressions=[
                     ("product", RangeOperators.EQUAL),
                     (
-                        TsTzRange("valid_from", "valid_until", RangeBoundary()),
+                        DateRange("valid_from", "valid_until", RangeBoundary(inclusive_upper=True)),
                         RangeOperators.OVERLAPS,
                     ),
                 ],
@@ -67,7 +75,7 @@ class Price(BaseModel):
         ]
 
     def __str__(self):
-        return f"{self.product.code}: {self.amount} [{self.valid_from} – {self.valid_until})"
+        return f"{self.product.code}: {self.amount} [{self.valid_from} – {self.valid_until}]"
 
     def validate_constraints(self, exclude=None):
         # PriceValidator already reports these rules with clear, field-level messages.

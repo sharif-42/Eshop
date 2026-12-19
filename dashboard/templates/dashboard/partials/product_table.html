@@ -29,8 +29,8 @@
             <td><a class="row-title" href="{% url 'dashboard:product-detail' code=product.code %}">{{ product.name }}</a></td>
             <td><span class="code">{{ product.code }}</span></td>
             <td><span class="status status-{{ status }}">{{ status|status_label }}</span></td>
-            <td class="period">{% if product.valid_from %}{{ product.valid_from|date:"j M Y" }}<span class="muted">{{ product.valid_from|date:"H:i" }}</span>{% else %}<span class="muted">Not set</span>{% endif %}</td>
-            <td class="period">{% if product.valid_until %}{{ product.valid_until|date:"j M Y" }}<span class="muted">{{ product.valid_until|date:"H:i" }}</span>{% else %}<span class="muted">Not set</span>{% endif %}</td>
+            <td class="period">{% if product.valid_from %}{{ product.valid_from|date:"j M Y" }}{% else %}<span class="muted">Not set</span>{% endif %}</td>
+            <td class="period">{% if product.valid_until %}{{ product.valid_until|date:"j M Y" }}{% else %}<span class="muted">Not set</span>{% endif %}</td>
             <td class="nowrap">
               {% if not product.track_stock %}<span class="stock">Unlimited</span>
               {% elif product.pre_order %}<span class="stock">{{ product.total_stock|default:0 }} · pre-order</span>

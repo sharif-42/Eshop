@@ -1,3 +1,4 @@
+from datetime import timedelta
 from decimal import Decimal
 
 from django import forms
@@ -13,7 +14,7 @@ from orders.models import DeliveryOption
 from products.models import Attribute, AttributeValue, Product, ProductVariant
 from products.services import AttributeService, ProductEditService
 
-DATETIME_WIDGET = forms.DateTimeInput(attrs={"type": "datetime-local"}, format="%Y-%m-%dT%H:%M")
+DATE_WIDGET = forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")
 
 # Product codes end up in shop and dashboard URLs; these paths are taken by other pages.
 RESERVED_CODES = {"filters", "new"}
@@ -34,7 +35,10 @@ class StaffAddForm(forms.Form):
 # --- products --------------------------------------------------------------------------------
 
 class ProductForm(forms.ModelForm):
-    """Create and edit a product. The code can only be set when creating."""
+    """
+    Create and edit a product. The code can only be set when creating. Catalogs are picked here
+    only when creating (pass ``catalogs``); after that they have their own tab.
+    """
 
     catalogs = forms.ModelMultipleChoiceField(queryset=None, required=False, widget=forms.CheckboxSelectMultiple)
 
@@ -51,26 +55,29 @@ class ProductForm(forms.ModelForm):
             "name": "",
             "code": "Used in shop links and variant codes. Can't be changed later.",
             "long_description": "Shown on the product page.",
-            "default_price": "Used whenever no price window covers the time.",
-            "valid_from": "The product shows in the shop from this time.",
-            "valid_until": "And leaves the shop after this time.",
+            "default_price": "Used on every day no other price covers.",
+            "valid_from": "First day the product shows in the shop.",
+            "valid_until": "Last day it shows; it leaves the shop after this day.",
             "short_description": "One or two lines, shown in lists.",
             "track_stock": "Off: unlimited, never out of stock (e.g. a service).",
             "pre_order": "Can be ordered when out of stock.",
             "is_active": "Off hides the product everywhere.",
         }
         widgets = {
-            "valid_from": DATETIME_WIDGET,
-            "valid_until": DATETIME_WIDGET,
+            "valid_from": DATE_WIDGET,
+            "valid_until": DATE_WIDGET,
             "short_description": forms.Textarea(attrs={"rows": 2}),
             "long_description": forms.Textarea(attrs={"rows": 6}),
             "default_price": forms.NumberInput(attrs={"step": "0.01", "min": "0"}),
         }
 
-    def __init__(self, *args, catalogs, **kwargs):
+    def __init__(self, *args, catalogs=None, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["catalogs"].queryset = catalogs
-        self.fields["catalogs"].label_from_instance = lambda catalog: catalog.name
+        if catalogs is None:
+            del self.fields["catalogs"]
+        else:
+            self.fields["catalogs"].queryset = catalogs
+            self.fields["catalogs"].label_from_instance = lambda catalog: catalog.name
         self.fields["code"].validators.append(code_characters)
         self.fields["valid_from"].required = True
         self.fields["valid_until"].required = True
@@ -90,13 +97,24 @@ class ProductForm(forms.ModelForm):
     def clean(self):
         data = super().clean()
         valid_from, valid_until = data.get("valid_from"), data.get("valid_until")
-        if valid_from and valid_until and valid_until <= valid_from:
-            self.add_error("valid_until", "Must be later than the start.")
+        if valid_from and valid_until and valid_until < valid_from:
+            self.add_error("valid_until", "Can't be before the first day.")
         return data
 
     def product_data(self) -> dict:
         """The model fields of the cleaned form (without catalogs)."""
         return {name: value for name, value in self.cleaned_data.items() if name != "catalogs"}
+
+
+class ProductCatalogsForm(forms.Form):
+    """The catalogs a product is in."""
+
+    catalogs = forms.ModelMultipleChoiceField(queryset=None, required=False, widget=forms.CheckboxSelectMultiple)
+
+    def __init__(self, *args, catalogs, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["catalogs"].queryset = catalogs
+        self.fields["catalogs"].label_from_instance = lambda catalog: catalog.name
 
 
 class OptionsForm(forms.Form):
@@ -128,21 +146,34 @@ class VariantForm(forms.Form):
 
 
 class StockChangeForm(forms.Form):
-    change = forms.IntegerField(help_text="Units to add; negative removes them.")
+    """Add or remove a number of units; ``cleaned_data["change"]`` is the signed change."""
+    ADD, REMOVE = "add", "remove"
+    REASON_HINTS = {"restock": "A new delivery", "adjustment": "A count correction, damage or loss"}
+
+    direction = forms.ChoiceField(choices=[(ADD, "Add"), (REMOVE, "Remove")], initial=ADD, required=False,
+                                  widget=forms.RadioSelect)
+    quantity = forms.IntegerField(min_value=1, label="Units",
+                                  widget=forms.NumberInput(attrs={"min": "1", "step": "1", "inputmode": "numeric"}))
     reason = forms.ChoiceField(choices=[(reason.value, reason.label) for reason in MANUAL_REASONS])
-    note = forms.CharField(required=False, max_length=255)
+    note = forms.CharField(required=False, max_length=255, label="Note (optional)",
+                           widget=forms.TextInput(attrs={"placeholder": "e.g. Supplier invoice 1042"}))
 
     def __init__(self, *args, variant, **kwargs):
         super().__init__(*args, **kwargs)
         self.variant = variant
 
+    def reason_choices(self):
+        return [(value, label, self.REASON_HINTS.get(value, "")) for value, label in self.fields["reason"].choices]
+
     def clean(self):
         data = super().clean()
-        change = data.get("change")
-        if change is not None and data.get("reason"):
-            error = StockService.manual_change_error(self.variant, change, data["reason"])
-            if error:
-                self.add_error("change", error)
+        quantity = data.get("quantity")
+        if quantity is None or not data.get("reason"):
+            return data
+        data["change"] = -quantity if data.get("direction") == self.REMOVE else quantity
+        error = StockService.manual_change_error(self.variant, data["change"], data["reason"])
+        if error:
+            self.add_error("quantity", error)
         return data
 
 
@@ -188,17 +219,47 @@ class ImageForm(forms.Form):
 
 
 class PriceForm(forms.Form):
-    amount = forms.DecimalField(max_digits=12, decimal_places=2, min_value=Decimal("0.01"),
-                                widget=forms.NumberInput(attrs={"step": "0.01", "min": "0.01"}))
-    valid_from = forms.DateTimeField(widget=DATETIME_WIDGET, label="From")
-    valid_until = forms.DateTimeField(widget=DATETIME_WIDGET, label="Until",
-                                      help_text="The price stops at this time.")
+    amount = forms.DecimalField(max_digits=12, decimal_places=2, min_value=Decimal("0.01"), label="Price",
+                                widget=forms.NumberInput(attrs={"step": "0.01", "min": "0.01", "placeholder": "0.00",
+                                                                "inputmode": "decimal"}))
+    valid_from = forms.DateField(widget=DATE_WIDGET, label="From", help_text="First day of the price.")
+    valid_until = forms.DateField(widget=DATE_WIDGET, label="Until",
+                                  help_text="Last day of the price, included.")
 
     def clean(self):
         data = super().clean()
         valid_from, valid_until = data.get("valid_from"), data.get("valid_until")
-        if valid_from and valid_until and valid_until <= valid_from:
-            self.add_error("valid_until", "Must be later than the start.")
+        if valid_from and valid_until and valid_until < valid_from:
+            self.add_error("valid_until", "Can't be before the first day.")
+        return data
+
+
+class PriceChangeForm(forms.Form):
+    """A new price from a day inside an existing one (PriceService.change_price_from)."""
+    day = forms.DateField(widget=DATE_WIDGET, label="New price from")
+    amount = forms.DecimalField(max_digits=12, decimal_places=2, min_value=Decimal("0.01"), label="New price",
+                                widget=forms.NumberInput(attrs={"step": "0.01", "min": "0.01", "placeholder": "0.00",
+                                                                "inputmode": "decimal"}))
+    valid_until = forms.DateField(widget=DATE_WIDGET, label="New price until")
+
+    def __init__(self, *args, price, today, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.price, self.today = price, today
+
+    @staticmethod
+    def first_day(price, today):
+        """The earliest day a new price can start: after the price's first day, and not in the past."""
+        return max(price.valid_from + timedelta(days=1), today)
+
+    def clean(self):
+        data = super().clean()
+        day, valid_until = data.get("day"), data.get("valid_until")
+        if day:
+            first = self.first_day(self.price, self.today)
+            if not first <= day <= self.price.valid_until:
+                self.add_error("day", f"Pick a day from {first:%-d %b %Y} to {self.price.valid_until:%-d %b %Y}.")
+        if day and valid_until and valid_until < day:
+            self.add_error("valid_until", "Can't be before the first day.")
         return data
 
 

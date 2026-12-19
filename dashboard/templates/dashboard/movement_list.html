@@ -4,7 +4,7 @@
 {% block content %}
 <header class="page-header">
   <div>
-    <a class="back-link" href="{% url 'dashboard:product-detail' code=product.code %}">{% icon "arrow-left" 16 %}{{ product.name }}</a>
+    <a class="back-link" href="{% url 'dashboard:product-stock' code=product.code %}">{% icon "arrow-left" 16 %}{{ product.name }}</a>
     <h1>Stock history</h1>
   </div>
 </header>

@@ -1,16 +1,20 @@
+from decimal import Decimal
+
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.http import Http404
 from django.shortcuts import redirect, render
 from django.urls import reverse
-from django.utils import timezone
 from django.views import View
 
 from catalogs.services import CatalogService
+from common.dates import shop_today
 from dashboard.forms import (
     ImageForm,
     ImageUploadForm,
     OptionsForm,
+    ProductCatalogsForm,
+    PriceChangeForm,
     PriceForm,
     ProductForm,
     StockChangeForm,
@@ -29,13 +33,13 @@ def plural(count, word):
     return f"{count} {word}" if count == 1 else f"{count} {word}s"
 
 
-def price_state(price, now) -> str:
+def price_state(price, today) -> str:
     """off, current, scheduled or ended."""
     if not price.is_active:
         return "off"
-    if price.valid_from > now:
+    if price.valid_from > today:
         return "scheduled"
-    return "current" if now < price.valid_until else "ended"
+    return "current" if today <= price.valid_until else "ended"
 
 
 # --- list and create -------------------------------------------------------------------------
@@ -78,7 +82,7 @@ class ProductCreateView(StaffRequiredMixin, View):
 
     def get(self, request):
         form = ProductForm(catalogs=self.queries_class.catalog_choices(), initial={
-            "valid_from": timezone.now().replace(second=0, microsecond=0), "is_active": True, "track_stock": True})
+            "valid_from": shop_today(), "is_active": True, "track_stock": True})
         return render(request, self.template_name, {"form": form})
 
     def post(self, request):
@@ -87,22 +91,28 @@ class ProductCreateView(StaffRequiredMixin, View):
             return render(request, self.template_name, {"form": form})
         product = self.service_class().create_product(form.product_data(), request.user)
         CatalogService.set_product_catalogs(product, form.cleaned_data["catalogs"])
-        messages.success(request, f"Created {product.name}. Add options, stock, images and prices below.")
+        messages.success(request, f"Created {product.name}. Add options, stock, images and prices in the tabs.")
         return redirect("dashboard:product-detail", code=product.code)
 
 
 # --- the product page ------------------------------------------------------------------------
 
 class ProductPageMixin(StaffRequiredMixin):
-    """Loads the product and builds the product page; each section can be answered on its own."""
+    """
+    Loads the product and builds its page. The page has one tab per section, each at its own URL;
+    a tab and each section's forms can also be answered on their own, for htmx.
+    """
 
     queries_class = ProductQueries
     service_class = ProductEditService
-    section_templates = {
-        "details": "dashboard/partials/product_details.html",
-        "variants": "dashboard/partials/product_variants.html",
-        "images": "dashboard/partials/product_images.html",
-        "prices": "dashboard/partials/product_prices.html",
+    tabs = {
+        # section: (label, URL name of the tab, template)
+        "details": ("Details", "product-detail", "dashboard/partials/product_details.html"),
+        "catalogs": ("Catalogs", "product-catalogs", "dashboard/partials/product_catalogs.html"),
+        "options": ("Options and variants", "product-options", "dashboard/partials/product_options.html"),
+        "stock": ("Stock", "product-stock", "dashboard/partials/product_stock.html"),
+        "images": ("Images", "image-upload", "dashboard/partials/product_images.html"),
+        "prices": ("Prices", "price-create", "dashboard/partials/product_prices.html"),
     }
 
     def load_product(self, code):
@@ -111,95 +121,186 @@ class ProductPageMixin(StaffRequiredMixin):
             raise Http404("No such product.")
         return product
 
-    def page_context(self, product, **overrides):
+    def tab_url(self, product, section):
+        return reverse(f"dashboard:{self.tabs[section][1]}", kwargs={"code": product.code})
+
+    def page_context(self, product, section, **overrides):
+        """The page header, the tabs and one section."""
         queries = self.queries_class()
-        attributes = queries.attributes_with_values()
+        today = shop_today()
+        context = {
+            "product": product,
+            "status": ProductStatus.of(product, today),
+            "current_price": queries.current_price(product),
+            "section": section,
+            "section_label": self.tabs[section][0],
+            "section_template": self.tabs[section][2],
+            "tabs": [{"key": key, "label": label, "url": self.tab_url(product, key)}
+                     for key, (label, _, _) in self.tabs.items()],
+        }
+        context.update(getattr(self, f"{section}_context")(product, queries, today, overrides))
+        context.update(overrides)
+        return context
+
+    def details_context(self, product, queries, today, overrides):
+        return {"details_form": ProductForm(instance=product), "summary": queries.product_summary(product)}
+
+    def catalogs_context(self, product, queries, today, overrides):
+        return {"catalogs_form": ProductCatalogsForm(catalogs=queries.catalog_choices(),
+                                                     initial={"catalogs": queries.product_catalog_ids(product)})}
+
+    def options_context(self, product, queries, today, overrides):
         picks = queries.option_picks(product)
-        offered_values = queries.offered_values(product)
-        stock_form = overrides.pop("stock_form", None)
-        image_forms = overrides.pop("image_forms", {})
         variants = queries.variants(product, has_options=bool(picks))
+        return {
+            "options_form": OptionsForm(attributes=queries.attributes_with_values(), initial={
+                f"attribute_{attribute_id}": list(value_ids) for attribute_id, value_ids in picks.items()}),
+            "has_options": bool(picks),
+            "variants": variants,
+            "variants_on": sum(1 for variant in variants if variant.is_active),
+        }
+
+    def stock_context(self, product, queries, today, overrides):
+        stock_form = overrides.pop("stock_form", None)
+        variants = queries.variants(product, has_options=bool(queries.option_picks(product)))
         for variant in variants:
             matches = stock_form is not None and stock_form.variant.pk == variant.pk
             variant.stock_form = stock_form if matches else StockChangeForm(
-                variant=variant, prefix=f"stock-{variant.pk}", initial={"reason": "restock"})
+                variant=variant, prefix=f"stock-{variant.pk}", initial={"reason": "restock", "direction": "add"})
+        threshold = queries.low_stock_threshold()
+        movements = queries.recent_movements(product)
+        selling = [variant for variant in variants if variant.is_active]
+        return {
+            "variants": variants,
+            "hidden_stock": list(ProductEditService.inactive_variants_with_stock(product)),
+            "movements": movements,
+            "low_stock_threshold": threshold,
+            "stock_figures": {
+                "units": sum(max(variant.stock, 0) for variant in selling),
+                "low": sum(1 for variant in selling if 0 < variant.stock <= threshold),
+                "out": sum(1 for variant in selling if variant.stock <= 0),
+                "last_change": movements[0].created_at if movements else None,
+            },
+        }
+
+    def images_context(self, product, queries, today, overrides):
+        image_forms = overrides.pop("image_forms", {})
+        offered_values = queries.offered_values(product)
         images = queries.images(product)
         for image in images:
             image.form = image_forms.get(image.pk) or ImageForm(
                 prefix=f"image-{image.pk}", offered_values=offered_values,
                 initial={"alt_text": image.alt_text, "attribute_value": image.attribute_value_id})
-        now = timezone.now()
+        return {"images": images, "upload_form": ImageUploadForm()}
+
+    def prices_context(self, product, queries, today, overrides):
         prices = queries.price_windows(product)
+        failed = overrides.pop("price_forms", {})
+        failed_changes = overrides.pop("change_forms", {})
         for price in prices:
-            price.state = price_state(price, now)
-        context = {
-            "product": product,
-            "status": ProductStatus.of(product, now),
-            "current_price": queries.current_price(product),
-            "details_form": ProductForm(instance=product, catalogs=queries.catalog_choices(),
-                                        initial={"catalogs": queries.product_catalog_ids(product)}),
-            "options_form": OptionsForm(attributes=attributes, initial={
-                f"attribute_{attribute_id}": list(value_ids) for attribute_id, value_ids in picks.items()}),
-            "has_options": bool(picks),
-            "variants": variants,
-            "hidden_stock": list(ProductEditService.inactive_variants_with_stock(product)),
-            "movements": queries.recent_movements(product),
-            "low_stock_threshold": queries.low_stock_threshold(),
-            "images": images,
-            "upload_form": ImageUploadForm(),
-            "prices": prices,
-            "price_form": PriceForm(),
-        }
-        context.update(overrides)
-        return context
+            price.state = price_state(price, today)
+            price.editable = price.state in ("current", "scheduled")
+            price.form = failed.get(price.pk) or PriceForm(prefix=f"price-{price.pk}", initial={
+                "amount": price.amount.quantize(Decimal("0.01")), "valid_from": price.valid_from,
+                "valid_until": price.valid_until})
+            first_day = PriceChangeForm.first_day(price, today)
+            price.can_change = price.editable and first_day <= price.valid_until
+            if price.can_change:
+                price.change_form = failed_changes.get(price.pk) or PriceChangeForm(
+                    price=price, today=today, prefix=f"change-{price.pk}",
+                    initial={"day": first_day, "valid_until": price.valid_until})
+                price.change_first_day = first_day
+            price.days = (price.valid_until - price.valid_from).days + 1
+            if product.default_price:
+                price.change = round((price.amount - product.default_price) / product.default_price * 100)
+                price.off = -price.change  # shown as "13% off" when the window is cheaper
+        # On now first, then what's coming by date, then the past (latest first) and windows turned off.
+        rank = {"current": 0, "scheduled": 1, "ended": 2, "off": 3}
+        prices.sort(key=lambda price: (rank[price.state], price.valid_from.toordinal() * (1 if price.state == "scheduled" else -1)))
+        current = next((price for price in prices if price.state == "current"), None)
+        if current:
+            current.days_left = (current.valid_until - today).days + 1
+        upcoming = sorted((price for price in prices if price.state == "scheduled"), key=lambda price: price.valid_from)
+        return {"prices": prices, "current_window": current, "next_window": upcoming[0] if upcoming else None,
+                "price_form": PriceForm(initial={"valid_from": today})}
+
+    def render_tab(self, request, product, section, **overrides):
+        """A tab: htmx gets the tabs and the section, to swap in; anything else the whole page."""
+        context = self.page_context(product, section, **overrides)
+        template = "dashboard/partials/product_tab.html" if is_htmx(request) else "dashboard/product_detail.html"
+        return render(request, template, context)
 
     def respond(self, request, product, section, notice=None, error=False, **overrides):
         """
-        After a section's form: htmx gets the section alone; a plain form post gets the page again
+        After a section's form: htmx gets the section alone; a plain form post gets the tab again
         (on errors) or a redirect to it.
         """
         if is_htmx(request):
-            context = self.page_context(product, **overrides)
+            context = self.page_context(product, section, **overrides)
             # Details and prices change the page header (name, status, price now): it is sent along out of band.
             context.update({"notice": notice, "notice_is_error": error, "oob_header": section in ("details", "prices")})
-            return render(request, self.section_templates[section], context)
+            return render(request, self.tabs[section][2], context)
         if error or overrides:
-            context = self.page_context(product, **overrides)
-            return render(request, "dashboard/product_detail.html", context, status=200)
+            return render(request, "dashboard/product_detail.html", self.page_context(product, section, **overrides))
         if notice:
             messages.success(request, notice)
-        return redirect(f"{reverse('dashboard:product-detail', kwargs={'code': product.code})}#{section}")
+        return redirect(self.tab_url(product, section))
 
 
-class ProductDetailView(ProductPageMixin, View):
+class ProductTabMixin(ProductPageMixin):
+    """GET shows the view's tab."""
+
+    section = None
+
     def get(self, request, code):
-        product = self.load_product(code)
-        return render(request, "dashboard/product_detail.html", self.page_context(product))
+        return self.render_tab(request, self.load_product(code), self.section)
+
+
+class ProductDetailView(ProductTabMixin, View):
+    section = "details"
+
+
+class ProductStockView(ProductTabMixin, View):
+    section = "stock"
 
 
 class ProductDetailsView(ProductPageMixin, View):
     def post(self, request, code):
         product = self.load_product(code)
-        form = ProductForm(request.POST, instance=product, catalogs=self.queries_class.catalog_choices())
+        form = ProductForm(request.POST, instance=product)
         if not form.is_valid():
             return self.respond(request, product, "details", error=True, details_form=form,
                                 notice="Not saved. Check the fields marked below.")
         self.service_class().update_product(product, form.product_data(), request.user)
-        CatalogService.set_product_catalogs(product, form.cleaned_data["catalogs"])
         return self.respond(request, product, "details", notice="Saved.")
 
 
-class ProductOptionsView(ProductPageMixin, View):
+class ProductCatalogsView(ProductTabMixin, View):
+    section = "catalogs"
+
+    def post(self, request, code):
+        product = self.load_product(code)
+        form = ProductCatalogsForm(request.POST, catalogs=self.queries_class.catalog_choices())
+        if not form.is_valid():
+            return self.respond(request, product, "catalogs", error=True, catalogs_form=form,
+                                notice="Catalogs not saved.")
+        CatalogService.set_product_catalogs(product, form.cleaned_data["catalogs"])
+        return self.respond(request, product, "catalogs", notice="Catalogs saved.")
+
+
+class ProductOptionsView(ProductTabMixin, View):
+    section = "options"
+
     def post(self, request, code):
         product = self.load_product(code)
         form = OptionsForm(request.POST, attributes=self.queries_class.attributes_with_values())
         if not form.is_valid():
-            return self.respond(request, product, "variants", error=True, options_form=form,
+            return self.respond(request, product, "options", error=True, options_form=form,
                                 notice="Options not saved.")
         created = self.service_class().save_options(product, form.picks)
         notice = f"Options saved. Created {plural(len(created), 'variant')} with stock 0." if created \
             else "Options saved."
-        return self.respond(request, product, "variants", notice=notice)
+        return self.respond(request, product, "options", notice=notice)
 
 
 class VariantUpdateView(ProductPageMixin, View):
@@ -210,17 +311,17 @@ class VariantUpdateView(ProductPageMixin, View):
             raise Http404("No such variant.")
         form = VariantForm(request.POST)
         if not form.is_valid():
-            return self.respond(request, product, "variants", error=True, notice="Enter a whole number for the order.")
+            return self.respond(request, product, "options", error=True, notice="Enter a whole number for the order.")
         applied = self.service_class().update_variant(variant, form.cleaned_data["is_active"],
                                                       form.cleaned_data["sort_order"])
         if not applied and variant.is_active:
-            return self.respond(request, product, "variants", error=True,
+            return self.respond(request, product, "options", error=True,
                                 notice="A product without options keeps its one variant on. "
                                        "Turn the product off in Details instead.")
         if not applied:
-            return self.respond(request, product, "variants", error=True,
+            return self.respond(request, product, "options", error=True,
                                 notice=f"{variant.code} can't be turned on: its values are no longer offered.")
-        return self.respond(request, product, "variants", notice=f"Saved {variant.name or variant.code}.")
+        return self.respond(request, product, "options", notice=f"Saved {variant.name or variant.code}.")
 
 
 class StockChangeView(ProductPageMixin, View):
@@ -233,12 +334,12 @@ class StockChangeView(ProductPageMixin, View):
             raise Http404("No such variant.")
         form = StockChangeForm(request.POST, variant=variant, prefix=f"stock-{variant.pk}")
         if not form.is_valid():
-            return self.respond(request, product, "variants", error=True, stock_form=form,
+            return self.respond(request, product, "stock", error=True, stock_form=form,
                                 notice="Stock not changed.", open_dialog=f"stock-{variant.pk}")
         data = form.cleaned_data
         self.stock_service_class().record(variant, data["change"], data["reason"], note=data["note"],
                                           user=request.user)
-        return self.respond(request, product, "variants",
+        return self.respond(request, product, "stock",
                             notice=f"{variant.name or variant.code}: stock is now {variant.stock}.")
 
 
@@ -251,7 +352,9 @@ class MovementListView(ProductPageMixin, View):
 
 # --- images ----------------------------------------------------------------------------------
 
-class ImageUploadView(ProductPageMixin, View):
+class ImageUploadView(ProductTabMixin, View):
+    section = "images"
+
     def post(self, request, code):
         product = self.load_product(code)
         form = ImageUploadForm(request.POST, request.FILES)
@@ -281,7 +384,7 @@ class ImageUpdateView(ImageMixin, View):
                          offered_values=self.queries_class.offered_values(product))
         if not form.is_valid():
             return self.respond(request, product, "images", error=True, image_forms={image.pk: form},
-                                notice="Image not saved.")
+                                notice="Image not saved.", open_dialog=f"image-{image.pk}")
         self.service_class.update_image(image, form.cleaned_data["alt_text"], form.cleaned_data["attribute_value"])
         return self.respond(request, product, "images", notice="Image saved.")
 
@@ -304,7 +407,8 @@ class ImageDeleteView(ImageMixin, View):
 
 # --- prices ----------------------------------------------------------------------------------
 
-class PriceCreateView(ProductPageMixin, View):
+class PriceCreateView(ProductTabMixin, View):
+    section = "prices"
     price_service_class = PriceService
 
     def post(self, request, code):
@@ -315,10 +419,60 @@ class PriceCreateView(ProductPageMixin, View):
             try:
                 self.price_service_class().add_price(product, data["amount"], data["valid_from"],
                                                      data["valid_until"], request.user)
-                return self.respond(request, product, "prices", notice="Price window added.")
+                return self.respond(request, product, "prices", notice="Price added.")
             except ValidationError as error:
                 form.add_error(None, error.messages)
-        return self.respond(request, product, "prices", error=True, price_form=form, notice="Price not added.")
+        return self.respond(request, product, "prices", error=True, price_form=form, notice="Price not added.",
+                            open_dialog="price-add")
+
+
+class PriceUpdateView(ProductPageMixin, View):
+    """
+    "Edit" a price that is on now or still to come: prices are never changed, so this turns it off and
+    adds a new one. Ended and turned-off prices can't be replaced.
+    """
+    price_service_class = PriceService
+
+    def post(self, request, code, price_id):
+        product = self.load_product(code)
+        price = self.queries_class.find_price(product, price_id)
+        if price is None or price_state(price, shop_today()) not in ("current", "scheduled"):
+            raise Http404("No such price to change.")
+        form = PriceForm(request.POST, prefix=f"price-{price.pk}")
+        if form.is_valid():
+            data = form.cleaned_data
+            try:
+                self.price_service_class().replace_price(price, data["amount"], data["valid_from"],
+                                                         data["valid_until"], request.user)
+                return self.respond(request, product, "prices", notice="New price added; the old one is turned off.")
+            except ValidationError as error:
+                form.add_error(None, error.messages)
+        return self.respond(request, product, "prices", error=True, price_forms={price.pk: form},
+                            notice="Price not added.", open_dialog=f"price-{price.pk}")
+
+
+class PriceChangeView(ProductPageMixin, View):
+    """A new price from a day: the price ends the day before, the new one starts that day."""
+    price_service_class = PriceService
+
+    def post(self, request, code, price_id):
+        product = self.load_product(code)
+        price = self.queries_class.find_price(product, price_id)
+        today = shop_today()
+        if price is None or price_state(price, today) not in ("current", "scheduled"):
+            raise Http404("No such price to change.")
+        form = PriceChangeForm(request.POST, price=price, today=today, prefix=f"change-{price.pk}")
+        if form.is_valid():
+            data = form.cleaned_data
+            try:
+                self.price_service_class().change_price_from(price, data["day"], data["amount"],
+                                                             data["valid_until"], request.user)
+                return self.respond(request, product, "prices",
+                                    notice=f"New price from {data['day']:%-d %b %Y}; the one before ends the day before.")
+            except ValidationError as error:
+                form.add_error(None, error.messages)
+        return self.respond(request, product, "prices", error=True, change_forms={price.pk: form},
+                            notice="Price not changed.", open_dialog=f"change-{price.pk}")
 
 
 class PriceDeactivateView(ProductPageMixin, View):
@@ -330,4 +484,4 @@ class PriceDeactivateView(ProductPageMixin, View):
         if price is None:
             raise Http404("No such price.")
         self.price_service_class().deactivate_price(price, request.user)
-        return self.respond(request, product, "prices", notice="Price window turned off.")
+        return self.respond(request, product, "prices", notice="Price turned off.")

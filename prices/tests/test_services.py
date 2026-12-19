@@ -2,13 +2,14 @@ from datetime import timedelta
 from decimal import Decimal
 
 import pytest
-from django.utils import timezone
+from django.core.exceptions import ValidationError
 
+from common.dates import shop_today
 from prices.services import PriceService
 
 pytestmark = pytest.mark.django_db
 
-NOW = timezone.now()
+NOW = shop_today()
 DAY = timedelta(days=1)
 
 
@@ -45,16 +46,16 @@ class TestGetProductPrice:
 
         assert PriceService().get_product_price(priced_product) == Decimal("100.00")
 
-    def test_window_end_is_exclusive(self, priced_product, price_factory):
-        boundary = NOW + DAY
+    def test_both_days_of_a_window_are_included(self, priced_product, price_factory):
         price_factory.create(product=priced_product, amount=Decimal("80.00"),
-                             valid_from=NOW, valid_until=boundary)
+                             valid_from=NOW, valid_until=NOW + DAY)
         price_factory.create(product=priced_product, amount=Decimal("70.00"),
-                             valid_from=boundary, valid_until=NOW + 2 * DAY)
+                             valid_from=NOW + 2 * DAY, valid_until=NOW + 3 * DAY)
 
         service = PriceService()
-        assert service.get_product_price(priced_product, at=boundary - timedelta(microseconds=1)) == Decimal("80.00")
-        assert service.get_product_price(priced_product, at=boundary) == Decimal("70.00")
+        assert service.get_product_price(priced_product, on=NOW + DAY) == Decimal("80.00")
+        assert service.get_product_price(priced_product, on=NOW + 2 * DAY) == Decimal("70.00")
+        assert service.get_product_price(priced_product, on=NOW + 4 * DAY) == Decimal("100.00")
 
 
 class TestGetProductPrices:
@@ -67,3 +68,19 @@ class TestGetProductPrices:
         prices = PriceService().get_product_prices([priced, unpriced])
 
         assert prices == {priced.id: Decimal("80.00"), unpriced.id: Decimal("50.00")}
+
+
+class TestChangePriceFrom:
+
+    def test_a_refused_new_part_changes_nothing(self, priced_product, price_factory):
+        price = price_factory.create(product=priced_product, amount=Decimal("90.00"),
+                                     valid_from=NOW, valid_until=NOW + 10 * DAY)
+        price_factory.create(product=priced_product, amount=Decimal("70.00"),
+                             valid_from=NOW + 20 * DAY, valid_until=NOW + 25 * DAY)
+
+        with pytest.raises(ValidationError):
+            PriceService().change_price_from(price, NOW + 5 * DAY, Decimal("80.00"), NOW + 21 * DAY, None)
+
+        price.refresh_from_db()
+        assert price.is_active
+        assert priced_product.prices.count() == 2

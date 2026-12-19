@@ -2,8 +2,8 @@ from datetime import timedelta
 from decimal import Decimal
 
 import factory
-from django.utils import timezone
 
+from common.dates import shop_today
 from prices.models import Price
 from products.tests.factories import ProductFactory
 
@@ -18,5 +18,5 @@ class PriceFactory(factory.django.DjangoModelFactory):
     code = factory.Sequence(lambda n: f"price-{n}")
     amount = Decimal("80.00")
     is_active = True
-    valid_from = factory.LazyFunction(lambda: timezone.now() - timedelta(days=1))
-    valid_until = factory.LazyFunction(lambda: timezone.now() + timedelta(days=1))
+    valid_from = factory.LazyFunction(lambda: shop_today() - timedelta(days=1))
+    valid_until = factory.LazyFunction(lambda: shop_today() + timedelta(days=1))

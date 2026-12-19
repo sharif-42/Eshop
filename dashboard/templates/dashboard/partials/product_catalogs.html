@@ -1,0 +1,15 @@
+<section class="card section" id="catalogs" aria-labelledby="catalogs-title">
+  <div class="card-header"><div><h2 id="catalogs-title">Catalogs</h2><p class="subtitle">Shoppers find the product under these catalogs in the shop's filters.</p></div>
+    <div class="actions"><a class="button button-small" href="{% url 'dashboard:catalog-list' %}">Manage catalogs</a></div></div>
+  <div class="card-body">
+  {% include "dashboard/includes/notice.html" %}
+  {% with form=catalogs_form %}
+  <form class="form" method="post" action="{% url 'dashboard:product-catalogs' code=product.code %}" novalidate
+        hx-post="{% url 'dashboard:product-catalogs' code=product.code %}" hx-target="#catalogs" hx-swap="outerHTML">
+    {% csrf_token %}
+    {% include "dashboard/includes/catalog_choices.html" with hide_legend=True %}
+    {% if form.catalogs.field.queryset %}<div class="form-actions"><button type="submit" class="button button-primary">Save catalogs</button></div>{% endif %}
+  </form>
+  {% endwith %}
+  </div>
+</section>

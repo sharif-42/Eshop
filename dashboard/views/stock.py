@@ -15,7 +15,7 @@ from inventory.services import StockService
 
 
 def stock_form(variant, data=None):
-    return StockChangeForm(data, variant=variant, prefix=f"stock-{variant.pk}", initial={"reason": "restock"})
+    return StockChangeForm(data, variant=variant, prefix=f"stock-{variant.pk}", initial={"reason": "restock", "direction": "add"})
 
 
 class StockOverviewView(StaffRequiredMixin, View):
