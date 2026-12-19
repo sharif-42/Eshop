@@ -1,0 +1,21 @@
+<tr>
+  <td>
+    <span class="row-title">{% if variant.is_default %}{% if has_options %}Without options <span class="muted">(from before options)</span>{% else %}The product{% endif %}{% else %}{{ variant.name }}{% endif %}</span>
+  </td>
+  <td><span class="code">{{ variant.code }}</span></td>
+  <td class="num">
+    {% if not variant.is_active %}<span class="stock stock-none">{{ variant.stock }}</span>
+    {% elif variant.stock <= 0 %}<span class="stock stock-out">{{ variant.stock }}</span>
+    {% elif variant.stock <= low_stock_threshold %}<span class="stock stock-low">{{ variant.stock }}</span>
+    {% else %}<span class="stock">{{ variant.stock }}</span>{% endif %}
+  </td>
+  <td class="stock-state">
+    {% if not variant.is_active %}{% if variant.stock > 0 %}<span class="warn-text">Not sold, but holds {{ variant.stock }}</span>{% else %}<span class="muted">Not sold</span>{% endif %}
+    {% elif variant.stock <= 0 %}{% if product.pre_order %}<span class="muted">Pre-order</span>{% else %}<span class="status-text is-danger">Out of stock</span>{% endif %}
+    {% elif variant.stock <= low_stock_threshold %}<span class="warn-text">Running low</span>
+    {% else %}<span class="muted">In stock</span>{% endif %}
+  </td>
+  <td class="actions">
+    <button type="button" class="button button-small" data-dialog="stock-{{ variant.pk }}" aria-label="Change stock of {{ variant.name|default:variant.code }}">Change</button>
+  </td>
+</tr>

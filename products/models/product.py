@@ -35,6 +35,15 @@ class Product(BaseModel):
         validators=[MinValueValidator(Decimal("0"))],
         help_text=_("Price used when no active Price covers the current time."),
     )
+    purchase_price = models.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(Decimal("0"))],
+        help_text=_("What the shop pays for one unit; staff only, never shown in the shop. "
+                    "Copied into order lines at checkout to work out the profit."),
+    )
     pre_order = models.BooleanField(
         default=False,
         verbose_name=_("Product is a pre-order product"),

@@ -1,0 +1,31 @@
+{% load dashboard_tags %}
+<tr data-value-row>
+  <td>
+    {% for hidden in value_form.hidden_fields %}{{ hidden }}{% endfor %}
+    <label class="sr-only" for="{{ value_form.value.id_for_label }}">Value</label>{{ value_form.value }}
+    {% for error in value_form.value.errors %}<p class="error">{{ error }}</p>{% endfor %}
+    {% for error in value_form.non_field_errors %}<p class="error">{{ error }}</p>{% endfor %}
+  </td>
+  <td class="col-code">
+    <label class="sr-only" for="{{ value_form.code.id_for_label }}">Link code</label>{{ value_form.code }}
+    {% for error in value_form.code.errors %}<p class="error">{{ error }}</p>{% endfor %}
+  </td>
+  <td class="col-swatch">
+    <div class="swatch-field">
+      <input type="color" class="swatch-picker" data-swatch-picker value="{{ value_form.swatch.value|default:'#000000' }}"
+             aria-label="Pick a colour"{% if not value_form.swatch.value %} data-empty{% endif %}>
+      <label class="sr-only" for="{{ value_form.swatch.id_for_label }}">Colour code</label>{{ value_form.swatch }}
+    </div>
+    {% for error in value_form.swatch.errors %}<p class="error">{{ error }}</p>{% endfor %}
+  </td>
+  <td class="num">
+    <label class="sr-only" for="{{ value_form.sort_order.id_for_label }}">Position</label>{{ value_form.sort_order }}
+  </td>
+  <td class="col-remove">
+    {% if value_form.instance.pk %}
+    <label class="check">{{ value_form.DELETE }} <span>Remove</span></label>
+    {% else %}
+    <button type="button" class="row-drop" data-drop-row aria-label="Drop this row">{% icon "minus" 16 %}</button>
+    {% endif %}
+  </td>
+</tr>

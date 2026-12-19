@@ -212,7 +212,8 @@ class StockChangeInline(admin.TabularInline):
 # --- product -------------------------------------------------------------------------------
 
 class ProductAdmin(admin.ModelAdmin):
-    list_display = ("code", "name", "is_active", "pre_order", "track_stock", "valid_from", "valid_until")
+    list_display = ("code", "name", "default_price", "purchase_price", "is_active", "pre_order", "track_stock",
+                    "valid_from", "valid_until")
     list_filter = ("is_active", "track_stock")
     readonly_fields = ('created_by', 'updated_by',)
     list_editable = ("name", "is_active", "pre_order",)
@@ -220,6 +221,12 @@ class ProductAdmin(admin.ModelAdmin):
                StockMovementHistoryInline)
 
     def save_formset(self, request, form, formset, change):
+        if formset.model is ProductVariant:
+            # Turning a variant on or off here is the staff's choice, which the sync then keeps.
+            for variant_form in formset.forms:
+                if "is_active" in variant_form.changed_data:
+                    variant_form.instance.off_by_staff = not variant_form.instance.is_active
+            return super().save_formset(request, form, formset, change)
         if formset.model is not StockMovement:
             return super().save_formset(request, form, formset, change)
         # New stock changes go through the service, which locks the variant and logs stock_after.

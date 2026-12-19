@@ -51,10 +51,10 @@ class ProductEditService:
         MAX_VARIANTS combinations.
         """
         if len(picks) > MAX_OPTIONS:
-            raise ValidationError(f"A product can use at most {MAX_OPTIONS} attributes.")
+            raise ValidationError(f"A product can use at most {MAX_OPTIONS} options.")
         attribute_ids = [attribute.pk for attribute, _ in picks]
         if len(set(attribute_ids)) != len(attribute_ids):
-            raise ValidationError("Each attribute can be used once.")
+            raise ValidationError("Each option can be used once.")
         combinations = 1
         for attribute, values in picks:
             if not values:
@@ -96,7 +96,10 @@ class ProductEditService:
         asked: the sync keeps the default variant of a product without options active, and keeps off a
         variant whose values aren't all offered (or the default variant of a product with options).
         """
-        ProductVariant.objects.filter(pk=variant.pk).update(is_active=is_active, sort_order=sort_order)
+        changes = {"is_active": is_active, "sort_order": sort_order}
+        if variant.is_active != is_active:  # only an on/off choice is the staff's; a new position isn't
+            changes["off_by_staff"] = not is_active
+        ProductVariant.objects.filter(pk=variant.pk).update(**changes)
         self.sync_variants(variant.product)
         variant.refresh_from_db(fields=["is_active", "sort_order", "name"])
         return variant.is_active == is_active

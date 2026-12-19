@@ -28,6 +28,28 @@
     return `${count} ${word}${count === 1 ? "" : "s"}`;
   }
 
+  // Under the options form: the names the variants will have once saved ("S / Red"), as the values are ticked.
+  const PREVIEW_LIMIT = 24;
+  function previewVariants(form, tooMany) {
+    const preview = form.querySelector("[data-variant-preview]");
+    if (!preview) return;
+    const groups = [...form.querySelectorAll("fieldset[data-attribute]")]
+      .map((group) => [...group.querySelectorAll("label.chip:has(input:checked)")].map((chip) => chip.textContent.trim()))
+      .filter((names) => names.length);
+    preview.hidden = !groups.length || tooMany;
+    if (preview.hidden) return;
+    const names = groups.reduce((combos, values) => combos.flatMap((combo) => values.map((value) => [...combo, value])), [[]])
+      .map((combo) => combo.join(" / "));
+    const list = preview.querySelector("[data-variant-names]");
+    list.replaceChildren(...names.slice(0, PREVIEW_LIMIT).map((name) => {
+      const chip = document.createElement("span");
+      chip.className = "mini-chip";
+      chip.textContent = name;
+      return chip;
+    }));
+    if (names.length > PREVIEW_LIMIT) list.append(` and ${names.length - PREVIEW_LIMIT} more`);
+  }
+
   function countCombinations() {
     document.querySelectorAll("[data-options-form]").forEach((form) => {
       let total = 1;
@@ -42,15 +64,58 @@
       const output = form.querySelector("[data-combinations]");
       if (!output) return;
       const problems = [];
-      if (used > MAX_ATTRIBUTES) problems.push(`use at most ${MAX_ATTRIBUTES} attributes`);
+      if (used > MAX_ATTRIBUTES) problems.push(`use at most ${MAX_ATTRIBUTES} options`);
       if (total > MAX_VARIANTS) problems.push(`at most ${MAX_VARIANTS} combinations`);
       output.textContent = used
-        ? `${plural(total, "combination")} from ${plural(used, "attribute")}` +
+        ? `Saving makes ${plural(total, "variant")} from ${plural(used, "option")}` +
           (problems.length ? `: ${problems.join(", ")}.` : ".")
-        : "No options ticked: the product is sold as a single item.";
+        : "Nothing ticked: the product is sold as one item.";
       output.classList.toggle("over", problems.length > 0);
+      previewVariants(form, problems.length > 0);
     });
   }
+
+  // Attribute page: add and drop value rows without saving, and keep each colour picker and its text in step.
+  document.addEventListener("click", (event) => {
+    const adder = event.target.closest("[data-add-value]");
+    if (adder) {
+      const group = adder.closest("[data-values]");
+      const total = group.querySelector('input[name$="-TOTAL_FORMS"]');
+      const index = Number(total.value);
+      const html = group.querySelector("template[data-value-template]").innerHTML.replace(/__prefix__/g, index);
+      const rows = group.querySelector("[data-value-rows]");
+      rows.insertAdjacentHTML("beforeend", html);
+      total.value = index + 1;
+      const positions = [...rows.querySelectorAll('input[name$="-sort_order"]')].map((input) => Number(input.value) || 0);
+      const row = rows.lastElementChild;
+      row.querySelector('input[name$="-sort_order"]').value = positions.length > 1 ? Math.max(...positions.slice(0, -1)) + 1 : 0;
+      row.querySelector('input[name$="-value"]').focus();
+      return;
+    }
+    const dropper = event.target.closest("[data-drop-row]");
+    if (dropper) {
+      // A new row is emptied and hidden rather than removed, so the form numbering stays intact; empty rows are skipped.
+      const row = dropper.closest("tr");
+      row.querySelectorAll("input:not([type=hidden])").forEach((input) => { input.value = ""; });
+      row.hidden = true;
+    }
+  });
+
+  document.addEventListener("input", (event) => {
+    const picker = event.target.closest("[data-swatch-picker]");
+    if (picker) {
+      picker.removeAttribute("data-empty");
+      picker.parentElement.querySelector("[data-swatch-text]").value = picker.value.toUpperCase();
+      return;
+    }
+    const text = event.target.closest("[data-swatch-text]");
+    if (text) {
+      const picker = text.parentElement.querySelector("[data-swatch-picker]");
+      const valid = /^#[0-9a-f]{6}$/i.test(text.value);
+      if (valid) picker.value = text.value;
+      picker.toggleAttribute("data-empty", !valid);
+    }
+  });
 
   document.addEventListener("change", (event) => {
     if (event.target.closest("[data-options-form]")) countCombinations();
@@ -164,6 +229,16 @@
   const parseDay = (value) => (value ? new Date(value + "T00:00:00Z") : null);
   const isoDay = (date) => date.toISOString().slice(0, 10);
 
+  // Profit as a share of the selling price, as the server works it out (common.margins).
+  function describeMargin(amount, cost) {
+    if (!(amount > 0) || Number.isNaN(cost)) return "";
+    const profit = amount - cost;
+    const percent = (profit / amount * 100).toFixed(1);
+    return profit < 0
+      ? `Below the purchase price: a loss of ৳${takaFormat.format(-profit)} a unit.`
+      : `Margin ${percent}% (৳${takaFormat.format(profit)} a unit).`;
+  }
+
   function updatePriceForm(form) {
     const usual = parseFloat(form.dataset.usual) || 0;
     const amount = parseFloat(form.querySelector("input[name$='amount']").value);
@@ -193,6 +268,9 @@
     }
     summary.replaceChildren("Sells at ", Object.assign(document.createElement("strong"), { textContent: `৳${takaFormat.format(amount)}` }),
       ` ${range} (${days} day${days === 1 ? "" : "s"})${change}.`);
+    const marginText = describeMargin(amount, parseFloat(form.dataset.cost));
+    if (marginText) summary.append(" ", Object.assign(document.createElement("span"), {
+      textContent: marginText, className: amount < parseFloat(form.dataset.cost) ? "margin-loss" : "margin-ok" }));
   }
 
   document.addEventListener("input", (event) => {
@@ -214,6 +292,9 @@
       form.querySelector("input[name$='valid_until']").value = isoDay(until);
     }
     updatePriceForm(form);
+    // Let htmx know (the dialog's preview of what changes for other prices listens for "change").
+    form.querySelector(chip.dataset.off ? "input[name$='amount']" : "input[name$='valid_until']")
+      .dispatchEvent(new Event("change", { bubbles: true }));
   });
 
   // Change the price from a date: show the two prices that will result.
@@ -237,9 +318,11 @@
     const dayBefore = new Date(day);
     dayBefore.setUTCDate(dayBefore.getUTCDate() - 1);
     const old = parseFloat(form.dataset.oldAmount);
+    const cost = parseFloat(form.dataset.cost);
+    const withMargin = (price) => (Number.isNaN(cost) ? "" : ` · ${((price - cost) / price * 100).toFixed(1)}% margin`);
     preview.replaceChildren(
-      item(`৳${takaFormat.format(old)}`, `${dayFormat.format(oldFrom)} – ${dayFormat.format(dayBefore)}`),
-      item(`৳${takaFormat.format(amount)}`, `${dayFormat.format(day)} – ${dayFormat.format(until)}`),
+      item(`৳${takaFormat.format(old)}`, `${dayFormat.format(oldFrom)} – ${dayFormat.format(dayBefore)}${withMargin(old)}`),
+      item(`৳${takaFormat.format(amount)}`, `${dayFormat.format(day)} – ${dayFormat.format(until)}${withMargin(amount)}`),
     );
   }
   document.addEventListener("input", (event) => {

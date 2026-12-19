@@ -29,6 +29,11 @@ class ProductVariant(BaseModel):
         default=0, help_text=_("Units in stock. Below 0 only for pre-order products: units owed."),
     )
     sort_order = models.IntegerField(default=0, help_text=_("Lower values come first."))
+    off_by_staff = models.BooleanField(
+        default=False, editable=False,
+        help_text=_("Staff turned this variant off. Variants the sync turned off (a value no longer offered) "
+                    "come back on when their values are offered again; these stay off."),
+    )
 
     class Meta:
         ordering = ["sort_order", "id"]

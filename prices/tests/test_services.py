@@ -70,17 +70,27 @@ class TestGetProductPrices:
         assert prices == {priced.id: Decimal("80.00"), unpriced.id: Decimal("50.00")}
 
 
-class TestChangePriceFrom:
+class TestAddPriceOver:
 
-    def test_a_refused_new_part_changes_nothing(self, priced_product, price_factory):
-        price = price_factory.create(product=priced_product, amount=Decimal("90.00"),
-                                     valid_from=NOW, valid_until=NOW + 10 * DAY)
-        price_factory.create(product=priced_product, amount=Decimal("70.00"),
-                             valid_from=NOW + 20 * DAY, valid_until=NOW + 25 * DAY)
+    def test_a_price_covering_another_from_its_start_turns_it_off_and_keeps_the_rest(
+        self, priced_product, price_factory
+    ):
+        later = price_factory.create(product=priced_product, amount=Decimal("70.00"),
+                                     valid_from=NOW + 20 * DAY, valid_until=NOW + 25 * DAY)
+
+        new, _ = PriceService().add_price_over(priced_product, Decimal("80.00"), NOW + 5 * DAY, NOW + 21 * DAY, None)
+
+        later.refresh_from_db()
+        assert (later.is_active, later.replaced_by) == (False, new)
+        rest = priced_product.prices.get(is_active=True, amount=Decimal("70.00"))
+        assert (rest.valid_from, rest.valid_until, rest.continues) == (NOW + 22 * DAY, NOW + 25 * DAY, later)
+
+    def test_a_refused_price_changes_nothing(self, priced_product, price_factory):
+        running = price_factory.create(product=priced_product, valid_from=NOW - 5 * DAY, valid_until=NOW + 5 * DAY)
 
         with pytest.raises(ValidationError):
-            PriceService().change_price_from(price, NOW + 5 * DAY, Decimal("80.00"), NOW + 21 * DAY, None)
+            PriceService().add_price_over(priced_product, Decimal("80.00"), NOW - DAY, NOW + 2 * DAY, None)
 
-        price.refresh_from_db()
-        assert price.is_active
-        assert priced_product.prices.count() == 2
+        running.refresh_from_db()
+        assert running.valid_until == NOW + 5 * DAY and running.is_active
+        assert priced_product.prices.count() == 1

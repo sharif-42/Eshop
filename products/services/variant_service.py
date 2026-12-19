@@ -69,7 +69,8 @@ class VariantService:
         - No attributes: the default variant is the one active variant.
         - With attributes: the default variant, and variants whose values aren't all offered (one
           per attribute), are deactivated, and a variant (stock 0) is created for every offered
-          combination that has none. Combinations staff deactivated stay deactivated.
+          combination that has none. A complete variant the sync turned off earlier comes back on;
+          one staff turned off (``off_by_staff``) stays off.
         - Names follow the current values ("M / Red").
 
         Returns the variants it created.
@@ -93,6 +94,8 @@ class VariantService:
             )
             if complete:
                 existing.add(frozenset(value_ids))
+                if not variant.off_by_staff:
+                    self._set_active(variant, True)
             else:
                 self._set_active(variant, False)
             self._set_name(variant)

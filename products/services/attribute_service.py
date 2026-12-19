@@ -18,6 +18,16 @@ class AttributeService:
         return self.model.objects.filter(code=code).first()
 
     @staticmethod
+    def products_with(attribute):
+        """Products using ``attribute``, by name, each with ``offered``: the names of the values it sells."""
+        products = list(Product.objects.filter(product_attributes__attribute=attribute).order_by("name").prefetch_related(
+            Prefetch("product_attributes__values", queryset=AttributeValue.objects.order_by("sort_order", "id"))))
+        for product in products:
+            picked = next(pa for pa in product.product_attributes.all() if pa.attribute_id == attribute.pk)
+            product.offered = [value.value for value in picked.values.all()]
+        return products
+
+    @staticmethod
     def products_using(value, limit=3) -> list[str]:
         """Names of (up to ``limit``) products that offer ``value`` or have a variant with it."""
         products = Product.objects.filter(product_attributes__values=value) | Product.objects.filter(

@@ -676,6 +676,16 @@ a.page-link:hover { background: var(--hover); color: var(--ink); text-decoration
 .options-box, .upload-box { padding: 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--head); }
 .upload-box { border-style: dashed; border-color: var(--line-strong); }
 .options-box .form-actions { margin-top: 4px; }
+
+/* Options tab: two numbered steps, and the one-item note. */
+.section h3.step-title { display: flex; align-items: center; gap: 10px; }
+.step-no { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-text); font-size: 13px; font-weight: 600; }
+.step-help { margin: -4px 0 12px; }
+.single-variant { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--head); }
+.single-variant > .icon { flex: none; margin-top: 2px; color: var(--accent-text); }
+.single-variant strong { display: block; margin-bottom: 2px; }
+.single-variant span { color: var(--muted); }
+.single-variant .code { color: var(--ink); }
 .upload-box .field { margin-bottom: 14px; }
 .upload-box .field > label { display: inline-flex; align-items: center; gap: 6px; }
 
@@ -787,9 +797,25 @@ button.icon-button { padding: 0; cursor: pointer; font: inherit; }
 .stock-dialog .button:disabled { opacity: .5; cursor: default; }
 
 /* Price windows: stats, a table with the window on now marked, and the add form with shortcuts. */
+.mini-stats.mini-stats-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .mini-stats .is-sale { background: var(--accent-soft); border-color: #a6f4c5; }
 .mini-stats .is-sale dd { color: var(--accent-text); }
 .price-table tr.is-current td { background: #f6fef9; }
+.section-help { margin: -6px 0 12px; }
+.margin-ok { color: var(--accent-text); }
+.plan { margin: -4px 0 18px; padding: 10px 14px; border: 1px solid #fedf89; border-radius: 10px; background: var(--warn-soft);
+  color: var(--warn-text); font-size: 14px; }
+.plan-title, .plan-error { display: flex; gap: 8px; align-items: flex-start; }
+.plan-title svg, .plan-error svg { flex: none; margin-top: 2px; }
+.plan ul { margin: 6px 0 0 24px; padding: 0; }
+.plan li + li { margin-top: 4px; }
+.plan strong { color: var(--ink); }
+.plan-error { border-color: #fecdca; background: var(--danger-soft); color: var(--danger-text); }
+.profit-stats { margin-bottom: 8px; }
+.profit-stats.is-void { opacity: .55; }
+.margin-loss { color: var(--danger-text); font-weight: 500; }
+.price-table tr.is-past td { color: var(--muted); }
+.price-table tr.is-past td strong { color: var(--text); }
 .input-prefix { position: relative; }
 .input-prefix > span { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
 .input-prefix input { padding-left: 28px; }
@@ -934,7 +960,8 @@ dialog .button-danger:hover { background: var(--danger-text); color: #fff; }
 .mini-stats .is-warn dd { color: var(--warn-text); }
 .mini-stats .is-danger { background: var(--danger-soft); border-color: #fecdca; }
 .mini-stats .is-danger dd { color: var(--danger-text); }
-@media (max-width: 900px) { .mini-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 1200px) { .mini-stats.mini-stats-5 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 900px) { .mini-stats, .mini-stats.mini-stats-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 .empty-note { display: flex; align-items: center; gap: 12px; margin: 0 0 4px; padding: 14px 16px; border: 1px dashed var(--line-strong); border-radius: 12px; color: var(--muted); }
 .empty-note .icon { flex: none; color: var(--faint); }
@@ -947,3 +974,77 @@ dialog .button-danger:hover { background: var(--danger-text); color: #fff; }
 .change-down { color: var(--accent-text); font-weight: 500; }
 .change-up { color: var(--warn-text); font-weight: 500; }
 
+
+/* Attribute page: name first, the rest folded away; value rows with a colour picker. */
+.attribute-name-row { grid-template-columns: minmax(0, 420px); }
+.advanced { margin-top: 4px; }
+.advanced summary { cursor: pointer; color: var(--muted); font-size: 14px; width: max-content; }
+.advanced summary:hover { color: var(--ink); }
+.advanced[open] summary { margin-bottom: 14px; }
+.group-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 12px; }
+.group-head h3 { margin-bottom: 4px; }
+.small-toggle { font-size: 14px; color: var(--muted); white-space: nowrap; }
+.values-group:not(:has([data-show-codes]:checked)) .col-code,
+.values-group:not(:has([data-show-swatches]:checked)) .col-swatch { display: none; }
+.toggles { display: flex; gap: 16px; }
+.values-table td:first-child { width: 40%; }
+.values-table .num input { width: 80px; }
+.values-table .col-remove { width: 110px; text-align: right; }
+.swatch-field { display: flex; align-items: center; gap: 8px; }
+.swatch-field input[type=text] { width: 110px; }
+.swatch-picker { flex: none; width: 36px; height: 36px; padding: 2px; border: 1px solid var(--line-strong); border-radius: 8px; background: #fff; cursor: pointer; }
+.swatch-picker[data-empty] { opacity: .45; }
+.row-drop { display: inline-grid; place-items: center; width: 32px; height: 32px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--muted); cursor: pointer; }
+.row-drop:hover { color: var(--danger-text); border-color: var(--line-strong); }
+.values-foot { display: flex; align-items: center; gap: 14px; margin-top: 12px; }
+
+/* How product options work: three steps with small examples. */
+.explainer { margin: 0 0 20px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+.card-body .explainer { background: var(--head); }
+.explainer summary { display: flex; align-items: center; gap: 8px; padding: 12px 16px; cursor: pointer; font-weight: 600; font-size: 14.5px; }
+.explainer summary .icon { color: var(--accent-text); }
+.explainer-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0 16px 16px; list-style: none; counter-reset: none; }
+.explainer-steps li { display: flex; flex-direction: column; gap: 6px; padding: 14px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+.explainer-steps li.is-here { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-ring); }
+.explainer-steps .explainer-text { color: var(--muted); font-size: 14px; }
+.example { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: auto; padding-top: 6px; }
+.example-label { font-size: 13px; font-weight: 600; margin-right: 2px; }
+.example-rows { flex-direction: column; align-items: stretch; gap: 4px; }
+.example-rows span { padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; font-size: 13px; }
+.example-rows em { float: right; font-style: normal; color: var(--muted); }
+.mini-chip { display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px; border: 1px solid var(--line-strong); border-radius: 999px; font-size: 13px; background: #fff; }
+.mini-chip.is-on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-text); }
+.chips-static { gap: 6px; }
+.warn-text { display: inline-flex; align-items: center; gap: 6px; color: var(--warn-text); font-size: 14px; }
+.variant-preview { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--line-strong); }
+.variant-preview .help { margin: 0 0 8px; }
+.used-by { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.used-by li { display: flex; gap: 10px; align-items: baseline; }
+@media (max-width: 900px) { .explainer-steps { grid-template-columns: 1fr; } }
+
+/* Stock tab: a loud note when nothing can be bought, variants on sale first, turned-off ones folded. */
+.alert { display: flex; gap: 12px; align-items: flex-start; margin: 0 0 16px; padding: 14px 16px; border: 1px solid; border-radius: 12px; }
+.alert > .icon { flex: none; margin-top: 2px; }
+.alert strong { display: block; margin-bottom: 2px; }
+.alert-danger { border-color: #fecdca; background: var(--danger-soft); color: var(--danger-text); }
+.alert-danger span { color: var(--ink); }
+.status-text.is-danger { color: var(--danger-text); font-size: 14px; }
+.stock-state { font-size: 14px; }
+.stock-table td:first-child { width: 32%; }
+.stock-table th.actions { text-align: right; }
+.off-variants { margin-top: 20px; border: 1px solid var(--line); border-radius: 12px; }
+.off-variants summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; cursor: pointer; font-weight: 600; font-size: 15px; }
+.off-variants summary .count { margin-left: 6px; color: var(--muted); font-weight: 500; font-size: 13.5px; }
+.off-variants summary .warn-text { font-weight: 500; }
+.off-variants > .help { margin: 0 16px 12px; }
+.off-variants > .table-frame { margin: 0 16px 16px; }
+.is-off-table .row-title, .is-off-table .stock { opacity: .7; }
+
+/* Options tab: the way on to the Variants tab. Variants tab: the same layout as Stock. */
+.next-step { display: flex; align-items: center; gap: 12px; margin-top: 20px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--head); color: var(--muted); text-decoration: none; }
+.next-step:hover { border-color: var(--accent); background: var(--accent-soft); }
+.next-step > .icon:first-child { color: var(--accent-text); }
+.next-step span { flex: 1; }
+.next-step strong { color: var(--ink); margin-right: 6px; }
+.variant-table td:first-child { width: 40%; }
+.variant-table .num input { width: 80px; }

@@ -9,6 +9,7 @@ from django.forms import BaseInlineFormSet, inlineformset_factory
 from inventory.constants import MANUAL_REASONS
 from inventory.services import StockService
 from catalogs.models import Catalog
+from common.dates import shop_today
 from locations.models import District
 from orders.models import DeliveryOption
 from products.models import Attribute, AttributeValue, Product, ProductVariant
@@ -44,10 +45,11 @@ class ProductForm(forms.ModelForm):
 
     class Meta:
         model = Product
-        fields = ("code", "name", "short_description", "long_description", "default_price",
+        fields = ("code", "name", "short_description", "long_description", "default_price", "purchase_price",
                   "valid_from", "valid_until", "track_stock", "pre_order", "is_active")
         labels = {
             "default_price": "Price",
+            "purchase_price": "Purchase price",
             "pre_order": "Pre-order",
             "is_active": "Active",
         }
@@ -56,6 +58,7 @@ class ProductForm(forms.ModelForm):
             "code": "Used in shop links and variant codes. Can't be changed later.",
             "long_description": "Shown on the product page.",
             "default_price": "Used on every day no other price covers.",
+            "purchase_price": "What one unit costs the shop. Staff only; used for margins and order profit.",
             "valid_from": "First day the product shows in the shop.",
             "valid_until": "Last day it shows; it leaves the shop after this day.",
             "short_description": "One or two lines, shown in lists.",
@@ -226,10 +229,18 @@ class PriceForm(forms.Form):
     valid_until = forms.DateField(widget=DATE_WIDGET, label="Until",
                                   help_text="Last day of the price, included.")
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.today = shop_today()
+        # A price can't end in the past, whether new or replacing one; the date picker offers no earlier day.
+        self.fields["valid_until"].widget.attrs["min"] = f"{self.today:%Y-%m-%d}"
+
     def clean(self):
         data = super().clean()
         valid_from, valid_until = data.get("valid_from"), data.get("valid_until")
-        if valid_from and valid_until and valid_until < valid_from:
+        if valid_until and valid_until < self.today:
+            self.add_error("valid_until", f"Can't be in the past: pick {self.today.day} {self.today:%b %Y} or later.")
+        elif valid_from and valid_until and valid_until < valid_from:
             self.add_error("valid_until", "Can't be before the first day.")
         return data
 
@@ -245,6 +256,7 @@ class PriceChangeForm(forms.Form):
     def __init__(self, *args, price, today, **kwargs):
         super().__init__(*args, **kwargs)
         self.price, self.today = price, today
+        self.fields["valid_until"].widget.attrs["min"] = f"{self.first_day(price, today):%Y-%m-%d}"
 
     @staticmethod
     def first_day(price, today):
@@ -276,14 +288,29 @@ class AttributeForm(LowerCaseCodeForm):
     class Meta:
         model = Attribute
         fields = ("name", "code", "sort_order")
-        help_texts = {"code": "Used in shop filter links. Filled from the name when left blank."}
+        labels = {"code": "Link code", "sort_order": "Position"}
+        help_texts = {
+            "name": "Shown to shoppers, e.g. Size or Colour.",
+            "code": "Used in shop filter links (?options=size:m). Filled from the name when left blank.",
+            "sort_order": "Lower numbers are shown first on every product, e.g. Size before Colour.",
+        }
 
 
 class AttributeValueForm(LowerCaseCodeForm):
     class Meta:
         model = AttributeValue
         fields = ("value", "code", "swatch", "sort_order")
-        widgets = {"swatch": forms.TextInput(attrs={"placeholder": "#RRGGBB", "size": 8})}
+        widgets = {
+            "value": forms.TextInput(attrs={"placeholder": "e.g. M or Red"}),
+            "code": forms.TextInput(attrs={"placeholder": "Filled for you"}),
+            "swatch": forms.TextInput(attrs={"placeholder": "None", "size": 8, "data-swatch-text": ""}),
+        }
+
+    def has_changed(self):
+        """A new row with no value is a blank row, skipped, even if the page filled in its position."""
+        if not self.instance.pk and not (self.data.get(self.add_prefix("value")) or "").strip():
+            return False
+        return super().has_changed()
 
 
 class AttributeValueFormSet(BaseInlineFormSet):
@@ -297,7 +324,7 @@ class AttributeValueFormSet(BaseInlineFormSet):
 
 
 AttributeValueInlineFormSet = inlineformset_factory(
-    Attribute, AttributeValue, form=AttributeValueForm, formset=AttributeValueFormSet, extra=3, can_delete=True)
+    Attribute, AttributeValue, form=AttributeValueForm, formset=AttributeValueFormSet, extra=1, can_delete=True)
 
 
 # --- catalogs --------------------------------------------------------------------------------

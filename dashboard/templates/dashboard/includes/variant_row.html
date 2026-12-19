@@ -1,0 +1,32 @@
+<tr hx-post="{% url 'dashboard:variant-update' code=product.code variant_code=variant.code %}"
+    hx-trigger="change" hx-include="this" hx-target="#variants" hx-swap="outerHTML">
+  <td>
+    <span class="row-title">{% if variant.is_default %}{% if has_options %}Without options <span class="muted">(from before options)</span>{% else %}The product{% endif %}{% else %}{{ variant.name }}{% endif %}</span>
+    <span class="code">{{ variant.code }}</span>
+  </td>
+  <td class="num">
+    {% if not product.track_stock %}<span class="muted">Unlimited</span>
+    {% elif not variant.is_active %}<span class="stock stock-none">{{ variant.stock }}</span>
+    {% elif variant.stock <= 0 %}<span class="stock stock-out">{{ variant.stock }}</span>
+    {% elif variant.stock <= low_stock_threshold %}<span class="stock stock-low">{{ variant.stock }}</span>
+    {% else %}<span class="stock">{{ variant.stock }}</span>{% endif %}
+  </td>
+  <td class="num">
+    <label class="sr-only" for="variant-{{ variant.pk }}-order">Position of {{ variant.name|default:variant.code }}</label>
+    <input type="number" id="variant-{{ variant.pk }}-order" name="sort_order" value="{{ variant.sort_order }}" step="1">
+  </td>
+  <td>
+    {% if variant.is_default and not has_options %}
+    <input type="hidden" name="is_active" value="on"><span class="muted">Always on</span>
+    {% elif variant.off_reason == "default" %}
+    <span class="muted">Can't be sold once a product has options</span>
+    {% elif variant.off_reason == "not_offered" %}
+    {% url 'dashboard:product-options' code=product.code as options_url %}
+    <span class="muted">{% if variant.missing_values %}{{ variant.missing_values|join:", " }} {{ variant.missing_values|length|pluralize:"isn't,aren't" }} ticked.{% elif variant.missing_options %}Made before {{ variant.missing_options|join:" and " }} was added, so it has no {{ variant.missing_options|join:" or " }}.{% else %}Made for options this product no longer uses.{% endif %}
+      {% if variant.missing_values %}<a href="{{ options_url }}" hx-get="{{ options_url }}" hx-target="#product-tab" hx-swap="outerHTML" hx-push-url="true">Tick on Options</a>{% endif %}</span>
+    {% else %}
+    <label class="check"><input type="checkbox" id="variant-{{ variant.pk }}-active" name="is_active"{% if variant.is_active %} checked{% endif %}>
+      <span>{% if variant.is_active %}On sale{% elif variant.off_by_staff %}Turned off by staff{% else %}Turned off{% endif %}</span></label>
+    {% endif %}
+  </td>
+</tr>

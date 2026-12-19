@@ -46,4 +46,6 @@ class AttributeEditView(StaffRequiredMixin, View):
         return redirect("dashboard:attribute-edit", code=saved.code)
 
     def show(self, request, attribute, form, formset):
-        return render(request, self.template_name, {"attribute": attribute, "form": form, "formset": formset})
+        used_by = self.service_class.products_with(attribute) if attribute else []
+        return render(request, self.template_name,
+                      {"attribute": attribute, "form": form, "formset": formset, "used_by": used_by})

@@ -52,8 +52,9 @@ class OrderPageMixin(StaffRequiredMixin):
                 OrderStatusForm(status=status, prefix=status)
             label, _ = MOVES[status]
             moves.append({"status": status, "label": label, "form": form})
+        items = queries.items(order)
         return render(request, "dashboard/order_detail.html", {
-            "order": order, "items": queries.items(order), "timeline": queries.timeline(order), "moves": moves,
+            "order": order, "items": items, "profit": queries.profit(order, items), "timeline": queries.timeline(order), "moves": moves,
             "open_dialog": failed_form.status if failed_form is not None else "",
         })
 

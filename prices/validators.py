@@ -1,5 +1,12 @@
+from decimal import Decimal
+
 from django.core.exceptions import ValidationError
 from django.utils.translation import gettext_lazy as _
+
+
+def day_label(day) -> str:
+    """A date as "1 Jan 2027"."""
+    return f"{day.day} {day:%b %Y}"
 
 
 class PriceValidator:
@@ -23,11 +30,13 @@ class PriceValidator:
                 {"valid_until": _("valid_until can't be before valid_from.")}
             )
 
-        if price.is_active and price.product_id and self._overlapping_prices().exists():
+        clash = self._overlapping_prices().order_by("valid_from").first() if price.is_active and price.product_id else None
+        if clash:
             raise ValidationError(
-                _("This product already has an active price that overlaps "
-                  "%(valid_from)s – %(valid_until)s."),
-                params={"valid_from": price.valid_from, "valid_until": price.valid_until},
+                _("These days overlap the active price of %(amount)s from %(valid_from)s to %(valid_until)s."),
+                params={"amount": f"৳{clash.amount.quantize(Decimal('0.01')):,}", "valid_from": day_label(clash.valid_from),
+                        "valid_until": day_label(clash.valid_until)},
+                code="overlap",
             )
 
     def _overlapping_prices(self):

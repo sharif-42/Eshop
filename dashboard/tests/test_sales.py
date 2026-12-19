@@ -56,6 +56,17 @@ class TestOrders:
         assert OrderStatusChange.objects.filter(order=order, status="shipped", changed_by=staff).exists()
         assert len(outbox) == 1
 
+    def test_order_page_shows_sales_and_profit_from_the_costs_copied_at_checkout(self, staff_client, customer):
+        order = OrderFactory(user=customer, subtotal=Decimal("1300"), delivery_charge=Decimal("60"))
+        OrderItemFactory(order=order, unit_price=Decimal("500"), unit_cost=Decimal("400"), quantity=2,
+                         line_total=Decimal("1000"))
+        OrderItemFactory(order=order, unit_price=Decimal("300"), unit_cost=None, line_total=Decimal("300"))
+
+        profit = staff_client.get(url("order-detail", uuid=order.uuid)).context["profit"]
+
+        assert (profit["sales"], profit["cost"], profit["profit"], profit["percent"], profit["missing"]) == (
+            Decimal("1300"), Decimal("800"), Decimal("200.00"), Decimal("20.0"), 1)
+
     def test_cancel_needs_a_reason(self, staff_client, order):
         response = staff_client.post(url("order-status", uuid=order.uuid, status="cancelled"), {"cancelled-note": ""})
         order.refresh_from_db()

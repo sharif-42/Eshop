@@ -115,6 +115,7 @@ class OrderService:
                 variant_code=line["variant"].code,
                 variant_name=line["variant"].name,
                 unit_price=line["price"],
+                unit_cost=line["product"].purchase_price,
                 quantity=line["quantity"],
                 line_total=line["line_total"],
             )

@@ -185,6 +185,27 @@ class ProductQueries:
         return ProductImage.objects.filter(product=product, pk=image_id).first()
 
     @staticmethod
+    def option_names(product) -> list[str]:
+        """The names of the product's options, in the shop's order ("Size", "Colour")."""
+        return list(ProductAttribute.objects.filter(product=product).order_by(
+            "attribute__sort_order", "attribute_id").values_list("attribute__name", flat=True))
+
+    @staticmethod
+    def variant_values(product) -> dict[int, list[tuple[int, int, str]]]:
+        """``{variant id: [(value id, attribute id, value name)]}`` for the product's variants that have values."""
+        values = {}
+        rows = ProductVariant.attribute_values.through.objects.filter(productvariant__product=product)
+        for variant_id, *value in rows.values_list("productvariant_id", "attributevalue_id",
+                                                   "attributevalue__attribute_id", "attributevalue__value"):
+            values.setdefault(variant_id, []).append(tuple(value))
+        return values
+
+    @staticmethod
+    def option_names_by_id(product) -> dict[int, str]:
+        """``{attribute id: name}`` for the product's options."""
+        return dict(ProductAttribute.objects.filter(product=product).values_list("attribute_id", "attribute__name"))
+
+    @staticmethod
     def find_variant(product, code) -> ProductVariant | None:
         return ProductVariant.objects.filter(product=product, code=code).select_related("product").first()
 
@@ -203,6 +224,10 @@ class ProductQueries:
     @staticmethod
     def price_windows(product):
         return list(PriceService().get_price_windows(product))
+
+    @staticmethod
+    def next_free_day(product, today):
+        return PriceService().next_free_day(product, on=today)
 
     @staticmethod
     def find_price(product, price_id):

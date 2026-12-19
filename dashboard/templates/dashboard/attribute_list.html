@@ -1,19 +1,22 @@
 {% extends "dashboard/base.html" %}
-{% block title %}Attributes{% endblock %}
+{% block title %}Product options{% endblock %}
 {% load dashboard_tags %}
 {% block content %}
 <header class="page-header">
   <div>
-    <h1>Attributes</h1>
-    <p class="subtitle">Choices shoppers make, such as Size or Colour. Each product picks the ones it uses.</p>
+    <h1>Product options</h1>
+    <p class="subtitle">Choices a shopper makes before buying, such as Size or Colour. Make each one here once; every product then picks the values it sells.</p>
   </div>
-  <div class="actions"><a class="button button-primary" href="{% url 'dashboard:attribute-new' %}">{% icon "plus" %}New attribute</a></div>
+  <div class="actions"><a class="button button-primary" href="{% url 'dashboard:attribute-new' %}">{% icon "plus" %}New option</a></div>
 </header>
+
+{% include "dashboard/includes/options_explainer.html" with here="options" open=True %}
+
 <div class="card">
-  <div class="card-header"><h2>All attributes</h2></div>
+  <div class="card-header"><h2>All options</h2></div>
   <div class="card-body table-wrap">
   <table class="table">
-    <thead><tr><th>Name</th><th>Values</th><th class="num">Order</th><th class="num">Products</th></tr></thead>
+    <thead><tr><th>Option</th><th>Values shoppers can pick</th><th class="num">Used by</th><th></th></tr></thead>
     <tbody>
       {% for attribute in attributes %}
       <tr>
@@ -22,13 +25,15 @@
           <span class="code">{{ attribute.code }}</span>
         </td>
         <td>
-          {% for value in attribute.values.all %}{% if value.swatch %}<span class="swatch" style="background: {{ value.swatch }}"></span> {% endif %}{{ value.value }}{% if not forloop.last %}, {% endif %}{% empty %}<span class="muted">No values</span>{% endfor %}
+          <div class="chips chips-static">
+          {% for value in attribute.values.all %}<span class="mini-chip">{% if value.swatch %}<span class="swatch" style="background: {{ value.swatch }}"></span>{% endif %}{{ value.value }}</span>{% empty %}<span class="warn-text">{% icon "alert" 16 %}No values yet: products can't use it</span>{% endfor %}
+          </div>
         </td>
-        <td class="num">{{ attribute.sort_order }}</td>
-        <td class="num">{{ attribute.product_count }}</td>
+        <td class="num">{% if attribute.product_count %}{{ attribute.product_count }} product{{ attribute.product_count|pluralize }}{% else %}<span class="muted">No products</span>{% endif %}</td>
+        <td class="num"><a class="button button-small" href="{% url 'dashboard:attribute-edit' code=attribute.code %}">{% if attribute.values.all %}Edit{% else %}Add values{% endif %}</a></td>
       </tr>
       {% empty %}
-      <tr><td colspan="4" class="empty">No attributes yet. <a href="{% url 'dashboard:attribute-new' %}">Add the first one</a>, such as Size.</td></tr>
+      <tr><td colspan="4" class="empty">No options yet. <a href="{% url 'dashboard:attribute-new' %}">Make the first one</a>, such as Size.</td></tr>
       {% endfor %}
     </tbody>
   </table>

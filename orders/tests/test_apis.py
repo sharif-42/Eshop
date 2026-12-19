@@ -41,7 +41,7 @@ class TestCheckout:
     def test_checkout_creates_pending_order_with_snapshots_and_empties_cart(
         self, user, user_cart, saved_address, product_factory, price_factory, cart_item_factory
     ):
-        priced = product_factory(default_price="100.00")
+        priced = product_factory(default_price="100.00", purchase_price="60.00")
         price_factory(product=priced, amount="80.00")
         default_priced = product_factory(default_price="25.50")
         cart_item_factory(cart=user_cart, product=priced, quantity=2)
@@ -60,6 +60,10 @@ class TestCheckout:
             (default_priced.code, default_priced.name, "25.50000", 1, "25.50000"),
         ]
         assert not user_cart.items.exists()
+        # The purchase price is copied for the staff's profit figures, never shown to the customer.
+        order = Order.objects.get(uuid=response.data["uuid"])
+        assert [item.unit_cost for item in order.items.all()] == [Decimal("60.00"), None]
+        assert "unit_cost" not in response.data["items"][0]
 
     def test_order_keeps_checkout_values_after_product_changes(
         self, user, user_cart, saved_address, product, cart_item_factory

@@ -1,0 +1,62 @@
+{% load dashboard_tags %}
+<section class="card section" id="variants" aria-labelledby="variants-title">
+  <div class="card-header"><div><h2 id="variants-title">Variants</h2>
+    <p class="subtitle">What shoppers actually pick and buy: one per combination of the values ticked on the Options tab. Turn off the ones you don't sell; lower positions are shown first.</p></div></div>
+  <div class="card-body">
+  {% include "dashboard/includes/notice.html" %}
+  {% url 'dashboard:product-options' code=product.code as options_url %}
+
+  {% if not has_options %}
+  {% with variant=variants.0 %}
+  <div class="single-variant">
+    {% icon "package" %}
+    <div><strong>Sold as one item</strong>
+      <span>This product has no options, so it is its one variant, code <span class="code">{{ variant.code }}</span>. To sell it in sizes, colours and the like, tick values on the
+        <a href="{{ options_url }}" hx-get="{{ options_url }}" hx-target="#product-tab" hx-swap="outerHTML" hx-push-url="true">Options</a> tab.</span></div>
+  </div>
+  {% endwith %}
+  {% else %}
+
+  {% if not selling %}
+  <div class="alert alert-danger" role="alert">
+    {% icon "alert" %}
+    <div><strong>Nothing from this product can be bought.</strong>
+      <span>Every variant is turned off. Turn on the ones you sell below, or tick values on the
+        <a href="{{ options_url }}" hx-get="{{ options_url }}" hx-target="#product-tab" hx-swap="outerHTML" hx-push-url="true">Options</a> tab.</span></div>
+  </div>
+  {% endif %}
+
+  <dl class="mini-stats">
+    <div><dt>On sale</dt><dd>{{ selling|length }}</dd><p>variant{{ selling|length|pluralize }} shoppers can pick</p></div>
+    <div><dt>Turned off</dt><dd>{{ turned_off|length }}</dd><p>not sold</p></div>
+    <div class="{% if out_of_stock %}is-danger{% endif %}"><dt>Out of stock</dt><dd>{{ out_of_stock }}</dd><p>on sale but can't be ordered</p></div>
+    <div><dt>Options</dt><dd class="small">{{ option_names|join:" · " }}</dd><p>each variant has one value of each</p></div>
+  </dl>
+
+  {% if selling %}
+  <h3 class="first">On sale <span class="count">{{ selling|length }} variant{{ selling|length|pluralize }}</span></h3>
+  <div class="table-frame">
+    <table class="table variant-table">
+      <thead><tr><th>Variant</th><th class="num">Stock</th><th class="num">Position</th><th>Status</th></tr></thead>
+      <tbody>{% for variant in selling %}{% include "dashboard/includes/variant_row.html" %}{% endfor %}</tbody>
+    </table>
+  </div>
+  {% endif %}
+
+  {% if turned_off %}
+  <details class="off-variants"{% if not selling %} open{% endif %}>
+    <summary><span>Turned off <span class="count">{{ turned_off|length }} variant{{ turned_off|length|pluralize }}, not sold</span></span></summary>
+    <p class="help">Tick a variant to put it back on sale. One whose value isn't ticked on the Options tab can't be sold until it is; it then comes back on by itself, unless staff turned it off.</p>
+    <div class="table-frame">
+      <table class="table variant-table is-off-table">
+        <thead><tr><th>Variant</th><th class="num">Stock</th><th class="num">Position</th><th>Status</th></tr></thead>
+        <tbody>{% for variant in turned_off %}{% include "dashboard/includes/variant_row.html" %}{% endfor %}</tbody>
+      </table>
+    </div>
+  </details>
+  {% endif %}
+  {% endif %}
+
+  <p class="help">Stock is changed on the <a href="{% url 'dashboard:product-stock' code=product.code %}" hx-get="{% url 'dashboard:product-stock' code=product.code %}" hx-target="#product-tab" hx-swap="outerHTML" hx-push-url="true">Stock</a> tab.</p>
+  </div>
+</section>

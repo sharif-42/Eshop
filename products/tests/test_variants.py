@@ -94,6 +94,20 @@ class TestVariantRules:
         assert active == {"M / Crimson", "M / Blue", "M / Green"}  # S no longer offered
         assert VariantService().sync(shirt) == []  # nothing new the second time
 
+    def test_offering_a_value_again_brings_its_variants_back_but_not_those_staff_turned_off(self, shirt):
+        ProductVariant.objects.filter(product=shirt, name="S / Blue").update(is_active=False, off_by_staff=True)
+        size = shirt.product_attributes.get(attribute__name="Size")
+        small = AttributeValue.objects.get(value="S")
+        size.values.remove(small)
+        VariantService().sync(shirt)  # S / Red turned off by the sync
+
+        size.values.add(small)
+        created = VariantService().sync(shirt)
+
+        assert created == []  # the old variants are reused, with their stock
+        active = set(ProductVariant.objects.filter(product=shirt, is_active=True).values_list("name", flat=True))
+        assert active == {"S / Red", "M / Red", "M / Blue"}
+
     def test_removing_every_attribute_brings_the_default_variant_back(self, shirt):
         shirt.product_attributes.all().delete()
 

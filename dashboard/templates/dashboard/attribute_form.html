@@ -1,60 +1,78 @@
 {% extends "dashboard/base.html" %}
-{% block title %}{% if attribute %}{{ attribute.name }}{% else %}New attribute{% endif %}{% endblock %}
+{% block title %}{% if attribute %}{{ attribute.name }}{% else %}New option{% endif %}{% endblock %}
 {% load dashboard_tags %}
 {% block content %}
 <header class="page-header">
   <div>
-    <a class="back-link" href="{% url 'dashboard:attribute-list' %}">{% icon "arrow-left" 16 %}Attributes</a>
-    <h1>{% if attribute %}{{ attribute.name }}{% else %}New attribute{% endif %}</h1>
+    <a class="back-link" href="{% url 'dashboard:attribute-list' %}">{% icon "arrow-left" 16 %}Product options</a>
+    <h1>{% if attribute %}{{ attribute.name }}{% else %}New option{% endif %}</h1>
+    <p class="subtitle">A choice shoppers make, such as Size, and every value they can pick, such as S, M and L. Products then tick the values they sell.</p>
   </div>
 </header>
 <form class="card card-body form form-card" method="post" novalidate>
   {% csrf_token %}
   {% include "dashboard/includes/form_errors.html" %}
-  <div class="form-row">
-    {% include "dashboard/includes/field.html" with field=form.name %}
-    {% include "dashboard/includes/field.html" with field=form.code %}
-    {% include "dashboard/includes/field.html" with field=form.sort_order %}
+  <div class="form-group">
+    <div class="form-row attribute-name-row">
+      {% include "dashboard/includes/field.html" with field=form.name %}
+    </div>
+    <details class="advanced"{% if form.code.errors or form.sort_order.errors %} open{% endif %}>
+      <summary>Advanced: link code and position</summary>
+      <div class="form-row">
+        {% include "dashboard/includes/field.html" with field=form.code %}
+        {% include "dashboard/includes/field.html" with field=form.sort_order %}
+      </div>
+    </details>
   </div>
 
-  <div class="form-group">
-    <h3>Values</h3>
+  <div class="form-group values-group" data-values>
+    <div class="group-head">
+      <div>
+        <h3>Values</h3>
+        <p class="help">Everything any product might sell, one per row; each product ticks its own. Tick "Colour dots" for an option like Colour to show a dot next to each value. Lower positions are shown first.</p>
+      </div>
+      <div class="toggles">
+      <label class="check small-toggle"><input type="checkbox" data-show-swatches{% for value_form in formset %}{% if value_form.swatch.value or value_form.swatch.errors %} checked{% endif %}{% endfor %}> Colour dots</label>
+      <label class="check small-toggle"><input type="checkbox" data-show-codes{% for value_form in formset %}{% if value_form.code.errors %} checked{% endif %}{% endfor %}> Link codes</label>
+      </div>
+    </div>
     {{ formset.management_form }}
     {% for error in formset.non_form_errors %}<p class="notice notice-error" role="alert">{{ error }}</p>{% endfor %}
     <div class="table-frame">
-      <table class="table">
-        <thead><tr><th>Value</th><th>Code</th><th>Swatch</th><th class="num">Order</th><th>Remove</th></tr></thead>
-        <tbody>
+      <table class="table values-table">
+        <thead><tr><th>Value</th><th class="col-code">Link code</th><th class="col-swatch">Colour dot</th><th class="num">Position</th><th class="col-remove"><span class="sr-only">Remove</span></th></tr></thead>
+        <tbody data-value-rows>
           {% for value_form in formset %}
-          <tr>
-            <td>
-              {% for hidden in value_form.hidden_fields %}{{ hidden }}{% endfor %}
-              <label class="sr-only" for="{{ value_form.value.id_for_label }}">Value</label>{{ value_form.value }}
-              {% for error in value_form.value.errors %}<p class="error">{{ error }}</p>{% endfor %}
-              {% for error in value_form.non_field_errors %}<p class="error">{{ error }}</p>{% endfor %}
-            </td>
-            <td>
-              <label class="sr-only" for="{{ value_form.code.id_for_label }}">Code</label>{{ value_form.code }}
-              {% for error in value_form.code.errors %}<p class="error">{{ error }}</p>{% endfor %}
-            </td>
-            <td>
-              <label class="sr-only" for="{{ value_form.swatch.id_for_label }}">Swatch</label>{{ value_form.swatch }}
-              {% for error in value_form.swatch.errors %}<p class="error">{{ error }}</p>{% endfor %}
-            </td>
-            <td class="num">
-              <label class="sr-only" for="{{ value_form.sort_order.id_for_label }}">Order</label>{{ value_form.sort_order }}
-            </td>
-            <td>{% if value_form.instance.pk %}<label class="check">{{ value_form.DELETE }} <span class="sr-only">Remove {{ value_form.instance.value }}</span></label>{% endif %}</td>
-          </tr>
+          {% include "dashboard/includes/attribute_value_row.html" %}
           {% endfor %}
         </tbody>
       </table>
     </div>
-    <p class="help">Leave a row blank to skip it; save to get more blank rows. Codes are filled from the value when left blank. A value a product uses can't be removed.</p>
+    <template data-value-template>{% with value_form=formset.empty_form %}{% include "dashboard/includes/attribute_value_row.html" %}{% endwith %}</template>
+    <div class="values-foot">
+      <button type="button" class="button button-small" data-add-value>{% icon "plus" 16 %}Add a value</button>
+      <span class="help">Empty rows are skipped. A value a product uses can't be removed.</span>
+    </div>
   </div>
 
+  {% if attribute %}
+  <div class="form-group">
+    <h3>Used by</h3>
+    {% if used_by %}
+    <ul class="used-by">
+      {% for product in used_by %}
+      <li><a class="row-title" href="{% url 'dashboard:product-options' code=product.code %}">{{ product.name }}</a>
+        <span class="muted">sells {{ product.offered|join:", " }}</span></li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="help">No product uses {{ attribute.name }} yet. Open a product's <strong>Options</strong> tab and tick the values it comes in.</p>
+    {% endif %}
+  </div>
+  {% endif %}
+
   <div class="form-actions">
-    <button type="submit" class="button button-primary">{% if attribute %}Save{% else %}Create attribute{% endif %}</button>
+    <button type="submit" class="button button-primary">{% if attribute %}Save{% else %}Create option{% endif %}</button>
     <a class="button" href="{% url 'dashboard:attribute-list' %}">Cancel</a>
   </div>
 </form>

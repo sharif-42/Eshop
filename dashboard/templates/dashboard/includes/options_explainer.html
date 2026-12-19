@@ -1,0 +1,25 @@
+{% load dashboard_tags %}
+{# How options work, in three pictures. `here` marks the step of the page it is shown on: "options" or "product". #}
+<details class="explainer"{% if open %} open{% endif %}>
+  <summary>{% icon "layers" 16 %}How product options work</summary>
+  <ol class="explainer-steps">
+    <li{% if here == "options" %} class="is-here"{% endif %}>
+      <span class="step-no">1</span>
+      <strong>Make an option once</strong>
+      <span class="explainer-text">On the <a href="{% url 'dashboard:attribute-list' %}">Product options</a> page, list every value the shop uses.</span>
+      <div class="example"><span class="example-label">Size</span><span class="mini-chip">S</span><span class="mini-chip">M</span><span class="mini-chip">L</span><span class="mini-chip">XL</span></div>
+    </li>
+    <li{% if here == "product" %} class="is-here"{% endif %}>
+      <span class="step-no">2</span>
+      <strong>Pick what a product sells</strong>
+      <span class="explainer-text">On a product's Options tab, tick only the values that product comes in.</span>
+      <div class="example"><span class="example-label">T-shirt</span><span class="mini-chip is-on">S</span><span class="mini-chip is-on">M</span><span class="mini-chip">L</span><span class="mini-chip">XL</span></div>
+    </li>
+    <li>
+      <span class="step-no">3</span>
+      <strong>Variants are made for you</strong>
+      <span class="explainer-text">One per ticked value (or combination). Each has its own stock; shoppers pick one.</span>
+      <div class="example example-rows"><span>T-shirt · S <em>stock 0</em></span><span>T-shirt · M <em>stock 0</em></span></div>
+    </li>
+  </ol>
+</details>

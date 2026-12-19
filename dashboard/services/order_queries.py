@@ -1,4 +1,5 @@
 import re
+from decimal import Decimal
 from datetime import timedelta
 from uuid import UUID
 
@@ -7,6 +8,7 @@ from django.db.models import CharField, Count, Q, Sum
 from django.db.models.functions import Cast
 from django.utils import timezone
 
+from common.margins import margin
 from orders.constants import STATUS_TRANSITIONS, OrderStatus
 from orders.models import Order, OrderStatusChange
 
@@ -65,6 +67,28 @@ class OrderQueries:
     @staticmethod
     def items(order):
         return list(order.items.all())
+
+    @staticmethod
+    def profit(order, items):
+        """
+        Sales (turnover) and profit of an order's goods. Lines with no purchase price copied at checkout
+        are left out of the cost and profit, and counted in ``missing``. The delivery charge is not sales:
+        it pays for the delivery.
+        """
+        known = [item for item in items if item.unit_cost is not None]
+        for item in known:
+            item.margin = margin(item.unit_price, item.unit_cost)
+        covered = sum((item.line_total for item in known), Decimal("0"))
+        cost = sum((item.unit_cost * item.quantity for item in known), Decimal("0"))
+        result = margin(covered, cost) if known else None
+        return {
+            "sales": order.subtotal,
+            "cost": cost if known else None,
+            "profit": result.profit if result else None,
+            "percent": result.percent if result else None,
+            "missing": len(items) - len(known),
+            "cancelled": order.status == OrderStatus.CANCELLED,
+        }
 
     @staticmethod
     def timeline(order):

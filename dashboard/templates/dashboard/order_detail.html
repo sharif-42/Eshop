@@ -51,7 +51,7 @@
                 {% if item.product %}<a class="row-title" href="{% url 'dashboard:product-detail' code=item.product.code %}">{{ item.product_name }}</a>{% else %}<span class="row-title">{{ item.product_name }}</span>{% endif %}
                 <span class="code">{% if item.variant_name %}{{ item.variant_name }} · {% endif %}{{ item.variant_code|default:item.product_code }}</span>
               </td>
-              <td class="num">{{ item.unit_price|taka }}</td>
+              <td class="num">{{ item.unit_price|taka }}{% if item.unit_cost is not None %}<span class="cell-note muted">cost {{ item.unit_cost|taka }}</span>{% endif %}</td>
               <td class="num">{{ item.quantity }}</td>
               <td class="num">{{ item.line_total|taka }}</td>
             </tr>
@@ -63,6 +63,23 @@
             <tr class="total-row"><td colspan="3" class="num">Total</td><td class="num">{{ order.total|taka }}</td></tr>
           </tfoot>
         </table>
+      </div>
+    </section>
+
+    <section class="card section" aria-labelledby="profit-title">
+      <div class="card-header"><div><h2 id="profit-title">Sales and profit</h2><p class="subtitle">From the prices and purchase prices copied at checkout. Staff only.</p></div></div>
+      <div class="card-body">
+        {% if profit.cancelled %}<p class="notice notice-error">Cancelled: nothing was sold, so this order brings no sales or profit.</p>{% endif %}
+        <dl class="mini-stats profit-stats{% if profit.cancelled %} is-void{% endif %}">
+          <div><dt>Sales (turnover)</dt><dd>{{ profit.sales|taka }}</dd><p>The goods, without delivery</p></div>
+          <div><dt>Cost of goods</dt><dd>{% if profit.cost is not None %}{{ profit.cost|taka }}{% else %}–{% endif %}</dd><p>Purchase price × quantity</p></div>
+          <div class="{% if profit.profit is not None and profit.profit < 0 %}is-danger{% elif profit.profit is not None %}is-sale{% endif %}">
+            <dt>Gross profit</dt><dd>{% if profit.profit is not None %}{{ profit.profit|taka }}{% else %}–{% endif %}</dd>
+            <p>{% if profit.percent is not None %}{{ profit.percent }}% margin{% else %}No purchase prices{% endif %}</p>
+          </div>
+          <div><dt>Delivery charge</dt><dd>{{ order.delivery_charge|taka }}</dd><p>Collected for delivery, not counted as sales</p></div>
+        </dl>
+        {% if profit.missing %}<p class="help">{{ profit.missing }} line{{ profit.missing|pluralize }} had no purchase price at checkout, so {% if profit.missing == 1 %}it is{% else %}they are{% endif %} left out of the cost and profit.</p>{% endif %}
       </div>
     </section>
 

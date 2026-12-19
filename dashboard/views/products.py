@@ -1,3 +1,4 @@
+from datetime import date, timedelta
 from decimal import Decimal
 
 from django.contrib import messages
@@ -9,6 +10,7 @@ from django.views import View
 
 from catalogs.services import CatalogService
 from common.dates import shop_today
+from common.margins import margin
 from dashboard.forms import (
     ImageForm,
     ImageUploadForm,
@@ -26,6 +28,7 @@ from dashboard.services import ProductQueries
 from dashboard.services.product_queries import ProductStatus, StockLevel
 from inventory.services import StockService
 from prices.services import PriceService
+from prices.validators import day_label
 from products.services import ProductEditService
 
 
@@ -109,7 +112,8 @@ class ProductPageMixin(StaffRequiredMixin):
         # section: (label, URL name of the tab, template)
         "details": ("Details", "product-detail", "dashboard/partials/product_details.html"),
         "catalogs": ("Catalogs", "product-catalogs", "dashboard/partials/product_catalogs.html"),
-        "options": ("Options and variants", "product-options", "dashboard/partials/product_options.html"),
+        "options": ("Options", "product-options", "dashboard/partials/product_options.html"),
+        "variants": ("Variants", "product-variants", "dashboard/partials/product_variants.html"),
         "stock": ("Stock", "product-stock", "dashboard/partials/product_stock.html"),
         "images": ("Images", "image-upload", "dashboard/partials/product_images.html"),
         "prices": ("Prices", "price-create", "dashboard/partials/product_prices.html"),
@@ -151,18 +155,56 @@ class ProductPageMixin(StaffRequiredMixin):
 
     def options_context(self, product, queries, today, overrides):
         picks = queries.option_picks(product)
+        attributes = queries.attributes_with_values()
         variants = queries.variants(product, has_options=bool(picks))
         return {
-            "options_form": OptionsForm(attributes=queries.attributes_with_values(), initial={
+            "options_form": OptionsForm(attributes=attributes, initial={
                 f"attribute_{attribute_id}": list(value_ids) for attribute_id, value_ids in picks.items()}),
+            "any_values": any(attribute.values.all() for attribute in attributes),
             "has_options": bool(picks),
-            "variants": variants,
             "variants_on": sum(1 for variant in variants if variant.is_active),
         }
 
+    def variants_context(self, product, queries, today, overrides):
+        picks = queries.option_picks(product)
+        variants = queries.variants(product, has_options=bool(picks))
+        offered = {value_id for value_ids in picks.values() for value_id in value_ids}
+        variant_values = queries.variant_values(product)
+        option_names = queries.option_names_by_id(product)
+        for variant in variants:
+            values = variant_values.get(variant.pk, [])
+            variant.off_reason = self.off_reason(variant, picks, offered, {value_id for value_id, _, _ in values})
+            # What keeps it from being sold: values no longer ticked, and options added after it was made.
+            variant.missing_values = [name for value_id, _, name in values if value_id not in offered]
+            covered = {attribute_id for _, attribute_id, _ in values}
+            variant.missing_options = [name for attribute_id, name in option_names.items() if attribute_id not in covered]
+        selling = [variant for variant in variants if variant.is_active]
+        turned_off = [variant for variant in variants if not variant.is_active]
+        return {
+            "has_options": bool(picks),
+            "variants": variants,
+            "selling": selling,
+            "turned_off": turned_off,
+            "out_of_stock": sum(1 for variant in selling if product.track_stock and not product.pre_order
+                                and variant.stock <= 0),
+            "low_stock_threshold": queries.low_stock_threshold(),
+            "option_names": queries.option_names(product),
+        }
+
+    @staticmethod
+    def off_reason(variant, picks, offered, value_ids):
+        """Why a variant is off: "default" (from before options), "not_offered" (a value was taken away) or "staff"."""
+        if variant.is_active:
+            return None
+        if variant.is_default:
+            return "default"
+        complete = len(value_ids) == len(picks) and value_ids <= offered
+        return "staff" if complete else "not_offered"
+
     def stock_context(self, product, queries, today, overrides):
         stock_form = overrides.pop("stock_form", None)
-        variants = queries.variants(product, has_options=bool(queries.option_picks(product)))
+        has_options = bool(queries.option_picks(product))
+        variants = queries.variants(product, has_options=has_options)
         for variant in variants:
             matches = stock_form is not None and stock_form.variant.pk == variant.pk
             variant.stock_form = stock_form if matches else StockChangeForm(
@@ -170,9 +212,14 @@ class ProductPageMixin(StaffRequiredMixin):
         threshold = queries.low_stock_threshold()
         movements = queries.recent_movements(product)
         selling = [variant for variant in variants if variant.is_active]
+        turned_off = [variant for variant in variants if not variant.is_active]
         return {
             "variants": variants,
-            "hidden_stock": list(ProductEditService.inactive_variants_with_stock(product)),
+            "has_options": has_options,
+            "selling": selling,
+            "turned_off": turned_off,
+            "off_units": sum(max(variant.stock, 0) for variant in turned_off),
+            "off_with_stock": sum(1 for variant in turned_off if variant.stock > 0),
             "movements": movements,
             "low_stock_threshold": threshold,
             "stock_figures": {
@@ -211,18 +258,24 @@ class ProductPageMixin(StaffRequiredMixin):
                     initial={"day": first_day, "valid_until": price.valid_until})
                 price.change_first_day = first_day
             price.days = (price.valid_until - price.valid_from).days + 1
+            price.margin = margin(price.amount, product.purchase_price)
             if product.default_price:
                 price.change = round((price.amount - product.default_price) / product.default_price * 100)
                 price.off = -price.change  # shown as "13% off" when the window is cheaper
-        # On now first, then what's coming by date, then the past (latest first) and windows turned off.
-        rank = {"current": 0, "scheduled": 1, "ended": 2, "off": 3}
-        prices.sort(key=lambda price: (rank[price.state], price.valid_from.toordinal() * (1 if price.state == "scheduled" else -1)))
+        # Three states in the list: active (on now), scheduled, then inactive (over or turned off), latest first.
+        for price in prices:
+            price.list_state = {"current": "active", "scheduled": "scheduled"}.get(price.state, "inactive")
+        active = sorted((price for price in prices if price.editable), key=lambda price: price.valid_from)
+        inactive = sorted((price for price in prices if not price.editable),
+                          key=lambda price: (price.valid_from, price.pk), reverse=True)
         current = next((price for price in prices if price.state == "current"), None)
         if current:
             current.days_left = (current.valid_until - today).days + 1
         upcoming = sorted((price for price in prices if price.state == "scheduled"), key=lambda price: price.valid_from)
-        return {"prices": prices, "current_window": current, "next_window": upcoming[0] if upcoming else None,
-                "price_form": PriceForm(initial={"valid_from": today})}
+        return {"usual_margin": margin(product.default_price, product.purchase_price),
+                "current_margin": margin(current.amount, product.purchase_price) if current else None,
+                "prices": prices, "price_list": active + inactive, "current_window": current, "next_window": upcoming[0] if upcoming else None,
+                "price_form": PriceForm(initial={"valid_from": queries.next_free_day(product, today)})}
 
     def render_tab(self, request, product, section, **overrides):
         """A tab: htmx gets the tabs and the section, to swap in; anything else the whole page."""
@@ -262,6 +315,10 @@ class ProductDetailView(ProductTabMixin, View):
 
 class ProductStockView(ProductTabMixin, View):
     section = "stock"
+
+
+class ProductVariantsView(ProductTabMixin, View):
+    section = "variants"
 
 
 class ProductDetailsView(ProductPageMixin, View):
@@ -311,17 +368,17 @@ class VariantUpdateView(ProductPageMixin, View):
             raise Http404("No such variant.")
         form = VariantForm(request.POST)
         if not form.is_valid():
-            return self.respond(request, product, "options", error=True, notice="Enter a whole number for the order.")
+            return self.respond(request, product, "variants", error=True, notice="Enter a whole number for the order.")
         applied = self.service_class().update_variant(variant, form.cleaned_data["is_active"],
                                                       form.cleaned_data["sort_order"])
         if not applied and variant.is_active:
-            return self.respond(request, product, "options", error=True,
+            return self.respond(request, product, "variants", error=True,
                                 notice="A product without options keeps its one variant on. "
                                        "Turn the product off in Details instead.")
         if not applied:
-            return self.respond(request, product, "options", error=True,
+            return self.respond(request, product, "variants", error=True,
                                 notice=f"{variant.code} can't be turned on: its values are no longer offered.")
-        return self.respond(request, product, "options", notice=f"Saved {variant.name or variant.code}.")
+        return self.respond(request, product, "variants", notice=f"Saved {variant.name or variant.code}.")
 
 
 class StockChangeView(ProductPageMixin, View):
@@ -417,13 +474,43 @@ class PriceCreateView(ProductTabMixin, View):
         if form.is_valid():
             data = form.cleaned_data
             try:
-                self.price_service_class().add_price(product, data["amount"], data["valid_from"],
-                                                     data["valid_until"], request.user)
-                return self.respond(request, product, "prices", notice="Price added.")
+                _, changes = self.price_service_class().add_price_over(
+                    product, data["amount"], data["valid_from"], data["valid_until"], request.user)
+                notice = "Price added." + (" Prices sharing its days were adjusted." if changes else "")
+                return self.respond(request, product, "prices", notice=notice)
             except ValidationError as error:
                 form.add_error(None, error.messages)
         return self.respond(request, product, "prices", error=True, price_form=form, notice="Price not added.",
                             open_dialog="price-add")
+
+
+class PricePlanView(ProductPageMixin, View):
+    """What adding a price for the given days would do to the others: shown in the add dialog before saving."""
+    price_service_class = PriceService
+
+    def get(self, request, code):
+        product = self.load_product(code)
+        # The add, edit and change-from dialogs name their fields differently (prefixes, "day").
+        valid_from = self.day(request.GET, ("valid_from", "day"))
+        valid_until = self.day(request.GET, ("valid_until",))
+        context = {"changes": [], "error": "", "skip": request.GET.get("skip")}
+        if valid_from and valid_until and valid_from <= valid_until:
+            try:
+                changes = self.price_service_class().plan_price(product, valid_from, valid_until)
+                context["changes"] = [change for change in changes if str(change.price.pk) != context["skip"]]
+            except ValidationError as error:
+                context["error"] = " ".join(error.messages)
+        return render(request, "dashboard/includes/price_plan.html", context)
+
+    @staticmethod
+    def day(params, names):
+        for key, value in params.items():
+            if key.rsplit("-", 1)[-1] in names:
+                try:
+                    return date.fromisoformat(value)
+                except ValueError:
+                    return None
+        return None
 
 
 class PriceUpdateView(ProductPageMixin, View):
@@ -468,7 +555,7 @@ class PriceChangeView(ProductPageMixin, View):
                 self.price_service_class().change_price_from(price, data["day"], data["amount"],
                                                              data["valid_until"], request.user)
                 return self.respond(request, product, "prices",
-                                    notice=f"New price from {data['day']:%-d %b %Y}; the one before ends the day before.")
+                                    notice=f"New price from {day_label(data['day'])}; the one before now ends the day before.")
             except ValidationError as error:
                 form.add_error(None, error.messages)
         return self.respond(request, product, "prices", error=True, change_forms={price.pk: form},

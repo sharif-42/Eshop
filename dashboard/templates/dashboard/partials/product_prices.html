@@ -6,16 +6,26 @@
   <div class="card-body">
   {% include "dashboard/includes/notice.html" %}
 
-  <dl class="mini-stats">
+  <dl class="mini-stats mini-stats-5">
     <div{% if current_window %} class="is-sale"{% endif %}>
       <dt>Price now</dt>
       <dd>{{ current_price|taka }}</dd>
-      <p>{% if current_window %}A set price{% if current_window.off > 0 %}, {{ current_window.off }}% off{% endif %}{% else %}The usual price{% endif %}</p>
+      <p>{% if current_window %}A set price{% if current_window.off > 0 %}, {{ current_window.off }}% off{% endif %}{% else %}The usual price{% endif %}{% with m=current_margin|default:usual_margin %}{% if m %} · {% include "dashboard/includes/margin.html" with m=m short=True %}{% endif %}{% endwith %}</p>
     </div>
     <div>
       <dt>Usual price</dt>
       <dd>{{ product.default_price|taka }}</dd>
-      <p><a href="{% url 'dashboard:product-detail' code=product.code %}">Change in Details</a></p>
+      <p>{% if usual_margin %}{% include "dashboard/includes/margin.html" with m=usual_margin short=True %} · {% endif %}<a href="{% url 'dashboard:product-detail' code=product.code %}">Change in Details</a></p>
+    </div>
+    <div{% if product.purchase_price is None %} class="is-warn"{% endif %}>
+      <dt>Purchase price</dt>
+      {% if product.purchase_price is not None %}
+      <dd>{{ product.purchase_price|taka }}</dd>
+      <p>What a unit costs the shop · <a href="{% url 'dashboard:product-detail' code=product.code %}">Change in Details</a></p>
+      {% else %}
+      <dd class="small">Not set</dd>
+      <p>Needed for margins · <a href="{% url 'dashboard:product-detail' code=product.code %}">Add in Details</a></p>
+      {% endif %}
     </div>
     <div>
       <dt>Set price today</dt>
@@ -37,19 +47,19 @@
     </div>
   </dl>
 
-
-  {% if prices %}
+  {% if price_list %}
   <div class="table-frame">
     <table class="table price-table">
       <thead>
-        <tr><th>Status</th><th class="num">Price</th><th class="num">vs usual</th><th>Valid from</th><th>Valid to</th><th class="num">Length</th><th class="col-actions">Actions</th></tr>
+        <tr><th>Status</th><th class="num">Price</th><th class="num">vs usual</th><th class="num">Margin</th><th>Valid from</th><th>Valid to</th><th class="num">Length</th><th class="col-actions">Actions</th></tr>
       </thead>
       <tbody>
-        {% for price in prices %}
-        <tr class="{% if not price.is_active %}is-off{% elif price.state == 'current' %}is-current{% endif %}">
-          <td><span class="status status-{{ price.state }}">{% if price.state == "current" %}On now{% else %}{{ price.state|capfirst }}{% endif %}</span></td>
+        {% for price in price_list %}
+        <tr class="{% if price.list_state == 'active' %}is-current{% elif price.list_state == 'inactive' %}is-past{% endif %}">
+          <td><span class="status status-{{ price.list_state }}">{{ price.list_state|capfirst }}</span></td>
           <td class="num"><strong>{{ price.amount|taka }}</strong></td>
           <td class="num">{% if price.change is None %}<span class="muted">–</span>{% elif price.change < 0 %}<span class="change-down">{{ price.off }}% off</span>{% elif price.change > 0 %}<span class="change-up">+{{ price.change }}%</span>{% else %}<span class="muted">same</span>{% endif %}</td>
+          <td class="num">{% if price.margin %}{% include "dashboard/includes/margin.html" with m=price.margin %}{% else %}<span class="muted">–</span>{% endif %}</td>
           <td class="nowrap">{{ price.valid_from|date:"j M Y" }}</td>
           <td class="nowrap">{{ price.valid_until|date:"j M Y" }}</td>
           <td class="num">{{ price.days }} day{{ price.days|pluralize }}</td>
@@ -63,7 +73,7 @@
                   data-confirm-title="Turn off this price?" data-confirm-button="Turn off" data-confirm-tone="warn">
               {% csrf_token %}<button type="submit" class="icon-button" aria-label="Turn off the price from {{ price.valid_from|date:'j M Y' }}" title="Turn off">{% icon "power" 16 %}</button>
             </form>
-            {% else %}<span class="muted" title="{% if price.is_active %}Ended prices can't be changed{% else %}Turned off{% endif %}">–</span>{% endif %}
+            {% else %}<span class="muted">–</span>{% endif %}
           </div></td>
         </tr>
         {% endfor %}
@@ -71,8 +81,9 @@
     </table>
   </div>
   {% else %}
-  <p class="empty-note">{% icon "clock" %}<span>No set prices yet. Use Add price for a sale or a price change on some days.</span></p>
+  <p class="empty-note">{% icon "clock" %}<span>No set prices yet, so the product sells at its usual price, {{ product.default_price|taka }}. Use Add price for a sale or a price change on some days.</span></p>
   {% endif %}
+
 
 
   {% with form=price_form %}
@@ -81,7 +92,7 @@
     <p class="lead">{{ product.name }} · usually {{ product.default_price|taka }}</p>
     <form method="post" action="{% url 'dashboard:price-create' code=product.code %}" novalidate
           hx-post="{% url 'dashboard:price-create' code=product.code %}" hx-target="#prices" hx-swap="outerHTML"
-          data-price-form data-reset-on-close data-usual="{{ product.default_price|default:'' }}">
+          data-price-form data-reset-on-close data-usual="{{ product.default_price|default:'' }}" data-cost="{{ product.purchase_price|default:'' }}">
       {% csrf_token %}
       {% include "dashboard/includes/form_errors.html" %}
       <div class="field{% if form.amount.errors %} has-error{% endif %}">
@@ -109,6 +120,7 @@
       <div class="quick-amounts length-chips" aria-label="How many days">
         <button type="button" class="chip" data-days="1">1 day</button><button type="button" class="chip" data-days="7">1 week</button><button type="button" class="chip" data-days="14">2 weeks</button><button type="button" class="chip" data-days="30">30 days</button>
       </div>
+      <div class="plan-slot" id="price-add-plan" hx-get="{% url 'dashboard:price-plan' code=product.code %}" hx-trigger="change from:closest form" hx-include="closest form" hx-target="this" aria-live="polite"></div>
       <p class="price-summary dialog-summary" data-price-summary aria-live="polite"></p>
       <div class="form-actions">
         <button type="button" class="button" data-close>Cancel</button>
@@ -126,7 +138,7 @@
     <p class="lead">Now {{ price.amount|taka }} from {{ price.valid_from|date:"j M Y" }} to {{ price.valid_until|date:"j M Y" }}. It will end the day before the date you pick, and the new price starts that day.</p>
     <form method="post" action="{% url 'dashboard:price-change-from' code=product.code price_id=price.pk %}" novalidate
           hx-post="{% url 'dashboard:price-change-from' code=product.code price_id=price.pk %}" hx-target="#prices" hx-swap="outerHTML"
-          data-change-form data-old-amount="{{ price.amount }}" data-old-from="{{ price.valid_from|date:'Y-m-d' }}" data-usual="{{ product.default_price|default:'' }}">
+          data-change-form data-cost="{{ product.purchase_price|default:'' }}" data-old-amount="{{ price.amount }}" data-old-from="{{ price.valid_from|date:'Y-m-d' }}" data-usual="{{ product.default_price|default:'' }}">
       {% csrf_token %}
       {% include "dashboard/includes/form_errors.html" %}
       <div class="field-pair">
@@ -145,6 +157,8 @@
       {% include "dashboard/includes/field.html" with field=form.valid_until %}
       <p class="help field-note">Keep {{ price.valid_until|date:"j M Y" }} to run to the old end, or pick another last day.</p>
       <ol class="change-preview" data-change-preview aria-live="polite"></ol>
+      <div class="plan-slot" id="change-{{ price.pk }}-plan" hx-get="{% url 'dashboard:price-plan' code=product.code %}?skip={{ price.pk }}" hx-trigger="change from:closest form" hx-include="closest form" hx-target="this" aria-live="polite"></div>
+
       <div class="form-actions">
         <button type="button" class="button" data-close>Cancel</button>
         <button type="submit" class="button button-primary">Change price</button>
@@ -161,7 +175,7 @@
     <p class="lead">Prices aren't changed once set. Saving adds a new price and turns this one off; it stays in the list.</p>
     <form method="post" action="{% url 'dashboard:price-update' code=product.code price_id=price.pk %}" novalidate
           hx-post="{% url 'dashboard:price-update' code=product.code price_id=price.pk %}" hx-target="#prices" hx-swap="outerHTML"
-          data-price-form data-usual="{{ product.default_price|default:'' }}">
+          data-price-form data-usual="{{ product.default_price|default:'' }}" data-cost="{{ product.purchase_price|default:'' }}">
       {% csrf_token %}
       {% include "dashboard/includes/form_errors.html" %}
       <div class="field{% if form.amount.errors %} has-error{% endif %}">
@@ -181,6 +195,7 @@
           {% for error in form.valid_until.errors %}<p class="error">{{ error }}</p>{% endfor %}
         </div>
       </div>
+      <div class="plan-slot" id="price-{{ price.pk }}-plan" hx-get="{% url 'dashboard:price-plan' code=product.code %}?skip={{ price.pk }}" hx-trigger="change from:closest form" hx-include="closest form" hx-target="this" aria-live="polite"></div>
       <p class="price-summary dialog-summary" data-price-summary aria-live="polite"></p>
       <div class="form-actions">
         <button type="button" class="button" data-close>Cancel</button>

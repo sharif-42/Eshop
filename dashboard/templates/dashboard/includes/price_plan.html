@@ -1,0 +1,18 @@
+{% load dashboard_tags %}{# What a new price does to the others (PriceService.plan_price), before saving. #}
+{% if error %}
+<p class="plan plan-error">{% icon "alert" 16 %}<span>{{ error }}</span></p>
+{% elif changes %}
+<div class="plan">
+  <p class="plan-title">{% icon "alert" 16 %}<span>Saving also changes {% if changes|length == 1 %}this price{% else %}these prices{% endif %}:</span></p>
+  <ul>
+    {% for change in changes %}
+    {% with price=change.price %}
+    <li>
+      <strong>{{ price.amount|taka }}</strong> ({{ price.valid_from|date:"j M Y" }} – {{ price.valid_until|date:"j M Y" }})
+      {% if change.action == "shorten" %}now ends on <strong>{{ change.ends|date:"j M Y" }}</strong>{% else %}is turned off: the new price starts on or before its first day{% endif %}{% if change.rest %}, and comes back from <strong>{{ change.rest.0|date:"j M Y" }}</strong> to {{ change.rest.1|date:"j M Y" }}{% endif %}.
+    </li>
+    {% endwith %}
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}

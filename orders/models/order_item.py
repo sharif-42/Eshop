@@ -22,6 +22,10 @@ class OrderItem(models.Model):
     variant_code = models.CharField(max_length=128, blank=True, default="")
     variant_name = models.CharField(max_length=255, blank=True, default="", help_text=_('e.g. "M / Red"; empty for a product without options.'))
     unit_price = models.DecimalField(max_digits=12, decimal_places=5, help_text=_("Price at checkout."))
+    unit_cost = models.DecimalField(
+        max_digits=12, decimal_places=2, null=True, blank=True,
+        help_text=_("The product's purchase price at checkout; empty when none was set. Staff only."),
+    )
     quantity = models.PositiveIntegerField(validators=[MinValueValidator(1)])
     line_total = models.DecimalField(max_digits=16, decimal_places=5)
 

@@ -11,6 +11,7 @@
   <h3>Price and dates</h3>
   <div class="form-row">
     {% include "dashboard/includes/field.html" with field=form.default_price %}
+    {% include "dashboard/includes/field.html" with field=form.purchase_price %}
     {% include "dashboard/includes/field.html" with field=form.valid_from %}
     {% include "dashboard/includes/field.html" with field=form.valid_until %}
   </div>

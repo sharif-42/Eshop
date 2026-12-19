@@ -1,11 +1,24 @@
 {% load dashboard_tags %}
 <section class="card section" id="options" aria-labelledby="options-title">
-  <div class="card-header"><div><h2 id="options-title">Options and variants</h2><p class="subtitle">Tick the values this product is sold in. Saving creates a variant, with stock 0, for every new combination.</p></div></div>
+  <div class="card-header">
+    <div><h2 id="options-title">Options</h2>
+      <p class="subtitle">Does this product come in sizes, colours or other choices? Pick them here and shoppers choose one before adding it to the cart.</p></div>
+    <a class="button button-small" href="{% url 'dashboard:attribute-list' %}">{% icon "settings" 16 %}Manage product options</a>
+  </div>
   <div class="card-body">
   {% include "dashboard/includes/notice.html" %}
+  {% include "dashboard/includes/options_explainer.html" with here="product" open=has_options|yesno:",1" %}
 
   {% with form=options_form %}
-  {% if form.attributes %}
+  <h3 class="first">Which values does this product come in?</h3>
+  {% if not form.attributes %}
+  <div class="empty-note">{% icon "tag" %}<span>The shop has no product options yet, so this product is sold as a single item. To sell it in sizes, colours and the like, make an option such as Size first.</span>
+    <a class="button button-small" href="{% url 'dashboard:attribute-new' %}">{% icon "plus" 16 %}Make an option</a></div>
+  {% elif not any_values %}
+  <div class="empty-note">{% icon "tag" %}<span>{% for attribute in form.attributes %}{{ attribute.name }}{% if not forloop.last %}{% if forloop.revcounter == 2 %} and {% else %}, {% endif %}{% endif %}{% endfor %} {{ form.attributes|length|pluralize:"has,have" }} no values yet, so there is nothing to pick. Add values such as S, M, L, then come back here.</span>
+    <a class="button button-small" href="{% url 'dashboard:attribute-edit' code=form.attributes.0.code %}">{% icon "plus" 16 %}Add values</a></div>
+  {% else %}
+  <p class="help step-help">Tick only the values this product is sold in; leave an option untouched if it doesn't apply. The list of values comes from <a href="{% url 'dashboard:attribute-list' %}">Product options</a>.</p>
   <form class="options-box" method="post" action="{% url 'dashboard:product-options' code=product.code %}" data-options-form
         hx-post="{% url 'dashboard:product-options' code=product.code %}" hx-target="#options" hx-swap="outerHTML">
     {% csrf_token %}
@@ -16,58 +29,33 @@
       <div class="chips">
         {% for choice in field %}
         <label class="chip" for="{{ choice.id_for_label }}">{{ choice.tag }}{% with value=choice.data.value.instance %}{% if value.swatch %}<span class="swatch" style="background: {{ value.swatch }}"></span>{% endif %}{{ value.value }}{% endwith %}</label>
-        {% empty %}<span class="help">No values yet.</span>
+        {% empty %}<span class="help">No values yet. <a href="{% url 'dashboard:attribute-edit' code=attribute.code %}">Add {{ attribute.name|lower }} values</a></span>
         {% endfor %}
       </div>
     </fieldset>
     {% endfor %}
     <div class="form-actions">
-      <button type="submit" class="button button-primary">Save options</button>
+      <button type="submit" class="button button-primary">Save choices</button>
       <span class="combinations" data-combinations aria-live="polite"></span>
     </div>
+    <div class="variant-preview" data-variant-preview hidden>
+      <p class="help">Variants after saving <span class="muted">(new ones start with stock 0)</span></p>
+      <div class="chips chips-static" data-variant-names></div>
+    </div>
   </form>
-  {% else %}
-  <div class="empty-note">{% icon "tag" %}<span>No attributes yet, so this product is sold as a single item. To sell it in sizes, colours and the like, add those first.</span>
-    <a class="button button-small" href="{% url 'dashboard:attribute-new' %}">{% icon "plus" 16 %}Add an attribute</a></div>
   {% endif %}
   {% endwith %}
 
-  <h3>Variants <span class="count">{{ variants_on }} of {{ variants|length }} on sale</span></h3>
-  {% if not has_options %}<p class="help">Without options the product is sold as this one variant.</p>{% endif %}
-  <div class="table-frame">
-    <table class="table">
-      <thead>
-        <tr>
-          <th>Variant</th>
-          <th class="num">Order</th>
-          <th>On sale</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for variant in variants %}
-        <tr class="{% if not variant.is_active %}is-off{% endif %}"
-            hx-post="{% url 'dashboard:variant-update' code=product.code variant_code=variant.code %}"
-            hx-trigger="change" hx-include="this" hx-target="#options" hx-swap="outerHTML">
-          <td>
-            <span class="row-title">{% if variant.is_default %}{% if has_options %}Without options{% else %}The product{% endif %}{% else %}{{ variant.name }}{% endif %}</span>
-            <span class="code">{{ variant.code }}</span>
-          </td>
-          <td class="num">
-            <label class="sr-only" for="variant-{{ variant.pk }}-order">Order of {{ variant.name|default:variant.code }}</label>
-            <input type="number" id="variant-{{ variant.pk }}-order" name="sort_order" value="{{ variant.sort_order }}" step="1">
-          </td>
-          <td>
-            {% if variant.is_default and not has_options %}
-            <input type="hidden" name="is_active" value="on"><span class="muted">Always</span>
-            {% else %}
-            <label class="check"><input type="checkbox" id="variant-{{ variant.pk }}-active" name="is_active"{% if variant.is_active %} checked{% endif %}> <span>{% if variant.is_active %}Yes{% else %}No{% endif %}</span></label>
-            {% endif %}
-          </td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
+  {% if has_options %}
+  <a class="next-step" href="{% url 'dashboard:product-variants' code=product.code %}" hx-get="{% url 'dashboard:product-variants' code=product.code %}" hx-target="#product-tab" hx-swap="outerHTML" hx-push-url="true">
+    {% icon "layers" %}<span><strong>{{ variants_on }} variant{{ variants_on|pluralize }} on sale</strong> Turn variants on or off and set their order on the Variants tab.</span>{% icon "chevron-right" 16 %}
+  </a>
+  {% else %}
+  <div class="single-variant">
+    {% icon "package" %}
+    <div><strong>Sold as one item</strong>
+      <span>Nothing is ticked, so shoppers add it to the cart without picking anything. Tick values above to sell it in variants.</span></div>
   </div>
-  <p class="help">Each variant's stock is set on the <a href="{% url 'dashboard:product-stock' code=product.code %}" hx-get="{% url 'dashboard:product-stock' code=product.code %}" hx-target="#product-tab" hx-swap="outerHTML" hx-push-url="true">Stock</a> tab.</p>
+  {% endif %}
   </div>
 </section>
