@@ -1,0 +1,17 @@
+{# The product the promotion opens: the ticked one first, then the search results. Swapped by the search box. #}
+<div id="promotion-products" aria-live="polite">
+  {% if selected_product %}
+  <label class="reason-choice">
+    <input type="radio" name="product" value="{{ selected_product.code }}" checked>
+    <span><strong>{{ selected_product.name }}</strong><small class="code">{{ selected_product.code }}</small></span>
+  </label>
+  {% endif %}
+  {% for product in candidates %}
+  <label class="reason-choice">
+    <input type="radio" name="product" value="{{ product.code }}">
+    <span><strong>{{ product.name }}</strong><small class="code">{{ product.code }}</small></span>
+  </label>
+  {% empty %}
+  {% if search %}<p class="help">No products match “{{ search }}”.</p>{% elif not selected_product %}<p class="help">Search for the product, then tick it.</p>{% endif %}
+  {% endfor %}
+</div>

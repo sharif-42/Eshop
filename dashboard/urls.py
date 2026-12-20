@@ -1,6 +1,6 @@
 from django.urls import path
 
-from dashboard.views import attributes, auth, catalogs, customers, delivery, home, orders, products, reviews, staff, stock
+from dashboard.views import attributes, auth, catalogs, customers, delivery, home, orders, products, promotions, reviews, staff, stock
 
 app_name = "dashboard"
 
@@ -66,6 +66,11 @@ urlpatterns = [
          name="catalog-image-move"),
     path("catalogs/<str:code>/images/<int:image_id>/delete/", catalogs.CatalogImageDeleteView.as_view(),
          name="catalog-image-delete"),
+
+    path("promotions/", promotions.PromotionListView.as_view(), name="promotion-list"),
+    path("promotions/new/", promotions.PromotionCreateView.as_view(), name="promotion-new"),
+    path("promotions/<str:code>/", promotions.PromotionDetailView.as_view(), name="promotion-detail"),
+    path("promotions/<str:code>/active/", promotions.PromotionActiveView.as_view(), name="promotion-active"),
 
     path("stock/", stock.StockOverviewView.as_view(), name="stock"),
     path("stock/movements/", stock.StockMovementLogView.as_view(), name="stock-movements"),

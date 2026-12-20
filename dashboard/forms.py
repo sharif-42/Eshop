@@ -14,6 +14,7 @@ from locations.models import District
 from orders.models import DeliveryOption
 from products.models import Attribute, AttributeValue, Product, ProductVariant
 from products.services import AttributeService, ProductEditService
+from promotions.models import Promotion
 
 DATE_WIDGET = forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")
 
@@ -364,6 +365,83 @@ class CatalogForm(forms.ModelForm):
         if Catalog.objects.filter(code=code).exists():
             raise ValidationError("Another catalog already uses this code.")
         return code
+
+
+# --- promotions ------------------------------------------------------------------------------
+
+class PromotionForm(forms.ModelForm):
+    """
+    Create and edit a home-page promotion. It links to one catalog or one product (``link_type`` says
+    which; the other is cleared). ``product`` is a product code, picked from the search on the page.
+    """
+
+    CATALOG, PRODUCT = "catalog", "product"
+    link_type = forms.ChoiceField(choices=[(CATALOG, "A catalog"), (PRODUCT, "A product")], label="Button opens",
+                                  widget=forms.RadioSelect)
+    product = forms.CharField(required=False, max_length=128, label="Product")
+
+    class Meta:
+        model = Promotion
+        fields = ("title", "text", "button_label", "link_type", "catalog", "product", "image", "image_alt",
+                  "starts_at", "ends_at", "sort_order", "is_active")
+        labels = {"text": "Line under the title", "image_alt": "Image alt text", "starts_at": "First day",
+                  "ends_at": "Last day", "sort_order": "Position", "is_active": "On"}
+        help_texts = {
+            "title": "A short headline, e.g. Eid collection is here.",
+            "text": "Optional, one line.",
+            "button_label": "e.g. Shop now.",
+            "catalog": "",
+            "image": "Optional. JPG, PNG or WebP, at most 5 MB.",
+            "starts_at": "Shows from this day (the shop's day).",
+            "ends_at": "Shows until the end of this day. Leave empty to run until you turn it off.",
+            "sort_order": "When several are live, the lowest number shows; on a tie, the newest.",
+            "is_active": "Off hides it, whatever the dates.",
+        }
+        widgets = {
+            "starts_at": DATE_WIDGET,
+            "ends_at": DATE_WIDGET,
+            "image": forms.ClearableFileInput(attrs={"accept": "image/jpeg,image/png,image/webp"}),
+        }
+
+    def __init__(self, *args, catalogs, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["catalog"].queryset = catalogs
+        self.fields["catalog"].required = False
+        self.fields["catalog"].empty_label = "Pick a catalog"
+        self.fields["catalog"].label_from_instance = (
+            lambda catalog: catalog.name if catalog.is_active else f"{catalog.name} (off)")
+        if self.instance.pk:
+            self.initial["link_type"] = self.instance.link_type
+            self.initial["product"] = self.instance.product.code if self.instance.product_id else ""
+        else:
+            self.initial.setdefault("link_type", self.CATALOG)
+
+    def clean(self):
+        data = super().clean()
+        if data.get("link_type") == self.PRODUCT:
+            data["catalog"] = None
+            data["product"] = self._product(data.get("product"))
+        else:
+            data["product"] = None  # a product ticked earlier is ignored
+            if data.get("link_type") == self.CATALOG and not data.get("catalog") and "catalog" not in self.errors:
+                self.add_error("catalog", "Pick the catalog the button opens.")
+        starts_at, ends_at = data.get("starts_at"), data.get("ends_at")
+        if starts_at and ends_at and ends_at < starts_at:
+            self.add_error("ends_at", "Can't be before the first day.")
+        return data
+
+    def _product(self, code):
+        """The product with ``code``; adds an error and returns None when it's missing or unknown."""
+        code = (code or "").strip()
+        product = Product.objects.filter(code=code).first() if code else None
+        if product is None:
+            self.add_error("product", f'No product has the code "{code}".' if code
+                           else "Pick the product the button opens.")
+        return product
+
+    def promotion_data(self) -> dict:
+        """The model fields of the cleaned form."""
+        return {name: value for name, value in self.cleaned_data.items() if name != "link_type"}
 
 
 # --- delivery options ------------------------------------------------------------------------

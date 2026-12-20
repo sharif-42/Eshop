@@ -73,6 +73,7 @@ LOCAL_APPS = [
     'orders',
     'prices',
     'products',
+    'promotions',
     'reviews',
     'users',
     'wishlists',

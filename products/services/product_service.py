@@ -112,10 +112,15 @@ class ProductService:
         )
         return {"options": groups, "price": prices if prices["min"] is not None else None}
 
+    @staticmethod
+    def on_sale_q(day) -> Q:
+        """The products the shop shows on ``day``: active and inside their validity window (both days included)."""
+        return Q(is_active=True, valid_from__lte=day, valid_until__gte=day)
+
     def _active_products(self):
         """Active products inside their validity window, annotated with ``current_price``."""
         today = shop_today()
-        return self.model.objects.filter(is_active=True, valid_from__lte=today, valid_until__gte=today).annotate(
+        return self.model.objects.filter(self.on_sale_q(today)).annotate(
             current_price=self.price_service_class().current_price_expression(today),
         )
 

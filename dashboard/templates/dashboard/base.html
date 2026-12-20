@@ -17,7 +17,7 @@
       <span>{{ shop_name }}</span>
     </a>
     {% url 'dashboard:order-list' as orders_url %}{% url 'dashboard:customer-list' as customers_url %}{% url 'dashboard:review-list' as reviews_url %}
-    {% url 'dashboard:product-list' as products_url %}{% url 'dashboard:catalog-list' as catalogs_url %}{% url 'dashboard:attribute-list' as attributes_url %}{% url 'dashboard:stock' as stock_url %}
+    {% url 'dashboard:product-list' as products_url %}{% url 'dashboard:catalog-list' as catalogs_url %}{% url 'dashboard:attribute-list' as attributes_url %}{% url 'dashboard:stock' as stock_url %}{% url 'dashboard:promotion-list' as promotions_url %}
     {% url 'dashboard:home' as home_url %}{% url 'dashboard:delivery-list' as delivery_url %}{% url 'dashboard:staff-list' as staff_url %}
     <ul class="nav">
       <li><a href="{{ home_url }}"{% if request.path == home_url %} aria-current="page"{% endif %}>{% icon "grid" %}Overview</a></li>
@@ -32,6 +32,7 @@
     <ul class="nav">
       <li><a href="{{ products_url }}"{% if request.path|startswith:products_url %} aria-current="page"{% endif %}>{% icon "package" %}Products</a></li>
       <li><a href="{{ catalogs_url }}"{% if request.path|startswith:catalogs_url %} aria-current="page"{% endif %}>{% icon "folder" %}Catalogs</a></li>
+      <li><a href="{{ promotions_url }}"{% if request.path|startswith:promotions_url %} aria-current="page"{% endif %}>{% icon "megaphone" %}Promotions</a></li>
       <li><a href="{{ attributes_url }}"{% if request.path|startswith:attributes_url %} aria-current="page"{% endif %}>{% icon "tag" %}Product options</a></li>
       <li><a href="{{ stock_url }}"{% if request.path|startswith:stock_url %} aria-current="page"{% endif %}>{% icon "layers" %}Stock</a></li>
     </ul>

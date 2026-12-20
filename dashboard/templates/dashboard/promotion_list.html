@@ -1,0 +1,16 @@
+{% extends "dashboard/base.html" %}
+{% load dashboard_tags %}
+{% block title %}Promotions{% endblock %}
+{% block content %}
+<header class="page-header">
+  <div>
+    <h1>Promotions</h1>
+    <p class="subtitle">The banner at the top of the shop's home page. It shows one at a time: the live one with the lowest position, the newest on a tie.</p>
+  </div>
+  <div class="actions"><a class="button button-primary" href="{% url 'dashboard:promotion-new' %}">{% icon "plus" %}New promotion</a></div>
+</header>
+<div class="card">
+  <div class="card-header"><h2>All promotions</h2></div>
+  {% include "dashboard/partials/promotion_table.html" %}
+</div>
+{% endblock %}
