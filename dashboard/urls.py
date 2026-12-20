@@ -59,6 +59,13 @@ urlpatterns = [
     path("catalogs/<str:code>/products/", catalogs.CatalogProductsView.as_view(), name="catalog-products"),
     path("catalogs/<str:code>/products/<str:product_code>/remove/", catalogs.CatalogProductRemoveView.as_view(),
          name="catalog-product-remove"),
+    path("catalogs/<str:code>/images/", catalogs.CatalogImageUploadView.as_view(), name="catalog-images"),
+    path("catalogs/<str:code>/images/<int:image_id>/", catalogs.CatalogImageUpdateView.as_view(),
+         name="catalog-image-update"),
+    path("catalogs/<str:code>/images/<int:image_id>/move/", catalogs.CatalogImageMoveView.as_view(),
+         name="catalog-image-move"),
+    path("catalogs/<str:code>/images/<int:image_id>/delete/", catalogs.CatalogImageDeleteView.as_view(),
+         name="catalog-image-delete"),
 
     path("stock/", stock.StockOverviewView.as_view(), name="stock"),
     path("stock/movements/", stock.StockMovementLogView.as_view(), name="stock-movements"),

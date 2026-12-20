@@ -1,0 +1,89 @@
+{% load dashboard_tags %}
+<section class="card section" id="catalog-images" aria-labelledby="catalog-images-title">
+  <div class="card-header"><div><h2 id="catalog-images-title">Images</h2><p class="subtitle">Banner pictures the shop shows for this catalog, in this order; the first is the main one.</p></div></div>
+  <div class="card-body">
+  {% include "dashboard/includes/notice.html" %}
+
+  {% if images %}
+  <div class="table-frame">
+    <table class="table image-table">
+      <thead>
+        <tr><th class="num">#</th><th>Image</th><th>Alt text</th><th class="col-actions">Actions</th></tr>
+      </thead>
+      <tbody>
+        {% for image in images %}
+        <tr>
+          <td class="num muted">{{ forloop.counter }}</td>
+          <td>
+            <a class="image-preview" href="{{ image.image.url }}" target="_blank" rel="noopener" title="Open full size">
+              <img src="{{ image.image.url }}" alt="{{ image.alt_text }}" width="64" height="64" loading="lazy">
+            </a>
+            {% if forloop.first %}<span class="status status-active main-mark">Main</span>{% endif %}
+          </td>
+          <td>{% if image.alt_text %}{{ image.alt_text }}{% else %}<span class="muted">No alt text</span>{% endif %}</td>
+          <td class="col-actions">
+            <div class="icon-actions">
+              <button type="button" class="icon-button" data-dialog="image-{{ image.pk }}" aria-label="Edit image {{ forloop.counter }}" title="Edit">{% icon "pencil" 16 %}</button>
+              <form class="inline-form" method="post" action="{% url 'dashboard:catalog-image-move' code=catalog.code image_id=image.pk %}"
+                    hx-post="{% url 'dashboard:catalog-image-move' code=catalog.code image_id=image.pk %}" hx-target="#catalog-images" hx-swap="outerHTML">
+                {% csrf_token %}<input type="hidden" name="direction" value="up">
+                <button type="submit" class="icon-button" id="image-{{ image.pk }}-up" aria-label="Move image {{ forloop.counter }} up" title="Move up"{% if forloop.first %} disabled{% endif %}>{% icon "arrow-up" 16 %}</button>
+              </form>
+              <form class="inline-form" method="post" action="{% url 'dashboard:catalog-image-move' code=catalog.code image_id=image.pk %}"
+                    hx-post="{% url 'dashboard:catalog-image-move' code=catalog.code image_id=image.pk %}" hx-target="#catalog-images" hx-swap="outerHTML">
+                {% csrf_token %}<input type="hidden" name="direction" value="down">
+                <button type="submit" class="icon-button" id="image-{{ image.pk }}-down" aria-label="Move image {{ forloop.counter }} down" title="Move down"{% if forloop.last %} disabled{% endif %}>{% icon "arrow-down" 16 %}</button>
+              </form>
+              <form class="inline-form" method="post" action="{% url 'dashboard:catalog-image-delete' code=catalog.code image_id=image.pk %}"
+                    hx-post="{% url 'dashboard:catalog-image-delete' code=catalog.code image_id=image.pk %}" hx-target="#catalog-images" hx-swap="outerHTML"
+                    hx-confirm="The image and its file are removed for good. This can't be undone."
+                    data-confirm-title="Delete this image?" data-confirm-button="Delete image">
+                {% csrf_token %}
+                <button type="submit" class="icon-button danger" aria-label="Delete image {{ forloop.counter }}" title="Delete">{% icon "trash" 16 %}</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% for image in images %}
+  {% with form=image.form %}
+  <dialog class="image-dialog" id="image-{{ image.pk }}" aria-labelledby="image-{{ image.pk }}-title"{% if open_dialog == form.prefix %} data-show{% endif %}>
+    <h2 id="image-{{ image.pk }}-title">Edit image {{ forloop.counter }}</h2>
+    <img class="dialog-image" src="{{ image.image.url }}" alt="" loading="lazy">
+    <form method="post" action="{% url 'dashboard:catalog-image-update' code=catalog.code image_id=image.pk %}" novalidate
+          hx-post="{% url 'dashboard:catalog-image-update' code=catalog.code image_id=image.pk %}" hx-target="#catalog-images" hx-swap="outerHTML">
+      {% csrf_token %}
+      {% include "dashboard/includes/form_errors.html" %}
+      {% include "dashboard/includes/field.html" with field=form.alt_text %}
+      <p class="help field-note">Describes the image for shoppers using screen readers, e.g. "Eid collection, three panjabis on a table".</p>
+      <div class="form-actions">
+        <button type="button" class="button" data-close>Cancel</button>
+        <button type="submit" class="button button-primary" id="image-{{ image.pk }}-save">Save</button>
+      </div>
+    </form>
+  </dialog>
+  {% endwith %}
+  {% endfor %}
+  {% else %}
+  <p class="empty-note">{% icon "image" %}<span>No images yet. Upload a banner below; the first image becomes the main one.</span></p>
+  {% endif %}
+
+  {% with form=upload_form %}
+  <form class="upload-box box-gap" method="post" enctype="multipart/form-data" action="{% url 'dashboard:catalog-images' code=catalog.code %}" novalidate
+        hx-post="{% url 'dashboard:catalog-images' code=catalog.code %}" hx-encoding="multipart/form-data" hx-target="#catalog-images" hx-swap="outerHTML">
+    {% csrf_token %}
+    <div class="field{% if form.images.errors %} has-error{% endif %}">
+      <label for="{{ form.images.id_for_label }}">{% icon "upload" 16 %} Add images</label>
+      {{ form.images }}
+      <p class="help">{{ form.images.help_text }} Several can be chosen at once; they're added at the end.</p>
+      {% for error in form.images.errors %}<p class="error">{{ error }}</p>{% endfor %}
+    </div>
+    <button type="submit" class="button button-primary">{% icon "upload" 16 %}Upload</button>
+  </form>
+  {% endwith %}
+  </div>
+</section>

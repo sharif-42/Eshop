@@ -1,7 +1,7 @@
 from django.core.paginator import Paginator
 from django.db.models import Count, Q
 
-from catalogs.models import Catalog
+from catalogs.models import Catalog, CatalogImage
 from common.dates import shop_today
 from dashboard.services.product_queries import ProductStatus
 from products.models import Product
@@ -11,7 +11,7 @@ PAGE_SIZE = 20
 
 
 class CatalogQueries:
-    """What the dashboard reads about catalogs: the list and one catalog's products."""
+    """What the dashboard reads about catalogs: the list, one catalog's products and its images."""
 
     model = Catalog
 
@@ -45,6 +45,14 @@ class CatalogQueries:
         return list(Product.objects.filter(Q(name__icontains=search) | Q(code__icontains=search))
                     .exclude(catalog_products__catalog=catalog)
                     .prefetch_related(product_images_prefetch()).order_by("name", "id")[:limit])
+
+    @staticmethod
+    def images(catalog):
+        return list(CatalogImage.objects.filter(catalog=catalog))
+
+    @staticmethod
+    def find_image(catalog, image_id) -> CatalogImage | None:
+        return CatalogImage.objects.filter(catalog=catalog, pk=image_id).first()
 
     @staticmethod
     def find_product(code) -> Product | None:

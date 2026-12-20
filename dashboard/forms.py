@@ -221,6 +221,10 @@ class ImageForm(forms.Form):
         self.fields["attribute_value"].label_from_instance = lambda value: f"{value.attribute.name}: {value.value}"
 
 
+class CatalogImageForm(forms.Form):
+    alt_text = forms.CharField(required=False, max_length=255, label="Alt text")
+
+
 class PriceForm(forms.Form):
     amount = forms.DecimalField(max_digits=12, decimal_places=2, min_value=Decimal("0.01"), label="Price",
                                 widget=forms.NumberInput(attrs={"step": "0.01", "min": "0.01", "placeholder": "0.00",
