@@ -11,7 +11,7 @@ class CatalogListApiView(generics.ListAPIView):
     pagination_class = BasePageNumberPagination
 
     def list(self, request, *args, **kwargs):
-        catalog_list = self.service_class().get_active_catalog_list()
+        catalog_list = self.service_class().get_active_catalog_list(with_images=True)
 
         page = self.paginate_queryset(catalog_list)
         serializer = self.get_serializer(page, many=True)

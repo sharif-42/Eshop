@@ -1,14 +1,16 @@
 from django.contrib import messages
+from django.core.exceptions import ValidationError
 from django.http import Http404
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.views import View
 
 from catalogs.services import CatalogService
-from dashboard.forms import CatalogForm
+from dashboard.forms import CatalogForm, CatalogImageForm, ImageUploadForm
 from dashboard.htmx import is_htmx
 from dashboard.mixins import StaffRequiredMixin
 from dashboard.services import CatalogQueries
+from dashboard.views.products import plural
 
 
 class CatalogListView(StaffRequiredMixin, View):
@@ -49,6 +51,7 @@ class CatalogPageMixin(StaffRequiredMixin):
         # section: (label, URL name of the tab, template)
         "details": ("Details", "catalog-detail", "dashboard/partials/catalog_details.html"),
         "products": ("Products", "catalog-products", "dashboard/partials/catalog_products.html"),
+        "images": ("Images", "catalog-images", "dashboard/partials/catalog_images.html"),
     }
 
     def load_catalog(self, code):
@@ -76,10 +79,20 @@ class CatalogPageMixin(StaffRequiredMixin):
         }
         if section == "details":
             context["form"] = CatalogForm(instance=catalog)
+        elif section == "images":
+            context.update(self.images_context(catalog, overrides))
         else:
             context.update(self.products_context(catalog))
         context.update(overrides)
         return context
+
+    def images_context(self, catalog, overrides):
+        image_forms = overrides.pop("image_forms", {})
+        images = self.queries_class.images(catalog)
+        for image in images:
+            image.form = image_forms.get(image.pk) or CatalogImageForm(
+                prefix=f"image-{image.pk}", initial={"alt_text": image.alt_text})
+        return {"images": images, "upload_form": ImageUploadForm()}
 
     def products_context(self, catalog, search="", notice=None):
         queries = self.queries_class()
@@ -100,6 +113,22 @@ class CatalogPageMixin(StaffRequiredMixin):
         if notice:
             messages.success(request, notice)
         return redirect(self.tab_url(catalog, "products"))
+
+
+    def render_images(self, request, catalog, notice=None, error=False, **overrides):
+        """
+        After an images form: htmx gets the Images section alone; a plain form post gets the tab
+        again (on errors) or a redirect to it.
+        """
+        if is_htmx(request):
+            context = self.page_context(catalog, "images", **overrides)
+            context.update({"notice": notice, "notice_is_error": error})
+            return render(request, "dashboard/partials/catalog_images.html", context)
+        if error or overrides:
+            return render(request, "dashboard/catalog_form.html", self.page_context(catalog, "images", **overrides))
+        if notice:
+            messages.success(request, notice)
+        return redirect(self.tab_url(catalog, "images"))
 
 
 class CatalogDetailView(CatalogPageMixin, View):
@@ -164,3 +193,60 @@ class CatalogProductRemoveView(CatalogPageMixin, View):
             raise Http404("No such product.")
         self.service_class.remove_product(catalog, product)
         return self.render_products(request, catalog, notice=f"Removed {product.name}.")
+
+
+# --- images ----------------------------------------------------------------------------------
+
+class CatalogImageUploadView(CatalogPageMixin, View):
+    """The Images tab; POST adds the uploaded images after the existing ones."""
+
+    def get(self, request, code):
+        return self.render_tab(request, self.load_catalog(code), "images")
+
+    def post(self, request, code):
+        catalog = self.load_catalog(code)
+        form = ImageUploadForm(request.POST, request.FILES)
+        if not form.is_valid():
+            return self.render_images(request, catalog, error=True, upload_form=form, notice="Nothing uploaded.")
+        try:
+            added = self.service_class().add_images(catalog, form.cleaned_data["images"])
+        except ValidationError as error:
+            form.add_error("images", error)
+            return self.render_images(request, catalog, error=True, upload_form=form, notice="Nothing uploaded.")
+        return self.render_images(request, catalog, notice=f"Added {plural(len(added), 'image')}.")
+
+
+class CatalogImageMixin(CatalogPageMixin):
+    def load_image(self, catalog, image_id):
+        image = self.queries_class.find_image(catalog, image_id)
+        if image is None:
+            raise Http404("No such image.")
+        return image
+
+
+class CatalogImageUpdateView(CatalogImageMixin, View):
+    def post(self, request, code, image_id):
+        catalog = self.load_catalog(code)
+        image = self.load_image(catalog, image_id)
+        form = CatalogImageForm(request.POST, prefix=f"image-{image.pk}")
+        if not form.is_valid():
+            return self.render_images(request, catalog, error=True, image_forms={image.pk: form},
+                                      notice="Image not saved.", open_dialog=f"image-{image.pk}")
+        self.service_class.update_image(image, form.cleaned_data["alt_text"])
+        return self.render_images(request, catalog, notice="Image saved.")
+
+
+class CatalogImageMoveView(CatalogImageMixin, View):
+    def post(self, request, code, image_id):
+        catalog = self.load_catalog(code)
+        image = self.load_image(catalog, image_id)
+        step = -1 if request.POST.get("direction") == "up" else 1
+        self.service_class().move_image(image, step)
+        return self.render_images(request, catalog)
+
+
+class CatalogImageDeleteView(CatalogImageMixin, View):
+    def post(self, request, code, image_id):
+        catalog = self.load_catalog(code)
+        self.service_class.delete_image(self.load_image(catalog, image_id))
+        return self.render_images(request, catalog, notice="Image deleted.")

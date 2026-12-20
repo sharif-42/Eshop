@@ -1,6 +1,6 @@
 import factory
 
-from catalogs.models import Catalog, CatalogProduct
+from catalogs.models import Catalog, CatalogImage, CatalogProduct
 from products.tests.factories import ProductFactory
 
 
@@ -20,3 +20,13 @@ class CatalogProductFactory(factory.django.DjangoModelFactory):
 
     catalog = factory.SubFactory(CatalogFactory)
     product = factory.SubFactory(ProductFactory)
+
+
+class CatalogImageFactory(factory.django.DjangoModelFactory):
+    class Meta:
+        model = CatalogImage
+
+    catalog = factory.SubFactory(CatalogFactory)
+    image = factory.django.ImageField(filename="banner.png", width=2, height=2)
+    alt_text = "Banner"
+    sort_order = 0

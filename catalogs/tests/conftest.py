@@ -1,6 +1,6 @@
 from pytest_factoryboy import register
 
-from catalogs.tests.factories import CatalogFactory, CatalogProductFactory
+from catalogs.tests.factories import CatalogFactory, CatalogImageFactory, CatalogProductFactory
 from prices.tests.factories import PriceFactory
 from products.tests.factories import ProductFactory
 
@@ -9,3 +9,4 @@ register(ProductFactory)
 register(PriceFactory)
 register(CatalogFactory)
 register(CatalogProductFactory)
+register(CatalogImageFactory)
