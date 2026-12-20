@@ -8,3 +8,4 @@ from .stock_queries import StockQueries
 from .home_queries import HomeQueries
 from .delivery_queries import DeliveryQueries
 from .staff_queries import StaffQueries
+from .promotion_queries import PromotionQueries

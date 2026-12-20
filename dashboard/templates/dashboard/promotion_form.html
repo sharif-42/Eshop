@@ -1,0 +1,89 @@
+{% extends "dashboard/base.html" %}
+{% load dashboard_tags %}
+{% block title %}{% if promotion %}{{ promotion.title }}{% else %}New promotion{% endif %}{% endblock %}
+{% block content %}
+{% if promotion %}{% url 'dashboard:promotion-detail' code=promotion.code as page_url %}{% else %}{% url 'dashboard:promotion-new' as page_url %}{% endif %}
+<header class="page-header">
+  <div>
+    <a class="back-link" href="{% url 'dashboard:promotion-list' %}">{% icon "arrow-left" 16 %}Promotions</a>
+    <h1>{% if promotion %}{{ promotion.title }}{% else %}New promotion{% endif %}</h1>
+    {% if promotion %}<p class="facts">{% if promotion.is_active %}<span class="status status-active">On</span>{% else %}<span class="status status-off">Off</span>{% endif %}</p>{% endif %}
+  </div>
+</header>
+
+{# The product search is its own form (the search box points to it with form=), so Enter searches instead of saving. #}
+<form id="promotion-product-search" method="get" action="{{ page_url }}" role="search"
+      hx-get="{{ page_url }}" hx-target="#promotion-products" hx-swap="outerHTML" hx-include="[name=product]:checked"
+      hx-trigger="input delay:250ms from:#product-search, submit"></form>
+
+<form method="post" enctype="multipart/form-data" novalidate>
+  {% csrf_token %}
+  <section class="card section" aria-labelledby="promotion-text-title">
+    <div class="card-header"><h2 id="promotion-text-title">Banner</h2></div>
+    <div class="card-body form">
+      {% include "dashboard/includes/form_errors.html" %}
+      {% include "dashboard/includes/field.html" with field=form.title %}
+      {% include "dashboard/includes/field.html" with field=form.text %}
+      {% include "dashboard/includes/field.html" with field=form.button_label %}
+    </div>
+  </section>
+
+  <section class="card section" aria-labelledby="promotion-link-title">
+    <div class="card-header"><div><h2 id="promotion-link-title">Button opens</h2><p class="subtitle">A catalog or one product. It only shows while that catalog or product is in the shop.</p></div></div>
+    <div class="card-body form">
+      <div class="segmented" role="radiogroup" aria-label="{{ form.link_type.label }}">
+        {% for choice in form.link_type %}<label class="segment">{{ choice.tag }}<span>{{ choice.choice_label }}</span></label>{% endfor %}
+      </div>
+      {% for error in form.link_type.errors %}<p class="error">{{ error }}</p>{% endfor %}
+      {% include "dashboard/includes/field.html" with field=form.catalog %}
+      <div class="field{% if form.product.errors %} has-error{% endif %}">
+        <label for="product-search">Product</label>
+        <div class="search-box">
+          {% icon "search" %}
+          <input type="search" id="product-search" name="search" form="promotion-product-search" value="{{ search }}" placeholder="Search products by name or code…" autocomplete="off">
+        </div>
+        {% include "dashboard/partials/promotion_products.html" %}
+        {% for error in form.product.errors %}<p class="error">{{ error }}</p>{% endfor %}
+      </div>
+    </div>
+  </section>
+
+  <section class="card section" aria-labelledby="promotion-image-title">
+    <div class="card-header"><h2 id="promotion-image-title">Image</h2></div>
+    <div class="card-body form">
+      {% if promotion.image %}
+      <p><a class="image-preview" href="{{ promotion.image.url }}" target="_blank" rel="noopener" title="Open full size"><img class="thumb" src="{{ promotion.image.url }}" alt="" width="40" height="40"></a></p>
+      <div class="field field-check">
+        <label class="check"><input type="checkbox" name="{{ form.image.html_name }}-clear" id="{{ form.image.html_name }}-clear_id"> Remove the image</label>
+      </div>
+      {% endif %}
+      <div class="field{% if form.image.errors %} has-error{% endif %}">
+        <label for="{{ form.image.id_for_label }}">{% if promotion.image %}Replace with{% else %}Image{% endif %}</label>
+        <input type="file" name="{{ form.image.html_name }}" id="{{ form.image.id_for_label }}" accept="image/jpeg,image/png,image/webp">
+        <p class="help">{{ form.image.help_text }}</p>
+        {% for error in form.image.errors %}<p class="error">{{ error }}</p>{% endfor %}
+      </div>
+      {% include "dashboard/includes/field.html" with field=form.image_alt %}
+    </div>
+  </section>
+
+  <section class="card section" aria-labelledby="promotion-when-title">
+    <div class="card-header"><h2 id="promotion-when-title">When</h2></div>
+    <div class="card-body form">
+      <div class="form-row">
+        {% include "dashboard/includes/field.html" with field=form.starts_at %}
+        {% include "dashboard/includes/field.html" with field=form.ends_at %}
+      </div>
+      <div class="form-row-narrow form-row">
+        {% include "dashboard/includes/field.html" with field=form.sort_order %}
+        {% include "dashboard/includes/field.html" with field=form.is_active %}
+      </div>
+    </div>
+  </section>
+
+  <div class="form-actions page-actions">
+    <button type="submit" class="button button-primary">{% if promotion %}Save changes{% else %}Create promotion{% endif %}</button>
+    <a class="button" href="{% url 'dashboard:promotion-list' %}">Cancel</a>
+  </div>
+</form>
+{% endblock %}
