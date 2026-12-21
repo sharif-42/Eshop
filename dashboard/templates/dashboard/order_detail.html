@@ -91,7 +91,7 @@
           <li>
             <span class="status status-{{ change.status }}">{{ change.get_status_display }}</span>
             <span class="nowrap">{{ change.created_at|date:"j M Y, H:i" }}</span>
-            <span class="muted">{% if change.changed_by %}by {{ change.changed_by|person }}{% if change.changed_by == order.user %} (customer){% endif %}{% endif %}</span>
+            <span class="muted">{% if change.changed_by %}by {{ change.changed_by|person }}{% if change.changed_by == order.user %} (customer){% endif %}{% elif order.is_guest %}by the guest{% endif %}</span>
             {% if change.note %}<p class="timeline-note">{{ change.note }}</p>{% endif %}
           </li>
           {% empty %}<li class="muted">No history kept for this order.</li>
@@ -106,9 +106,15 @@
       <div class="card-header"><h2 id="customer-title">Customer</h2></div>
       <div class="card-body">
         <dl class="details">
+          {% if order.user %}
           <dt>Account</dt><dd><a href="{% url 'dashboard:customer-detail' pk=order.user.pk %}">{{ order.user|person }}</a></dd>
           <dt>Phone</dt><dd>{{ order.user.phone_number }}</dd>
           {% if order.user.email %}<dt>Email</dt><dd>{{ order.user.email }}</dd>{% endif %}
+          {% else %}
+          <dt>Account</dt><dd>Guest <span class="muted">(no account)</span></dd>
+          <dt>Name</dt><dd>{{ order.recipient_name }}</dd>
+          <dt>Phone</dt><dd>{{ order.phone_number }}</dd>
+          {% endif %}
         </dl>
       </div>
     </section>

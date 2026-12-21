@@ -1,11 +1,18 @@
 from rest_framework import generics, status
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
 
 from carts.rest_apis.views import CART_TOKEN_HEADER
 from carts.services import CartService
 from common.paginations import BasePageNumberPagination
-from orders.rest_apis.serializers import CheckoutSerializer, DeliveryOptionSerializer, OrderDetailsSerializer, OrderListSerializer
+from orders.rest_apis.serializers import (
+    CheckoutSerializer,
+    DeliveryOptionSerializer,
+    GuestCheckoutSerializer,
+    OrderDetailsSerializer,
+    OrderListSerializer,
+)
 from orders.services import DeliveryService, OrderService
 
 
@@ -72,4 +79,58 @@ class OrderCancelApiView(generics.GenericAPIView):
     def post(self, request, *args, **kwargs):
         service = self.service_class()
         order = service.cancel_order(service.get_user_order(request.user, kwargs["uuid"]), request.user)
+        return Response(self.serializer_class(order).data, status=status.HTTP_200_OK)
+
+
+class GuestCheckoutApiView(generics.GenericAPIView):
+    """
+    POST: check out the guest cart named by the X-Cart-Token header, without an account. The order
+    has no user, even if the request is logged in; its UUID is the guest's key to it.
+    """
+    # No authentication: guest orders ignore any login, and a stale token must not block them.
+    authentication_classes = []
+    permission_classes = [AllowAny]
+    serializer_class = GuestCheckoutSerializer
+    service_class = OrderService
+    cart_service_class = CartService
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "guest_checkout"
+
+    def post(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        # No token, an unknown or expired one: no cart, which checkout refuses as CART_EMPTY.
+        cart = self.cart_service_class().find_guest_cart(request.headers.get(CART_TOKEN_HEADER))
+        data = serializer.validated_data
+        order = self.service_class().create_order(
+            None, cart, data["note"], address=data["address"],
+            delivery_option=data.get("delivery_option"), payment_method=data["payment_method"],
+        )
+        return Response(OrderDetailsSerializer(order).data, status=status.HTTP_201_CREATED)
+
+
+class GuestOrderDetailsApiView(generics.RetrieveAPIView):
+    """GET: a guest order by its UUID. An account's order is not found here."""
+    authentication_classes = []
+    permission_classes = [AllowAny]
+    serializer_class = OrderDetailsSerializer
+    service_class = OrderService
+
+    def get(self, request, *args, **kwargs):
+        order = self.service_class().get_guest_order(kwargs["uuid"])
+        return Response(self.serializer_class(order).data, status=status.HTTP_200_OK)
+
+
+class GuestOrderCancelApiView(generics.GenericAPIView):
+    """POST: cancel a guest order while it is pending."""
+    authentication_classes = []
+    permission_classes = [AllowAny]
+    serializer_class = OrderDetailsSerializer
+    service_class = OrderService
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "guest_cancel"
+
+    def post(self, request, *args, **kwargs):
+        service = self.service_class()
+        order = service.cancel_order(service.get_guest_order(kwargs["uuid"]))
         return Response(self.serializer_class(order).data, status=status.HTTP_200_OK)

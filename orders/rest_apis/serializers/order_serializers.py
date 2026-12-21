@@ -26,6 +26,18 @@ class CheckoutSerializer(serializers.Serializer):
         return attrs
 
 
+class GuestCheckoutSerializer(serializers.Serializer):
+    """Checkout without an account: the address is required, and nothing is saved for later."""
+    note = serializers.CharField(required=False, allow_blank=True, max_length=1000, default="")
+    address = AddressWriteSerializer(help_text="The delivery address; its phone number gets the order's SMS.")
+    delivery_option = serializers.CharField(
+        required=False, max_length=128, help_text="Code from /orders/delivery-options/; the default option without it.",
+    )
+    payment_method = serializers.ChoiceField(
+        choices=PaymentMethod.choices, required=False, default=PaymentMethod.CASH_ON_DELIVERY,
+    )
+
+
 class DeliveryOptionSerializer(serializers.ModelSerializer):
     is_default = serializers.SerializerMethodField(help_text="The first option in the list: used when checkout names none.")
 

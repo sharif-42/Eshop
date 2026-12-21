@@ -9,7 +9,10 @@ from orders.constants import OrderStatus, PaymentMethod, PaymentStatus
 
 class Order(models.Model):
     uuid = models.UUIDField(default=uuid4, unique=True, editable=False, help_text=_("Public identifier."))
-    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="orders")
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True, related_name="orders",
+        help_text=_("Empty for a guest order, which has only the recipient name and phone number."),
+    )
     status = models.CharField(max_length=16, choices=OrderStatus.choices, default=OrderStatus.PENDING)
     note = models.TextField(blank=True, default="", help_text=_("Note from the customer."))
     subtotal = models.DecimalField(max_digits=16, decimal_places=5, default=0, help_text=_("Sum of line totals."))
@@ -52,3 +55,8 @@ class Order(models.Model):
 
     def __str__(self):
         return str(self.uuid)
+
+    @property
+    def is_guest(self) -> bool:
+        """Placed without an account (guest checkout)."""
+        return self.user_id is None

@@ -87,7 +87,7 @@
           {% for order in latest_orders %}
           <tr>
             <td><a class="row-title mono" href="{% url 'dashboard:order-detail' uuid=order.uuid %}">{{ order|order_number }}</a></td>
-            <td><span class="row-title">{% if order.recipient_name %}{{ order.recipient_name }}{% else %}{{ order.user|person }}{% endif %}</span></td>
+            <td><span class="row-title">{% if order.recipient_name %}{{ order.recipient_name }}{% else %}{{ order.user|person }}{% endif %}</span>{% if order.is_guest %} <span class="muted">Guest</span>{% endif %}</td>
             <td class="period">{{ order.created_at|date:"j M Y" }}<span class="muted">{{ order.created_at|date:"H:i" }}</span></td>
             <td class="num">{{ order.total|taka }}</td>
             <td><span class="status status-{{ order.status }}">{{ order.get_status_display }}</span></td>

@@ -58,6 +58,10 @@ class CartService:
             return self.model.objects.create()
         return None
 
+    def find_guest_cart(self, token):
+        """The live guest cart for ``token`` (guest checkout), or ``None``: never creates or merges."""
+        return self._get_live_guest_cart(token)
+
     def _get_user_cart(self, user, token):
         cart, _ = self.model.objects.get_or_create(user=user)
         guest_cart = self._get_live_guest_cart(token)

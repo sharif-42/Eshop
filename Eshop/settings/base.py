@@ -211,6 +211,10 @@ REST_FRAMEWORK = {
         'login': '5/min',
         'signup': '10/hour',
         'password_reset': '10/hour',
+        # Guest checkout and guest cancel are open to anyone, against fake cash-on-delivery orders.
+        # Generous: with NUM_PROXIES 0, every request relayed by the storefront server shares one IP.
+        'guest_checkout': env("GUEST_CHECKOUT_THROTTLE_RATE", default="60/hour"),
+        'guest_cancel': env("GUEST_CANCEL_THROTTLE_RATE", default="60/hour"),
     },
     # Throttle by the connecting IP only; X-Forwarded-For is client-controlled until a proxy is added.
     'NUM_PROXIES': 0,

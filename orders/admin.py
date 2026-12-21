@@ -51,7 +51,7 @@ class OrderAdmin(admin.ModelAdmin):
     (pending → confirmed → shipped → delivered; cancel before shipping). The note, and the courier
     details while shipped, can be edited here; everything else is read-only.
     """
-    list_display = ("uuid", "user", "status", "total", "delivery_option_name", "payment_status", "created_at")
+    list_display = ("uuid", "customer", "status", "total", "delivery_option_name", "payment_status", "created_at")
     list_filter = ("status", "payment_status", "delivery_option_code")
     search_fields = ("uuid", "user__email", "user__phone_number", "phone_number", "tracking_number")
     list_select_related = ("user",)
@@ -89,6 +89,11 @@ class OrderAdmin(admin.ModelAdmin):
         if obj is None or obj.status != OrderStatus.SHIPPED:
             return (*self.readonly_fields, "courier_name", "tracking_number")
         return self.readonly_fields
+
+    @admin.display(description="Customer", ordering="user")
+    def customer(self, obj):
+        # A guest order has no account; its recipient is who ordered.
+        return obj.user if obj.user_id else f"Guest: {obj.recipient_name} {obj.phone_number}"
 
     @admin.action(description="Confirm selected orders")
     def confirm_orders(self, request, queryset):

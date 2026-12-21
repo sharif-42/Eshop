@@ -17,7 +17,10 @@ def taka(amount) -> str:
 
 
 class OrderNotificationService:
-    """The customer's SMS for each order step, in Bangla. Sent to the account's phone number."""
+    """
+    The customer's SMS for each order step, in Bangla. Sent to the account's phone number, or for a
+    guest order (no account) to the order's phone number, with the order link from the start.
+    """
     sms_service_class = SmsService
 
     KINDS = {
@@ -33,18 +36,23 @@ class OrderNotificationService:
         kind = self.KINDS.get(order.status)
         if kind is None:
             return None
-        return self.sms_service_class().send(order.user.phone_number, self.text_for(order), kind, order=order)
+        phone_number = order.phone_number if order.is_guest else order.user.phone_number
+        return self.sms_service_class().send(phone_number, self.text_for(order), kind, order=order)
 
     def text_for(self, order) -> str:
         shop, number = settings.SHOP_NAME, order_number(order)
         if order.status == OrderStatus.PENDING:
-            return f"{shop}: আপনার অর্ডার #{number} গ্রহণ করা হয়েছে। মোট {taka(order.total)}, ক্যাশ অন ডেলিভারি।"
+            placed = f"{shop}: আপনার অর্ডার #{number} গ্রহণ করা হয়েছে। মোট {taka(order.total)}, ক্যাশ অন ডেলিভারি।"
+            # A guest has no account to find the order in, so the link comes with the first SMS.
+            return f"{placed}{self._order_link(order)}" if order.is_guest else placed
         if order.status == OrderStatus.CONFIRMED:
             return f"{shop}: অর্ডার #{number} নিশ্চিত হয়েছে। শীঘ্রই পাঠানো হবে।"
         if order.status == OrderStatus.SHIPPED:
             return f"{shop}: অর্ডার #{number} পাঠানো হয়েছে।{self._courier_details(order)}"
         if order.status == OrderStatus.DELIVERED:
-            return f"{shop}: অর্ডার #{number} ডেলিভারি হয়েছে। ধন্যবাদ!{self._review_link(order)}"
+            # Guests can't review, so they get the plain order link.
+            link = self._order_link(order) if order.is_guest else self._review_link(order)
+            return f"{shop}: অর্ডার #{number} ডেলিভারি হয়েছে। ধন্যবাদ!{link}"
         return f"{shop}: অর্ডার #{number} বাতিল করা হয়েছে।"
 
     @staticmethod
@@ -57,6 +65,15 @@ class OrderNotificationService:
         return f" {', '.join(parts)}।" if parts else ""
 
     @staticmethod
-    def _review_link(order) -> str:
+    def _order_url(order) -> str:
+        """The storefront's order page (guest orders are served at the same path); empty without STOREFRONT_URL."""
         base = settings.STOREFRONT_URL.rstrip("/")
-        return f" রিভিউ দিন: {base}/orders/{order.uuid}" if base else ""
+        return f"{base}/orders/{order.uuid}" if base else ""
+
+    def _review_link(self, order) -> str:
+        url = self._order_url(order)
+        return f" রিভিউ দিন: {url}" if url else ""
+
+    def _order_link(self, order) -> str:
+        url = self._order_url(order)
+        return f" অর্ডার দেখুন: {url}" if url else ""
