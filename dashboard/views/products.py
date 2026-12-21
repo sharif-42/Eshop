@@ -9,7 +9,7 @@ from django.urls import reverse
 from django.views import View
 
 from catalogs.services import CatalogService
-from common.dates import shop_today
+from common.dates import NO_END_DAY, shop_today
 from common.margins import margin
 from dashboard.forms import (
     ImageForm,
@@ -34,6 +34,11 @@ from products.services import ProductEditService
 
 def plural(count, word):
     return f"{count} {word}" if count == 1 else f"{count} {word}s"
+
+
+def first_free_day(day, today):
+    """The new-price form's first day: past every price, unless one runs with no end; then today."""
+    return today if day > NO_END_DAY else day
 
 
 def price_state(price, today) -> str:
@@ -85,7 +90,7 @@ class ProductCreateView(StaffRequiredMixin, View):
 
     def get(self, request):
         form = ProductForm(catalogs=self.queries_class.catalog_choices(), initial={
-            "valid_from": shop_today(), "is_active": True, "track_stock": True})
+            "valid_from": shop_today(), "valid_until": NO_END_DAY, "is_active": True, "track_stock": True})
         return render(request, self.template_name, {"form": form})
 
     def post(self, request):
@@ -258,6 +263,7 @@ class ProductPageMixin(StaffRequiredMixin):
                     initial={"day": first_day, "valid_until": price.valid_until})
                 price.change_first_day = first_day
             price.days = (price.valid_until - price.valid_from).days + 1
+            price.no_end = price.valid_until >= NO_END_DAY
             price.margin = margin(price.amount, product.purchase_price)
             if product.default_price:
                 price.change = round((price.amount - product.default_price) / product.default_price * 100)
@@ -271,11 +277,13 @@ class ProductPageMixin(StaffRequiredMixin):
         current = next((price for price in prices if price.state == "current"), None)
         if current:
             current.days_left = (current.valid_until - today).days + 1
+            current.no_end = current.valid_until >= NO_END_DAY
         upcoming = sorted((price for price in prices if price.state == "scheduled"), key=lambda price: price.valid_from)
         return {"usual_margin": margin(product.default_price, product.purchase_price),
                 "current_margin": margin(current.amount, product.purchase_price) if current else None,
                 "prices": prices, "price_list": active + inactive, "current_window": current, "next_window": upcoming[0] if upcoming else None,
-                "price_form": PriceForm(initial={"valid_from": queries.next_free_day(product, today)})}
+                "price_form": PriceForm(initial={"valid_from": first_free_day(queries.next_free_day(product, today), today),
+                                                 "valid_until": NO_END_DAY})}
 
     def render_tab(self, request, product, section, **overrides):
         """A tab: htmx gets the tabs and the section, to swap in; anything else the whole page."""

@@ -5,6 +5,10 @@ from django.conf import settings
 from django.utils import timezone
 
 
+# The last day a date field starts on in the dashboard: so far off that it reads as "no end".
+NO_END_DAY = date(2099, 12, 31)
+
+
 def shop_today() -> date:
     """Today in the shop's time zone (SHOP_TIME_ZONE): the day product and price dates are compared with."""
     return timezone.localdate(timezone=ZoneInfo(settings.SHOP_TIME_ZONE))

@@ -1,13 +1,23 @@
 from decimal import Decimal, InvalidOperation
 
 from django import template
+from django.utils.formats import date_format
 from django.utils.html import format_html
 from django.utils.safestring import mark_safe
 
+from common.dates import NO_END_DAY
 from dashboard.services.product_queries import ProductStatus
 from notifications.services.order_notification_service import order_number as short_order_number
 
 register = template.Library()
+
+
+@register.filter
+def last_day(day):
+    """A last day as "j M Y", or "No end" for NO_END_DAY and later (the dashboard's default)."""
+    if day is None or day == "":
+        return ""
+    return "No end" if day >= NO_END_DAY else date_format(day, "j M Y")
 
 
 @register.filter

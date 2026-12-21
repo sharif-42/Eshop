@@ -3,7 +3,7 @@ from django.http import Http404
 from django.shortcuts import redirect, render
 from django.views import View
 
-from common.dates import shop_today
+from common.dates import NO_END_DAY, shop_today
 from dashboard.forms import PromotionForm
 from dashboard.htmx import is_htmx
 from dashboard.mixins import StaffRequiredMixin
@@ -54,7 +54,8 @@ class PromotionFormMixin(StaffRequiredMixin):
 
 class PromotionCreateView(PromotionFormMixin, View):
     def get(self, request):
-        form = self.make_form(initial={"is_active": True, "starts_at": shop_today(), "sort_order": 0})
+        form = self.make_form(initial={"is_active": True, "starts_at": shop_today(), "ends_at": NO_END_DAY,
+                                          "sort_order": 0})
         if "search" in request.GET:
             return self.search_response(request, form)
         return self.render_page(request, form)

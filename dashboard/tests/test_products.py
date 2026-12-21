@@ -7,7 +7,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
 
 from catalogs.tests.factories import CatalogFactory
-from common.dates import shop_today
+from common.dates import NO_END_DAY, shop_today
 from inventory.models import StockMovement
 from prices.tests.factories import PriceFactory
 from products.models import Attribute, AttributeValue, Product, ProductImage, ProductVariant
@@ -34,6 +34,11 @@ def product_data(**changes):
 
 
 class TestProducts:
+    def test_a_new_product_runs_to_the_no_end_day_by_default(self, staff_client):
+        content = staff_client.get(url("product-new")).content.decode()
+
+        assert f'name="valid_until" value="{NO_END_DAY:%Y-%m-%d}"' in content
+
     def test_create_makes_the_default_variant(self, staff, staff_client):
         catalog = CatalogFactory()
         response = staff_client.post(url("product-new"), product_data(catalogs=[catalog.pk]))
@@ -412,6 +417,24 @@ class TestPrices:
         content = staff_client.get(url("price-create", code="kettle")).content.decode()
 
         assert f'name="valid_from" value="{today + timedelta(days=11):%Y-%m-%d}"' in content
+
+    def test_a_new_price_ends_on_the_no_end_day_by_default(self, staff_client):
+        ProductFactory(code="kettle")
+
+        content = staff_client.get(url("price-create", code="kettle")).content.decode()
+
+        assert f'name="valid_until" value="{NO_END_DAY:%Y-%m-%d}"' in content
+
+    def test_a_price_with_no_end_shows_so_and_the_next_one_starts_today(self, staff_client):
+        kettle = ProductFactory(code="kettle")
+        today = shop_today()
+        PriceFactory(product=kettle, valid_from=today, valid_until=NO_END_DAY)
+
+        content = staff_client.get(url("price-create", code="kettle")).content.decode()
+
+        assert '<dd class="small">No end</dd>' in content
+        assert '<td class="nowrap">No end</td>' in content
+        assert f'name="valid_from" value="{today:%Y-%m-%d}"' in content
 
     def test_a_window_shows_its_days_and_how_far_it_is_from_the_usual_price(self, staff_client):
         kettle = ProductFactory(code="kettle", default_price=Decimal("1000"), purchase_price=Decimal("800"))

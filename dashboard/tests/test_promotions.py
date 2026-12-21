@@ -5,7 +5,7 @@ from django.test import Client
 from django.urls import reverse
 
 from catalogs.tests.factories import CatalogFactory
-from common.dates import shop_today
+from common.dates import NO_END_DAY, shop_today
 from products.tests.factories import ProductFactory
 from promotions.models import Promotion
 from promotions.tests.factories import PromotionFactory
@@ -31,6 +31,11 @@ class TestAccess:
         assert client.get(url(name))["Location"].startswith(url("login"))
         client.force_login(make_user(is_staff=False))
         assert client.get(url(name))["Location"] == url("login")
+
+    def test_a_new_promotion_runs_to_the_no_end_day_by_default(self, staff_client):
+        content = staff_client.get(url("promotion-new")).content.decode()
+
+        assert f'name="ends_at" value="{NO_END_DAY:%Y-%m-%d}"' in content
 
     def test_turning_on_or_off_needs_staff(self, make_user):
         promotion = PromotionFactory()
