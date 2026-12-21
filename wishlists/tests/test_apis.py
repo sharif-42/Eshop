@@ -6,6 +6,7 @@ from rest_framework import status
 from rest_framework.test import APIClient
 
 from common.dates import shop_today
+from prices.tests.factories import PriceFactory
 from wishlists.models import WishlistItem
 from wishlists.services import WishlistService
 
@@ -96,3 +97,14 @@ def test_products_show_in_wishlist_for_the_user_only(user, product_factory, djan
     assert guest == {"saved": False, "other": False}
     assert client_for(user).get(detail).data["in_wishlist"] is True
     assert client_for(stranger).get(detail).data["in_wishlist"] is False
+
+
+def test_wishlist_items_show_the_regular_price_during_a_sale(user, product_factory):
+    product = product_factory.create(code="on-sale")
+    PriceFactory.create(product=product, amount="80.00")
+    client = client_for(user)
+    client.post(WISHLIST_URL, {"product_code": "on-sale"})
+
+    item = client.get(WISHLIST_URL).data["results"][0]["product"]
+
+    assert (item["price"], item["regular_price"]) == ("80.00000", "100.00000")

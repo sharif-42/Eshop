@@ -192,12 +192,14 @@ class CartService:
 
     def get_cart_summary(self, cart):
         """
-        The cart as plain data: items with current price, line total and availability,
-        the total of available items, and the guest token (``None`` for user carts).
+        The cart as plain data: items with current price, ``regular_price`` (the usual price while a
+        lower set price runs, else ``None``), line total and availability, the total of available
+        items, ``savings`` (what the running set prices take off the available items) and the guest
+        token (``None`` for user carts).
         A fixed number of queries, however many items.
         """
         if cart is None:
-            return {"cart_token": None, "items": [], "total": Decimal("0")}
+            return {"cart_token": None, "items": [], "total": Decimal("0"), "savings": Decimal("0")}
 
         items = list(
             cart.items.select_related("product", "variant")
@@ -211,20 +213,24 @@ class CartService:
         today = shop_today()
 
         lines = []
-        total = Decimal("0")
+        total = savings = Decimal("0")
         for item in items:
             price = prices[item.product_id]
+            regular_price = self.price_service_class.regular_price(price, item.product.default_price)
             line_total = price * item.quantity
             orderable = stock_service.orderable_quantity(item.variant)
             # Out of stock counts as unavailable, like an inactive product or variant.
             available = self._is_available(item.product, today) and item.variant.is_active and orderable != 0
             if available:
                 total += line_total
+                if regular_price is not None:
+                    savings += (regular_price - price) * item.quantity
             lines.append({
                 "product": item.product,
                 "variant": item.variant,
                 "quantity": item.quantity,
                 "price": price,
+                "regular_price": regular_price,
                 "line_total": line_total,
                 "available": available,
                 # Set only when stock fell below the cart quantity: how many can still be ordered.
@@ -235,6 +241,7 @@ class CartService:
             "cart_token": None if cart.user_id else cart.token,
             "items": lines,
             "total": total,
+            "savings": savings,
         }
 
     def _annotate_total_stock(self, products):

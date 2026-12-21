@@ -4,7 +4,7 @@ from decimal import Decimal
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.db.models import F, OuterRef, Subquery
+from django.db.models import Case, F, OuterRef, Subquery, When
 from django.db.models.functions import Coalesce
 from django.utils import timezone
 
@@ -73,6 +73,22 @@ class PriceService:
             product=OuterRef("pk"), is_active=True, valid_from__lte=on, valid_until__gte=on,
         ).values("amount")[:1]
         return Coalesce(Subquery(covering), F("default_price"))
+
+    @staticmethod
+    def regular_price(price, default_price) -> Decimal | None:
+        """
+        The usual price to show struck through next to ``price`` (today's): ``default_price`` when a
+        set price below it is running, else None (no set price, or one at or above the usual price).
+        """
+        return default_price if price < default_price else None
+
+    @staticmethod
+    def regular_price_expression(current_price="current_price"):
+        """
+        ``regular_price`` as a query expression, for a Product queryset already annotated with
+        ``current_price`` (``current_price_expression``): ``default_price`` when lower, else NULL.
+        """
+        return Case(When(**{f"{current_price}__lt": F("default_price")}, then=F("default_price")), default=None)
 
     # --- staff edits -------------------------------------------------------------------------
 

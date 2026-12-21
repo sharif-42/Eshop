@@ -23,6 +23,10 @@ class CartItemSerializer(serializers.Serializer):
     variant = CartVariantSerializer(read_only=True)
     quantity = serializers.IntegerField(read_only=True)
     price = money_field()
+    regular_price = serializers.DecimalField(
+        max_digits=None, decimal_places=5, read_only=True, allow_null=True,
+        help_text="Usual unit price, only while a lower set price (a sale) runs; null otherwise.",
+    )
     line_total = money_field()
     available = serializers.BooleanField(read_only=True)
     available_quantity = serializers.IntegerField(
@@ -36,6 +40,10 @@ class CartSerializer(serializers.Serializer):
     cart_token = serializers.UUIDField(read_only=True, allow_null=True)
     items = CartItemSerializer(many=True, read_only=True)
     total = money_field()
+    savings = serializers.DecimalField(
+        max_digits=None, decimal_places=5, read_only=True,
+        help_text="Sum over available items of (regular_price - price) x quantity; 0 when nothing is on sale.",
+    )
     delivery_charge = serializers.DecimalField(
         max_digits=None, decimal_places=5, read_only=True, allow_null=True,
         help_text="Estimate: the default option that serves every district; null when none does.",

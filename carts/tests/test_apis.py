@@ -45,7 +45,7 @@ class TestGuestCart:
         response = guest().get(CART_URL)
 
         assert response.status_code == status.HTTP_200_OK
-        assert response.data == {"cart_token": None, "items": [], "total": "0.00000", "delivery_charge": "0.00000"}
+        assert response.data == {"cart_token": None, "items": [], "total": "0.00000", "savings": "0.00000", "delivery_charge": "0.00000"}
         assert not Cart.objects.exists()
 
     def test_unknown_or_expired_token(self, cart, product, expire):
@@ -134,6 +134,33 @@ class TestCartPricing:
         assert lines[gone.code]["available"] is False
         assert lines[gone.code]["line_total"] == "30.00000"
         assert response.data["total"] == "185.50000"
+
+    def test_regular_price_and_savings(self, cart, product_factory, price_factory, cart_item_factory):
+        on_sale = product_factory(default_price="100.00")
+        price_factory(product=on_sale, amount="80.00")
+        dearer = product_factory(default_price="50.00")
+        price_factory(product=dearer, amount="60.00")  # a set price above the usual one is no sale
+        plain = product_factory(default_price="25.50")
+        gone = product_factory(default_price="10.00")
+        price_factory(product=gone, amount="5.00")
+        cart_item_factory(cart=cart, product=on_sale, quantity=3)
+        cart_item_factory(cart=cart, product=dearer, quantity=1)
+        cart_item_factory(cart=cart, product=plain, quantity=2)
+        cart_item_factory(cart=cart, product=gone, quantity=4)
+        gone.is_active = False
+        gone.save()
+
+        response = guest(cart.token).get(CART_URL)
+
+        regular = {item["product"]["code"]: item["regular_price"] for item in response.data["items"]}
+        assert regular == {on_sale.code: "100.00000", dearer.code: None, plain.code: None, gone.code: "10.00000"}
+        assert response.data["savings"] == "60.00000"  # (100 - 80) x 3; the unavailable line is left out
+
+    def test_savings_is_zero_without_a_sale(self, cart, cart_item_factory):
+        cart_item_factory(cart=cart, quantity=2)
+
+        assert guest(cart.token).get(CART_URL).data["savings"] == "0.00000"
+        assert guest().get(CART_URL).data["savings"] == "0.00000"  # no cart at all
 
 
 class TestUserCart:

@@ -1,6 +1,7 @@
 from rest_framework import serializers
 
 from inventory.services import StockService
+from prices.services import PriceService
 from products.constants import MAX_FILTER_ATTRIBUTES, MAX_FILTER_VALUES, SEARCH_MAX_LENGTH, ProductOrdering
 from products.models import Product
 from reviews.rest_apis.serializers import MyReviewSerializer
@@ -129,16 +130,22 @@ class ProductListItemSerializer(ProductListSerializer):
     Expects the annotations of ProductService.get_active_product_list.
     """
     price = serializers.SerializerMethodField(help_text="Current price: a running sale price, otherwise the default price.")
+    regular_price = serializers.SerializerMethodField(
+        help_text="The usual price, only while a lower set price (a sale) runs; null otherwise.",
+    )
     average_rating = serializers.SerializerMethodField(help_text="Average of visible reviews, 1 decimal; null with none.")
     review_count = serializers.IntegerField(read_only=True, help_text="Visible reviews.")
     in_wishlist = serializers.BooleanField(read_only=True, help_text="Saved by the logged-in user; false for guests.")
     has_variants = serializers.BooleanField(read_only=True, help_text="Has options to choose (e.g. size) before adding to the cart.")
 
     class Meta(ProductListSerializer.Meta):
-        fields = ProductListSerializer.Meta.fields + ['price', 'average_rating', 'review_count', 'in_wishlist', 'has_variants']
+        fields = ProductListSerializer.Meta.fields + ['price', 'regular_price', 'average_rating', 'review_count', 'in_wishlist', 'has_variants']
 
     def get_price(self, obj):
         return format_price(obj.current_price)
+
+    def get_regular_price(self, obj):
+        return None if obj.regular_price is None else format_price(obj.regular_price)
 
     def get_average_rating(self, obj):
         return format_rating(obj.average_rating)
@@ -167,6 +174,9 @@ class ProductDetailsSerializer(StockFieldsMixin, serializers.ModelSerializer):
     )
     variants = serializers.SerializerMethodField(help_text="Active variants in order: [{code, name, options, in_stock, stock_left}].")
     price = serializers.SerializerMethodField(help_text="Current price: a running sale price, otherwise the default price.")
+    regular_price = serializers.SerializerMethodField(
+        help_text="The usual price, only while a lower set price (a sale) runs; null otherwise.",
+    )
     catalogs = serializers.SerializerMethodField(help_text="Active catalogs the product is in, in catalog order: [{code, name}].")
     average_rating = serializers.SerializerMethodField(help_text="Average of visible reviews, 1 decimal; null with none.")
     review_count = serializers.SerializerMethodField(help_text="Visible reviews.")
@@ -193,6 +203,7 @@ class ProductDetailsSerializer(StockFieldsMixin, serializers.ModelSerializer):
             'options',
             'variants',
             'price',
+            'regular_price',
             'catalogs',
             'average_rating',
             'review_count',
@@ -207,6 +218,10 @@ class ProductDetailsSerializer(StockFieldsMixin, serializers.ModelSerializer):
 
     def get_price(self, obj):
         return format_price(self.context["price"])
+
+    def get_regular_price(self, obj):
+        regular = PriceService.regular_price(self.context["price"], obj.default_price)
+        return None if regular is None else format_price(regular)
 
     def get_has_variants(self, obj):
         return bool(self.context["options"])
