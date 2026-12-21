@@ -1,10 +1,10 @@
 from rest_framework import generics, status
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
-from rest_framework.throttling import ScopedRateThrottle
 
 from carts.rest_apis.views import CART_TOKEN_HEADER
 from carts.services import CartService
+from common.client_ip import ClientIpScopedRateThrottle
 from common.paginations import BasePageNumberPagination
 from orders.rest_apis.serializers import (
     CheckoutSerializer,
@@ -93,7 +93,7 @@ class GuestCheckoutApiView(generics.GenericAPIView):
     serializer_class = GuestCheckoutSerializer
     service_class = OrderService
     cart_service_class = CartService
-    throttle_classes = [ScopedRateThrottle]
+    throttle_classes = [ClientIpScopedRateThrottle]
     throttle_scope = "guest_checkout"
 
     def post(self, request, *args, **kwargs):
@@ -127,7 +127,7 @@ class GuestOrderCancelApiView(generics.GenericAPIView):
     permission_classes = [AllowAny]
     serializer_class = OrderDetailsSerializer
     service_class = OrderService
-    throttle_classes = [ScopedRateThrottle]
+    throttle_classes = [ClientIpScopedRateThrottle]
     throttle_scope = "guest_cancel"
 
     def post(self, request, *args, **kwargs):

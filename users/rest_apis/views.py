@@ -1,8 +1,8 @@
 from rest_framework import generics, status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
-from rest_framework.throttling import ScopedRateThrottle
 
+from common.client_ip import ClientIpScopedRateThrottle, client_ip
 from users.rest_apis.serializers import (
     AddressSerializer,
     AddressWriteSerializer,
@@ -26,7 +26,7 @@ class SignupApiView(generics.GenericAPIView):
     authentication_classes = []
     serializer_class = SignupSerializer
     service_class = AuthService
-    throttle_classes = [ScopedRateThrottle]
+    throttle_classes = [ClientIpScopedRateThrottle]
     throttle_scope = "signup"
 
     def post(self, request, *args, **kwargs):
@@ -40,7 +40,7 @@ class LoginApiView(generics.GenericAPIView):
     authentication_classes = []
     serializer_class = LoginSerializer
     service_class = AuthService
-    throttle_classes = [ScopedRateThrottle]
+    throttle_classes = [ClientIpScopedRateThrottle]
     throttle_scope = "login"
 
     def post(self, request, *args, **kwargs):
@@ -49,8 +49,7 @@ class LoginApiView(generics.GenericAPIView):
         user, tokens = self.service_class().login(
             identifier=serializer.validated_data["identifier"],
             password=serializer.validated_data["password"],
-            # REMOTE_ADDR only: proxy headers can be forged until a trusted proxy is set up.
-            ip_address=request.META.get("REMOTE_ADDR"),
+            ip_address=client_ip(request),
             user_agent=request.META.get("HTTP_USER_AGENT", ""),
         )
         return Response(auth_response(user, tokens), status=status.HTTP_200_OK)
@@ -61,7 +60,7 @@ class PasswordResetRequestApiView(generics.GenericAPIView):
     authentication_classes = []
     serializer_class = PasswordResetRequestSerializer
     service_class = PasswordResetService
-    throttle_classes = [ScopedRateThrottle]
+    throttle_classes = [ClientIpScopedRateThrottle]
     throttle_scope = "password_reset"
 
     def post(self, request, *args, **kwargs):
@@ -81,7 +80,7 @@ class PasswordResetConfirmApiView(generics.GenericAPIView):
     serializer_class = PasswordResetConfirmSerializer
     service_class = PasswordResetService
     auth_service_class = AuthService
-    throttle_classes = [ScopedRateThrottle]
+    throttle_classes = [ClientIpScopedRateThrottle]
     throttle_scope = "password_reset"
 
     def post(self, request, *args, **kwargs):
@@ -90,7 +89,7 @@ class PasswordResetConfirmApiView(generics.GenericAPIView):
         data = serializer.validated_data
         user = self.service_class().confirm(
             data["phone_number"], data["code"], data["new_password"],
-            ip_address=request.META.get("REMOTE_ADDR"), user_agent=request.META.get("HTTP_USER_AGENT", ""),
+            ip_address=client_ip(request), user_agent=request.META.get("HTTP_USER_AGENT", ""),
         )
         return Response(auth_response(user, self.auth_service_class.issue_tokens(user)), status=status.HTTP_200_OK)
 

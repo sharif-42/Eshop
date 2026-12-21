@@ -202,6 +202,10 @@ SIMPLE_JWT = {
     # last_login is updated by users.services.AuthService.login.
 }
 
+# Shared with the storefront server (its STOREFRONT_PROXY_SECRET): with it, the storefront's
+# X-Client-IP header is trusted for per-IP throttles and login logs. Empty: the connecting IP.
+STOREFRONT_PROXY_SECRET = env("STOREFRONT_PROXY_SECRET", default="")
+
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": (
         "users.authentication.JWTAuthentication",
@@ -212,11 +216,13 @@ REST_FRAMEWORK = {
         'signup': '10/hour',
         'password_reset': '10/hour',
         # Guest checkout and guest cancel are open to anyone, against fake cash-on-delivery orders.
-        # Generous: with NUM_PROXIES 0, every request relayed by the storefront server shares one IP.
+        # Per shopper once STOREFRONT_PROXY_SECRET is set; without it every request relayed by the
+        # storefront server shares that server's IP, and these limits cap the whole shop.
         'guest_checkout': env("GUEST_CHECKOUT_THROTTLE_RATE", default="60/hour"),
         'guest_cancel': env("GUEST_CANCEL_THROTTLE_RATE", default="60/hour"),
     },
-    # Throttle by the connecting IP only; X-Forwarded-For is client-controlled until a proxy is added.
+    # X-Forwarded-For is never trusted: anyone can send it. The shopper's IP comes from the
+    # storefront instead, vouched for by STOREFRONT_PROXY_SECRET (common.client_ip).
     'NUM_PROXIES': 0,
     # 'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.PageNumberPagination',
     # 'PAGE_SIZE': 100,
