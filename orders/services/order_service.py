@@ -60,11 +60,14 @@ class OrderService:
         Turn ``cart`` into a pending order at current prices plus the delivery charge, then empty the cart.
 
         Delivers to ``address`` (validated address data) when given, and with ``save_as_default``
-        also saves it as the user's default; otherwise to the user's saved address. Uses the
+        also saves it as the user's default; otherwise to the user's saved address. A guest order
+        has ``user=None`` and so needs ``address``; ``cart`` is ``None`` when the guest has none. Uses the
         ``delivery_option`` code, or the default option for the address's district. Fails without
         changing anything if the cart is empty, holds unavailable products, there isn't enough stock,
         there is no address, or the option doesn't deliver there. Takes the stock of tracked products.
         """
+        if cart is None:
+            raise CartEmptyException()
         # Lock the cart so a double-submitted checkout can't order the same cart twice.
         Cart.objects.select_for_update().filter(pk=cart.pk).first()
         cart_service = self.cart_service_class()
@@ -85,12 +88,12 @@ class OrderService:
         address_service = self.address_service_class()
         new_address = address is not None
         if not new_address:
-            address = address_service.find_address(user)
+            address = address_service.find_address(user) if user is not None else None
             if address is None:
                 raise AddressRequiredException()
         area = address["area"] if new_address else address.area
         option = self.delivery_service_class().get_option(area.district, delivery_option)
-        if new_address and save_as_default:
+        if new_address and save_as_default and user is not None:
             address_service.save_address(user, address)
 
         subtotal = summary["total"]
@@ -127,15 +130,26 @@ class OrderService:
         self._notify_after_commit(order)
         return order
 
+    def get_guest_order(self, uuid) -> Order:
+        """
+        A guest order (no account) with its items. Its random UUID is the access key, like a secret
+        link; an account's order, or a malformed UUID, is not found.
+        """
+        return self._find_order(uuid, user__isnull=True)
+
     def get_user_orders(self, user):
         """The user's orders, newest first."""
         return self.model.objects.filter(user=user)
 
     def get_user_order(self, user, uuid) -> Order:
         """The user's order with its items; anyone else's, or a malformed UUID, is not found."""
+        return self._find_order(uuid, user=user)
+
+    def _find_order(self, uuid, **filters) -> Order:
         order = None
         try:
-            order = self.model.objects.prefetch_related("items", "status_changes").filter(user=user, uuid=UUID(str(uuid))).first()
+            order = self.model.objects.prefetch_related("items", "status_changes").filter(
+                uuid=UUID(str(uuid)), **filters).first()
         except ValueError:
             pass
         if order is None:

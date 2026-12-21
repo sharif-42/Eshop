@@ -88,6 +88,42 @@ class TestOrders:
         assert "the order is delivered now" in response.content.decode()
 
 
+class TestGuestOrders:
+    @pytest.fixture
+    def guest_order(self):
+        order = OrderFactory(user=None, recipient_name="Guest Buyer", phone_number="+8801933333333")
+        OrderFactory(user=None)  # a guest order without recipient details still renders
+        OrderStatusChange.objects.create(order=order, status=OrderStatus.PENDING)
+        OrderItemFactory(order=order)
+        return order
+
+    def test_pages_show_a_guest_order_as_guest_with_its_recipient(self, staff_client, guest_order, customer, htmx):
+        home = staff_client.get(reverse("dashboard:home"))
+        listing = staff_client.get(url("order-list"))
+        page = staff_client.get(url("order-detail", uuid=guest_order.uuid))
+        customers = staff_client.get(url("customer-list"))
+
+        assert all(r.status_code == 200 for r in (home, listing, page, customers))
+        for response in (home, listing, page):
+            assert "Guest Buyer" in response.content.decode()
+        for response in (home, listing):
+            assert '<span class="muted">Guest</span>' in response.content.decode()
+        assert "Guest <span class=\"muted\">(no account)</span>" in page.content.decode()
+        assert "+8801933333333" in page.content.decode()
+        assert "by the guest" in page.content.decode()
+        found = staff_client.get(url("order-list"), {"search": "01933333333"}, **htmx).context["page"]
+        assert [o.pk for o in found] == [guest_order.pk]
+
+    def test_staff_can_move_a_guest_order_and_the_guest_is_texted(
+            self, staff_client, guest_order, django_capture_on_commit_callbacks):
+        with django_capture_on_commit_callbacks(execute=True):
+            response = staff_client.post(url("order-status", uuid=guest_order.uuid, status="confirmed"))
+
+        guest_order.refresh_from_db()
+        assert (response.status_code, guest_order.status) == (302, OrderStatus.CONFIRMED)
+        assert [phone for phone, _ in outbox] == ["+8801933333333"]
+
+
 class TestCustomers:
     def test_block_and_unblock_a_customer(self, staff_client, customer):
         staff_client.post(url("customer-block", pk=customer.pk), {"blocked": "1"})
