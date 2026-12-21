@@ -39,7 +39,8 @@ class ProductService:
     ):
         """
         Products that are active and inside their validity window, each annotated with
-        ``current_price`` (a running sale price, else the default price), ``average_rating`` and
+        ``current_price`` (a running sale price, else the default price), ``regular_price`` (the
+        default price while a lower set price runs, else None), ``average_rating`` and
         ``review_count`` (visible reviews), ``in_wishlist`` (for ``user``; False for guests),
         ``total_stock`` (units of active variants) and ``has_variants`` (has attributes).
 
@@ -118,11 +119,15 @@ class ProductService:
         return Q(is_active=True, valid_from__lte=day, valid_until__gte=day)
 
     def _active_products(self):
-        """Active products inside their validity window, annotated with ``current_price``."""
+        """
+        Active products inside their validity window, annotated with ``current_price`` and
+        ``regular_price`` (the default price when a lower set price is running, else NULL).
+        """
         today = shop_today()
+        prices = self.price_service_class()
         return self.model.objects.filter(self.on_sale_q(today)).annotate(
-            current_price=self.price_service_class().current_price_expression(today),
-        )
+            current_price=prices.current_price_expression(today),
+        ).annotate(regular_price=prices.regular_price_expression())
 
     def _filter(self, products, catalogs=None, min_price=None, max_price=None, options=None, in_stock=False):
         if catalogs:

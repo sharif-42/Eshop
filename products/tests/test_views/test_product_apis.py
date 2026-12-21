@@ -3,6 +3,8 @@ from decimal import Decimal
 
 import pytest
 from django.conf import settings
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from rest_framework import status
 from rest_framework.test import APIClient
@@ -71,6 +73,52 @@ class TestProductListAPI:
         assert response.data['count'] == 0
 
 
+    @pytest.mark.parametrize(
+        "set_price, expected",
+        [
+            pytest.param(None, None, id="no-set-price"),
+            pytest.param(Decimal("120.00"), None, id="set-price-higher"),
+            pytest.param(Decimal("100.00"), None, id="set-price-equal"),
+            pytest.param(Decimal("80.00"), "100.00000", id="set-price-lower"),
+        ],
+    )
+    def test_regular_price_shows_only_while_a_lower_set_price_runs(self, new_product, price_factory, set_price, expected):
+        if set_price is not None:
+            price_factory.create(product=new_product, amount=set_price)
+
+        item = APIClient().get(PRODUCT_LIST_URL).json()["results"][0]
+
+        assert item["regular_price"] == expected
+        assert item["price"] == f"{set_price or Decimal('100'):.5f}"
+
+    def test_regular_price_ignores_a_set_price_not_running_today(self, new_product, price_factory):
+        price_factory.create(product=new_product, amount=Decimal("80.00"), is_active=False)
+        price_factory.create(
+            product=new_product, amount=Decimal("70.00"),
+            valid_from=shop_today() + timedelta(days=2), valid_until=shop_today() + timedelta(days=3),
+        )
+
+        item = APIClient().get(PRODUCT_LIST_URL).json()["results"][0]
+
+        assert (item["price"], item["regular_price"]) == ("100.00000", None)
+
+    def test_regular_price_adds_no_queries_per_product(self, product_factory, price_factory):
+        client = APIClient()
+        price_factory.create(product=product_factory.create(code="sale"), amount=Decimal("50.00"))
+        client.get(PRODUCT_LIST_URL)  # warm the cached settings
+        with CaptureQueriesContext(connection) as one_sale:
+            client.get(PRODUCT_LIST_URL)
+
+        product_factory.create(code="plain")
+        for n in range(3):
+            price_factory.create(product=product_factory.create(code=f"more-sale-{n}"), amount=Decimal("50.00"))
+        with CaptureQueriesContext(connection) as more:
+            response = client.get(PRODUCT_LIST_URL)
+
+        assert len(more.captured_queries) == len(one_sale.captured_queries)
+        assert sum(item["regular_price"] == "100.00000" for item in response.json()["results"]) == 4
+
+
 class TestProductDetailsAPI:
 
     def test_product_details_api_for_empty_product(self):
@@ -101,6 +149,7 @@ class TestProductDetailsAPI:
             "options",
             "variants",
             "price",
+            "regular_price",
             "catalogs",
             "average_rating",
             "review_count",
@@ -118,6 +167,22 @@ class TestProductDetailsAPI:
         # The product is now cached; a sale that starts still shows on the next request.
         price_factory.create(product=new_product, amount=Decimal("80.00"))
         assert APIClient().get(PRODUCT_DETAILS_URL).json()["price"] == "80.00000"
+
+    @pytest.mark.parametrize(
+        "set_price, expected",
+        [
+            pytest.param(None, None, id="no-set-price"),
+            pytest.param(Decimal("120.00"), None, id="set-price-higher"),
+            pytest.param(Decimal("80.00"), "100.00000", id="set-price-lower"),
+        ],
+    )
+    def test_details_regular_price_shows_only_while_a_lower_set_price_runs(
+        self, new_product, price_factory, set_price, expected
+    ):
+        if set_price is not None:
+            price_factory.create(product=new_product, amount=set_price)
+
+        assert APIClient().get(PRODUCT_DETAILS_URL).json()["regular_price"] == expected
 
     def test_details_list_the_active_catalogs_in_catalog_order(
         self, new_product, catalog_factory, catalog_product_factory
