@@ -393,7 +393,7 @@ class PromotionForm(forms.ModelForm):
             "catalog": "",
             "image": "Optional. JPG, PNG or WebP, at most 5 MB.",
             "starts_at": "Shows from this day (the shop's day).",
-            "ends_at": "Shows until the end of this day. Leave empty to run until you turn it off.",
+            "ends_at": "Shows until the end of this day. 31 Dec 2099 or empty: runs until you turn it off.",
             "sort_order": "When several are live, the lowest number shows; on a tie, the newest.",
             "is_active": "Off hides it, whatever the dates.",
         }

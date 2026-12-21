@@ -30,8 +30,13 @@
     <div>
       <dt>Set price today</dt>
       {% if current_window %}
+      {% if current_window.no_end %}
+      <dd class="small">No end</dd>
+      <p>Runs until you change it</p>
+      {% else %}
       <dd class="small">Until {{ current_window.valid_until|date:"j M" }}</dd>
       <p>{% if current_window.days_left == 1 %}Today is the last day{% else %}{{ current_window.days_left }} days left, today included{% endif %}</p>
+      {% endif %}
       {% else %}
       <dd class="small">None</dd><p>The usual price applies</p>
       {% endif %}
@@ -61,8 +66,8 @@
           <td class="num">{% if price.change is None %}<span class="muted">–</span>{% elif price.change < 0 %}<span class="change-down">{{ price.off }}% off</span>{% elif price.change > 0 %}<span class="change-up">+{{ price.change }}%</span>{% else %}<span class="muted">same</span>{% endif %}</td>
           <td class="num">{% if price.margin %}{% include "dashboard/includes/margin.html" with m=price.margin %}{% else %}<span class="muted">–</span>{% endif %}</td>
           <td class="nowrap">{{ price.valid_from|date:"j M Y" }}</td>
-          <td class="nowrap">{{ price.valid_until|date:"j M Y" }}</td>
-          <td class="num">{{ price.days }} day{{ price.days|pluralize }}</td>
+          <td class="nowrap">{{ price.valid_until|last_day }}</td>
+          <td class="num">{% if price.no_end %}<span class="muted">–</span>{% else %}{{ price.days }} day{{ price.days|pluralize }}{% endif %}</td>
           <td class="col-actions"><div class="icon-actions">
             {% if price.editable %}
             <button type="button" class="icon-button" data-dialog="price-{{ price.pk }}" aria-label="Replace the price from {{ price.valid_from|date:'j M Y' }} with a new one" title="Edit (adds a new price)">{% icon "pencil" 16 %}</button>

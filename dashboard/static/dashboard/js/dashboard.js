@@ -260,14 +260,17 @@
       summary.textContent = "Enter a price and the days it applies.";
       return;
     }
-    const range = days === 1 ? `on ${dayFormat.format(from)}` : `from ${dayFormat.format(from)} to ${dayFormat.format(until)}`;
+    // 31 Dec 2099 is the dashboard's "no end" default (NO_END_DAY), not a real last day.
+    const noEnd = isoDay(until) >= "2099-12-31";
+    const range = noEnd ? `from ${dayFormat.format(from)} with no end`
+      : days === 1 ? `on ${dayFormat.format(from)}` : `from ${dayFormat.format(from)} to ${dayFormat.format(until)}`;
     let change = "";
     if (usual > 0 && amount !== usual) {
       const percent = Math.round(Math.abs(amount - usual) / usual * 100);
       change = amount < usual ? `, ${percent}% off the usual ৳${takaFormat.format(usual)}` : `, ${percent}% above the usual ৳${takaFormat.format(usual)}`;
     }
     summary.replaceChildren("Sells at ", Object.assign(document.createElement("strong"), { textContent: `৳${takaFormat.format(amount)}` }),
-      ` ${range} (${days} day${days === 1 ? "" : "s"})${change}.`);
+      ` ${range}${noEnd ? "" : ` (${days} day${days === 1 ? "" : "s"})`}${change}.`);
     const marginText = describeMargin(amount, parseFloat(form.dataset.cost));
     if (marginText) summary.append(" ", Object.assign(document.createElement("span"), {
       textContent: marginText, className: amount < parseFloat(form.dataset.cost) ? "margin-loss" : "margin-ok" }));

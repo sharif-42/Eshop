@@ -16,7 +16,7 @@
             {% elif promotion.status == "live" %}<span class="muted cell-note">Not showing: another promotion comes first</span>{% endif %}
           </td>
           <td>{% if promotion.catalog_id %}Catalog <a href="{% url 'dashboard:catalog-detail' code=promotion.catalog.code %}">{{ promotion.catalog.name }}</a>{% else %}Product <a href="{% url 'dashboard:product-detail' code=promotion.product.code %}">{{ promotion.product.name }}</a>{% endif %}</td>
-          <td>{{ promotion.starts_at|date:"j M Y" }} – {% if promotion.ends_at %}{{ promotion.ends_at|date:"j M Y" }}{% else %}no end{% endif %}</td>
+          <td>{{ promotion.starts_at|date:"j M Y" }} – {% if promotion.ends_at %}{{ promotion.ends_at|last_day }}{% else %}No end{% endif %}</td>
           <td class="num">{{ promotion.sort_order }}</td>
           <td><span class="status status-{{ promotion.status_css }}">{{ promotion.status_label }}</span></td>
           <td class="actions">

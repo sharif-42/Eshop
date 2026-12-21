@@ -21,7 +21,7 @@
       <div class="card-body">
         <p class="sale-state"><span class="status status-{{ status }}">{{ status|status_label }}</span></p>
         <p class="help">
-          {% if status == "active" %}On sale until {{ product.valid_until|date:"j M Y" }}, the last day included.
+          {% if status == "active" %}{% if product.valid_until|last_day == "No end" %}On sale with no end date.{% else %}On sale until {{ product.valid_until|date:"j M Y" }}, the last day included.{% endif %}
           {% elif status == "scheduled" %}Shows in the shop from {{ product.valid_from|date:"j M Y" }}.
           {% elif status == "expired" %}Left the shop after {{ product.valid_until|date:"j M Y" }}. Move <strong>Valid until</strong> to sell it again.
           {% elif status == "inactive" %}Turned off, so it's hidden everywhere. Tick <strong>Active</strong> to show it.
