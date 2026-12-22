@@ -98,7 +98,7 @@ class TestCreateAndEdit:
 
         promotion = Promotion.objects.get()
         assert (promotion.product, promotion.catalog, promotion.image_alt) == (product, None, "Saree")
-        assert promotion.image.name == f"promotions/{promotion.code}/hero.png"
+        assert promotion.image.name == f"promotions/{promotion.code}/hero.webp"
 
     @pytest.mark.parametrize("overrides, field", [
         ({"link_type": "catalog"}, "catalog"),

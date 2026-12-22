@@ -82,6 +82,7 @@
       <label for="{{ form.images.id_for_label }}">{% icon "upload" 16 %} Add images</label>
       {{ form.images }}
       <p class="help">{{ form.images.help_text }} Several can be chosen at once; they're added at the end.</p>
+      <p class="help"><strong>For the best look:</strong> square photos on a plain white background, the product filling most of the frame. The shop shows the whole photo, so space around the product makes it look small.</p>
       {% for error in form.images.errors %}<p class="error">{{ error }}</p>{% endfor %}
     </div>
     <button type="submit" class="button button-primary">{% icon "upload" 16 %}Upload</button>

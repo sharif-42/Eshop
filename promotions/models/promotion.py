@@ -4,6 +4,7 @@ from django.db import models
 from django.db.models import F, Q
 from django.utils.translation import gettext_lazy as _
 
+from common.images import shrink_upload
 from common.models.base import BaseModel
 from common.validators import IMAGE_VALIDATORS
 
@@ -58,6 +59,8 @@ class Promotion(BaseModel):
     def save(self, *args, **kwargs):
         if not self.code:
             self.code = secrets.token_hex(5)
+        if shrunk := shrink_upload(self.image):
+            self.image = shrunk
         super().save(*args, **kwargs)
 
     @property

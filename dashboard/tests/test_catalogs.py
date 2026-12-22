@@ -101,7 +101,7 @@ class TestCatalogImages:
         added = CatalogImage.objects.exclude(pk=first.pk).get()
         assert "Added 1 image." in response.content.decode()
         assert 'class="page-header"' not in response.content.decode()
-        assert added.image.name == "catalogs/eid/side.png"
+        assert added.image.name == "catalogs/eid/side.webp"
         assert list(catalog.images.values_list("pk", flat=True)) == [first.pk, added.pk]
 
         staff_client.post(url("catalog-image-move", code="eid", image_id=added.pk), {"direction": "up"}, **htmx)

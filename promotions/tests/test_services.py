@@ -80,7 +80,7 @@ class TestStaffEdits:
         service.update_promotion(promotion, {**data, "catalog": None, "product": product,
                                              "image": image_file("hero.png")}, staff_user)
         promotion.refresh_from_db()
-        assert (promotion.target, promotion.image.name) == (product, f"promotions/{promotion.code}/hero.png")
+        assert (promotion.target, promotion.image.name) == (product, f"promotions/{promotion.code}/hero.webp")
 
         service.update_promotion(promotion, {**data, "image": False}, staff_user)
         promotion.refresh_from_db()

@@ -195,5 +195,5 @@ def test_cart_items_show_the_product_images(cart, cart_item_factory, product_ima
     data = guest(cart.token).get(CART_URL).data
 
     assert data["items"][0]["product"]["images"] == [
-        {"url": f"http://testserver/media/products/{item.product.code}/front.png", "alt": "Front", "option": None}
+        {"url": f"http://testserver/media/products/{item.product.code}/front.webp", "alt": "Front", "option": None}
     ]
