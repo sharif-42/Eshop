@@ -33,7 +33,7 @@ class TestCurrentPromotionAPI:
         assert body == {"promotion": {
             "title": "Red saree", "text": "", "button_label": "Shop now",
             "link": {"type": "product", "code": "saree-red"},
-            "image": {"url": f"http://testserver/media/promotions/{promotion.code}/hero.png", "alt": "A red saree"},
+            "image": {"url": f"http://testserver/media/promotions/{promotion.code}/hero.webp", "alt": "A red saree"},
         }}
 
     def test_needs_no_login(self, promotion_factory):

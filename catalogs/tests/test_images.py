@@ -15,7 +15,7 @@ class TestCatalogImageModel:
         second = catalog_image_factory.create(catalog=eid, sort_order=1, image__filename="b.png")
         first = catalog_image_factory.create(catalog=eid, sort_order=0, image__filename="a.png")
 
-        assert first.image.name == "catalogs/eid/a.png"
+        assert first.image.name == "catalogs/eid/a.webp"
         assert list(eid.images.all()) == [first, second]
 
     def test_deleting_the_catalog_deletes_its_images_and_files(self, catalog, catalog_image_factory,

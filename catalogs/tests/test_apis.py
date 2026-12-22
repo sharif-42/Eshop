@@ -36,8 +36,8 @@ class TestCatalogListAPI:
 
         assert {c["code"]: c["images"] for c in results} == {
             "eid": [
-                {"url": "http://testserver/media/catalogs/eid/front.png", "alt": "Front"},
-                {"url": "http://testserver/media/catalogs/eid/side.png", "alt": "Side"},
+                {"url": "http://testserver/media/catalogs/eid/front.webp", "alt": "Front"},
+                {"url": "http://testserver/media/catalogs/eid/side.webp", "alt": "Side"},
             ],
             "plain": [],
         }

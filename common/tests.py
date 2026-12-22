@@ -1,4 +1,12 @@
+from io import BytesIO
+
 import pytest
+from django.core.files.uploadedfile import SimpleUploadedFile
+from PIL import Image
+
+from catalogs.tests.factories import CatalogImageFactory
+from common.images import MAX_IMAGE_SIDE
+from products.tests.factories import ProductImageFactory
 from django.core.cache import cache
 from rest_framework.throttling import ScopedRateThrottle
 
@@ -78,3 +86,47 @@ class TestClientIp:
         self.post(client, **{"X-Storefront-Secret": "", "X-Client-IP": "203.0.113.5"})
 
         assert self.post(client, **{"X-Storefront-Secret": "", "X-Client-IP": "203.0.113.9"}) == 429
+
+
+def uploaded_image(name, size, mode="RGB", fmt="PNG"):
+    buffer = BytesIO()
+    Image.new(mode, size, (200, 100, 50, 0) if mode == "RGBA" else (200, 100, 50)).save(buffer, fmt)
+    return SimpleUploadedFile(name, buffer.getvalue())
+
+
+@pytest.mark.django_db
+class TestImageUploads:
+    """Every stored image is at most MAX_IMAGE_SIDE a side, as WebP."""
+
+    def test_a_large_photo_is_scaled_down_to_webp(self):
+        image = ProductImageFactory(image=uploaded_image("big.png", (3840, 2560)))
+
+        assert image.image.name.endswith("/big.webp")
+        with Image.open(image.image.path) as stored:
+            assert (stored.format, stored.size) == ("WEBP", (MAX_IMAGE_SIDE, 1333))
+
+    def test_transparency_is_kept(self):
+        image = CatalogImageFactory(image=uploaded_image("logo.png", (40, 40), mode="RGBA"))
+
+        with Image.open(image.image.path) as stored:
+            assert stored.mode == "RGBA" and stored.getpixel((0, 0))[3] == 0
+
+    def test_a_small_webp_is_stored_as_it_is(self):
+        upload = uploaded_image("small.webp", (800, 800), fmt="WEBP")
+        sent = upload.read()
+        upload.seek(0)
+
+        image = ProductImageFactory(image=upload)
+
+        assert image.image.name.endswith("/small.webp")
+        with open(image.image.path, "rb") as stored:
+            assert stored.read() == sent
+
+    def test_saving_again_leaves_the_stored_file_alone(self):
+        image = ProductImageFactory(image=uploaded_image("big.png", (2400, 2400)))
+        name = image.image.name
+
+        image.alt_text = "Front"
+        image.save()
+
+        assert image.image.name == name

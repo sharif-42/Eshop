@@ -42,7 +42,7 @@ class TestPromotionModel:
 
     def test_image_goes_under_the_promotions_code(self, promotion_factory, image_file):
         promotion = promotion_factory(image=image_file("hero.png"))
-        assert promotion.image.name == f"promotions/{promotion.code}/hero.png"
+        assert promotion.image.name == f"promotions/{promotion.code}/hero.webp"
 
     def test_replaced_and_deleted_images_lose_their_files(self, promotion_factory, image_file,
                                                          django_capture_on_commit_callbacks):

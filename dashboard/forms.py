@@ -10,6 +10,7 @@ from inventory.constants import MANUAL_REASONS
 from inventory.services import StockService
 from catalogs.models import Catalog
 from common.dates import shop_today
+from common.images import MAX_IMAGE_SIDE
 from locations.models import District
 from orders.models import DeliveryOption
 from products.models import Attribute, AttributeValue, Product, ProductVariant
@@ -208,7 +209,8 @@ class MultipleImageField(forms.ImageField):
 class ImageUploadForm(forms.Form):
     """Several images at once; each must be a real JPG, PNG or WebP image of at most 5 MB."""
 
-    images = MultipleImageField(help_text="JPG, PNG or WebP, at most 5 MB each.")
+    images = MultipleImageField(help_text="JPG, PNG or WebP, at most 5 MB each. Larger photos are scaled down to "
+                                          f"{MAX_IMAGE_SIDE} px and saved as WebP.")
 
 
 class ImageForm(forms.Form):
