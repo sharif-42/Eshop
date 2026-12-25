@@ -15,12 +15,20 @@ from products.services.variant_service import VariantService
 
 class ProductEditService:
     """
-    Writes to products, their options, variants and images: the rules the dashboard and the admin share.
+    Writes to products, their options, variants, images and spec sheets: the rules the dashboard and the admin share.
     Stock goes through inventory.services.StockService, prices through prices.services.PriceService.
     """
 
     model = Product
     variant_service_class = VariantService
+
+    # --- specifications ----------------------------------------------------------------------
+
+    @staticmethod
+    @transaction.atomic
+    def save_specifications(specification_formset) -> list:
+        """Save a valid spec sheet formset (added, changed and removed rows) in one go."""
+        return specification_formset.save()
 
     # --- product -----------------------------------------------------------------------------
 

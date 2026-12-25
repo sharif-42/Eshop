@@ -75,7 +75,7 @@
     });
   }
 
-  // Attribute page: add and drop value rows without saving, and keep each colour picker and its text in step.
+  // Attribute page and a product's spec sheet: add and drop rows without saving, and keep each colour picker and its text in step.
   document.addEventListener("click", (event) => {
     const adder = event.target.closest("[data-add-value]");
     if (adder) {
@@ -89,7 +89,7 @@
       const positions = [...rows.querySelectorAll('input[name$="-sort_order"]')].map((input) => Number(input.value) || 0);
       const row = rows.lastElementChild;
       row.querySelector('input[name$="-sort_order"]').value = positions.length > 1 ? Math.max(...positions.slice(0, -1)) + 1 : 0;
-      row.querySelector('input[name$="-value"]').focus();
+      (row.querySelector("[data-focus]") || row.querySelector('input[name$="-value"]')).focus();
       return;
     }
     const dropper = event.target.closest("[data-drop-row]");

@@ -168,6 +168,7 @@ class TestAdminStockChange:
             "variants-0-id": variant.pk, "variants-0-product": product.pk, "variants-0-code": variant.code,
             "variants-0-is_active": "on", "variants-0-sort_order": 0,
             "images-TOTAL_FORMS": 0, "images-INITIAL_FORMS": 0,
+            "specifications-TOTAL_FORMS": 0, "specifications-INITIAL_FORMS": 0,
             "stock_movements-TOTAL_FORMS": 1, "stock_movements-INITIAL_FORMS": 0,
             "stock_movements-0-variant": variant.pk,  # preselected: the only variant
             "stock_movements-0-change": change, "stock_movements-0-reason": reason, "stock_movements-0-note": note,

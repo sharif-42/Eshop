@@ -1,0 +1,27 @@
+{% load dashboard_tags %}
+<tr data-value-row>
+  <td class="col-group">
+    {% for hidden in row.hidden_fields %}{{ hidden }}{% endfor %}
+    <label class="sr-only" for="{{ row.group.id_for_label }}">Group</label>{{ row.group }}
+    {% for error in row.group.errors %}<p class="error">{{ error }}</p>{% endfor %}
+  </td>
+  <td>
+    <label class="sr-only" for="{{ row.name.id_for_label }}">Name</label>{{ row.name }}
+    {% for error in row.name.errors %}<p class="error">{{ error }}</p>{% endfor %}
+    {% for error in row.non_field_errors %}<p class="error">{{ error }}</p>{% endfor %}
+  </td>
+  <td>
+    <label class="sr-only" for="{{ row.value.id_for_label }}">Value</label>{{ row.value }}
+    {% for error in row.value.errors %}<p class="error">{{ error }}</p>{% endfor %}
+  </td>
+  <td class="num">
+    <label class="sr-only" for="{{ row.sort_order.id_for_label }}">Position</label>{{ row.sort_order }}
+  </td>
+  <td class="col-remove">
+    {% if row.instance.pk %}
+    <label class="check">{{ row.DELETE }} <span>Remove</span></label>
+    {% else %}
+    <button type="button" class="row-drop" data-drop-row aria-label="Drop this row">{% icon "minus" 16 %}</button>
+    {% endif %}
+  </td>
+</tr>

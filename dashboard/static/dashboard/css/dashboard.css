@@ -997,6 +997,16 @@ dialog .button-danger:hover { background: var(--danger-text); color: #fff; }
 .row-drop { display: inline-grid; place-items: center; width: 32px; height: 32px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--muted); cursor: pointer; }
 .row-drop:hover { color: var(--danger-text); border-color: var(--line-strong); }
 .values-foot { display: flex; align-items: center; gap: 14px; margin-top: 12px; }
+/* A product's spec sheet: the group column only when "Groups" is ticked. */
+.spec-group:not(:has([data-show-groups]:checked)) .col-group { display: none; }
+/* Fixed columns so Value, the longest text, takes whatever width is left. */
+.spec-table { table-layout: fixed; }
+.spec-table .col-group { width: 18%; }
+.spec-table th:nth-child(2) { width: 26%; }
+.spec-table .num { width: 110px; }
+.spec-table .col-remove { width: 110px; text-align: right; }
+.spec-table td input[type=text] { width: 100%; }
+.spec-table .num input { width: 80px; }
 
 /* How product options work: three steps with small examples. */
 .explainer { margin: 0 0 20px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }

@@ -1,0 +1,38 @@
+{% load dashboard_tags %}
+<section class="card section" id="specifications" aria-labelledby="specifications-title">
+  <div class="card-header"><div><h2 id="specifications-title">Specifications</h2>
+    <p class="subtitle">Facts shoppers check before buying, shown as a table on the product page: Material, Dimensions, Weight. What they choose, such as Size or Colour, goes under Options.</p></div></div>
+  <div class="card-body">
+  {% include "dashboard/includes/notice.html" %}
+  {% with formset=specification_formset %}
+  <form class="form" method="post" action="{% url 'dashboard:product-specifications' code=product.code %}" novalidate
+        hx-post="{% url 'dashboard:product-specifications' code=product.code %}" hx-target="#specifications" hx-swap="outerHTML">
+    {% csrf_token %}
+    <div class="form-group spec-group" data-values>
+      <div class="group-head">
+        <p class="help">One fact per row. Use the same names and units on every product (cm, kg; W × H × D) so shoppers can compare. A group, such as Display or Battery, puts its rows under that heading; leave it empty for one plain table. Lower positions come first.</p>
+        <label class="check small-toggle"><input type="checkbox" data-show-groups{% for row in formset %}{% if row.group.value or row.group.errors %} checked{% endif %}{% endfor %}> Groups</label>
+      </div>
+      {{ formset.management_form }}
+      {% for error in formset.non_form_errors %}<p class="notice notice-error" role="alert">{{ error }}</p>{% endfor %}
+      <div class="table-frame">
+        <table class="table spec-table">
+          <thead><tr><th class="col-group">Group</th><th>Name</th><th>Value</th><th class="num">Position</th><th class="col-remove"><span class="sr-only">Remove</span></th></tr></thead>
+          <tbody data-value-rows>
+            {% for row in formset %}
+            {% include "dashboard/includes/specification_row.html" %}
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <template data-value-template>{% with row=formset.empty_form %}{% include "dashboard/includes/specification_row.html" %}{% endwith %}</template>
+      <div class="values-foot">
+        <button type="button" class="button button-small" data-add-value>{% icon "plus" 16 %}Add a row</button>
+        <span class="help">Empty rows are skipped. Nothing shows in the shop until a row is saved.</span>
+      </div>
+    </div>
+    <div class="form-actions"><button type="submit" class="button button-primary">Save specifications</button></div>
+  </form>
+  {% endwith %}
+  </div>
+</section>

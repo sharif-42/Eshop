@@ -178,6 +178,9 @@ class ProductDetailsSerializer(StockFieldsMixin, serializers.ModelSerializer):
         help_text="The usual price, only while a lower set price (a sale) runs; null otherwise.",
     )
     catalogs = serializers.SerializerMethodField(help_text="Active catalogs the product is in, in catalog order: [{code, name}].")
+    specifications = serializers.SerializerMethodField(
+        help_text='The spec sheet in order: [{group, name, value}]; group is "" for rows without a heading. [] without.',
+    )
     average_rating = serializers.SerializerMethodField(help_text="Average of visible reviews, 1 decimal; null with none.")
     review_count = serializers.SerializerMethodField(help_text="Visible reviews.")
     rating_breakdown = serializers.SerializerMethodField(help_text='Visible reviews per star: {"5": n, ..., "1": n}.')
@@ -205,6 +208,7 @@ class ProductDetailsSerializer(StockFieldsMixin, serializers.ModelSerializer):
             'price',
             'regular_price',
             'catalogs',
+            'specifications',
             'average_rating',
             'review_count',
             'rating_breakdown',
@@ -231,6 +235,10 @@ class ProductDetailsSerializer(StockFieldsMixin, serializers.ModelSerializer):
 
     def get_variants(self, obj):
         return VariantSerializer(self.context["variants"], many=True, context=self.context).data
+
+    def get_specifications(self, obj):
+        # Read fresh, like images: the product instance itself may come from the cache.
+        return [{"group": row.group, "name": row.name, "value": row.value} for row in obj.specifications.all()]
 
     def get_catalogs(self, obj):
         return [{"code": catalog.code, "name": catalog.name} for catalog in self.context["catalogs"]]
