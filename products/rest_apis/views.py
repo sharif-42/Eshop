@@ -61,13 +61,14 @@ class ProductDetailsApiView(generics.RetrieveAPIView):
 
     def get(self, request, *args, **kwargs):
         product = self.service_class().get_product_by_code(code=kwargs.get('code'), use_cache=True)
-        # Images, price, catalogs, variants, stock, ratings and the wishlist/review state are read fresh here, not from the cached product, so changes show at once.
+        # Images, price, catalogs, brand, variants, stock, ratings and the wishlist/review state are read fresh here, not from the cached product, so changes show at once.
         self.stock_service_class().refresh(product)
         variants = self.variant_service_class()
         context = {
             **self.get_serializer_context(),
             "price": self.price_service_class().get_product_price(product),
             "catalogs": self.catalog_service_class().get_product_catalogs(product),
+            "brand": self.service_class.get_shop_brand(product),
             "options": variants.get_options(product),
             "variants": variants.get_active_variants(product),
             **self._personal_context(request.user, product),

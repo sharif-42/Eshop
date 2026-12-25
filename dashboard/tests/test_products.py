@@ -10,10 +10,10 @@ from catalogs.tests.factories import CatalogFactory
 from common.dates import NO_END_DAY, shop_today
 from inventory.models import StockMovement
 from prices.tests.factories import PriceFactory
-from products.models import Attribute, AttributeValue, Product, ProductImage, ProductVariant
+from products.models import Attribute, AttributeValue, Brand, Product, ProductImage, ProductVariant
 from products.services import ProductService, VariantService
 from products.services.product_service import product_cache_key
-from products.tests.factories import ProductFactory, ProductImageFactory, default_variant
+from products.tests.factories import BrandFactory, ProductFactory, ProductImageFactory, default_variant
 from products.tests.test_variants import add_options, attribute_values, variant
 
 pytestmark = pytest.mark.django_db
@@ -567,3 +567,47 @@ class TestSpecifications:
 
         row.refresh_from_db()
         assert row.value == "Suede"
+
+
+class TestBrands:
+    def test_a_new_brand_gets_its_code_from_the_name(self, staff, staff_client):
+        response = staff_client.post(url("brand-new"), {"name": "  Louis   Vuitton ", "code": "", "is_active": "on"})
+
+        assert response["Location"] == url("brand-list")
+        brand = Brand.objects.get()
+        assert (brand.name, brand.code, brand.created_by) == ("Louis Vuitton", "louis-vuitton", staff)
+
+    def test_a_name_used_by_another_brand_in_any_case_is_refused(self, staff_client):
+        BrandFactory(name="Apple", code="apple")
+        response = staff_client.post(url("brand-new"), {"name": "APPLE", "code": "apple-2", "is_active": "on"})
+
+        assert "Another brand already has this name." in response.content.decode()
+        assert Brand.objects.count() == 1
+
+    @pytest.mark.parametrize("name, code", [("Pear", "apple"), ("Apple!", "")])  # typed, or made from the name
+    def test_a_code_used_by_another_brand_is_refused(self, staff_client, name, code):
+        BrandFactory(name="Apple", code="apple")
+        response = staff_client.post(url("brand-new"), {"name": name, "code": code, "is_active": "on"})
+
+        assert "Another brand already uses this code." in response.content.decode()
+        assert Brand.objects.count() == 1
+
+    def test_editing_keeps_the_code(self, staff_client):
+        BrandFactory(name="Apple", code="apple")
+        staff_client.post(url("brand-detail", code="apple"), {"name": "Apple Inc.", "code": "changed"})
+
+        brand = Brand.objects.get()
+        assert (brand.name, brand.code, brand.is_active) == ("Apple Inc.", "apple", False)
+
+    def test_the_list_counts_products(self, staff_client):
+        apple = BrandFactory(name="Apple", code="apple")
+        ProductFactory(brand=apple)
+        brands = staff_client.get(url("brand-list")).context["brands"]
+        assert [(brand.name, brand.product_count) for brand in brands] == [("Apple", 1)]
+
+    def test_a_product_is_given_a_brand_on_its_details(self, staff_client):
+        apple = BrandFactory(name="Apple", code="apple")
+        ProductFactory(code="kettle-17")
+        staff_client.post(url("product-details", code="kettle-17"), product_data(brand=apple.pk))
+
+        assert Product.objects.get(code="kettle-17").brand == apple

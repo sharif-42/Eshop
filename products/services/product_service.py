@@ -6,7 +6,7 @@ from prices.services import PriceService
 from products.constants import ProductOrdering
 from products.exceptions import ProductNotFoundException
 from inventory.services.stock_service import StockService
-from products.models import Attribute, Product, ProductAttribute, ProductVariant
+from products.models import Attribute, Brand, Product, ProductAttribute, ProductVariant
 from rest_utils.fields import product_images_prefetch
 from reviews.services import ReviewService
 from wishlists.services import WishlistService
@@ -35,7 +35,7 @@ class ProductService:
 
     def get_active_product_list(
         self, search=None, catalogs=None, min_price=None, max_price=None, options=None, in_stock=False,
-        ordering=None, user=None, saved_by=None,
+        ordering=None, user=None, saved_by=None, brands=None,
     ):
         """
         Products that are active and inside their validity window, each annotated with
@@ -46,6 +46,7 @@ class ProductService:
 
         :param search: case-insensitive text matched in name, short description or code
         :param catalogs: catalog codes; keeps products in any of these active catalogs
+        :param brands: brand codes; keeps products of any of these active brands
         :param min_price: lowest current price, inclusive
         :param max_price: highest current price, inclusive
         :param options: ``{attribute code: [value codes]}``; keeps products with an active variant
@@ -70,14 +71,15 @@ class ProductService:
                 added_at__isnull=False,
             ).order_by("-added_at", "-id")
 
-        products = self._filter(products, catalogs, min_price, max_price, options, in_stock)
+        products = self._filter(products, catalogs, min_price, max_price, options, in_stock, brands)
         if search:
             products = self._search(products, search)
             if not ordering:
                 return products.order_by("match_rank", "-created_at", "-id")
         return products.order_by(*self.ORDER_BY[ordering or ProductOrdering.NEWEST])
 
-    def get_filter_options(self, search=None, catalogs=None, min_price=None, max_price=None, options=None, in_stock=False):
+    def get_filter_options(self, search=None, catalogs=None, min_price=None, max_price=None, options=None, in_stock=False,
+                           brands=None):
         """
         What the product list's filters can narrow to, given the same params as
         ``get_active_product_list``:
@@ -86,15 +88,19 @@ class ProductService:
           ``count`` is how many products of the list, filtered by everything except this
           attribute's own picks, have a matching active variant with the value. Values with no
           products are left out unless picked; attributes with no values left are left out.
+        - ``brands``: ``[{"brand": Brand, "count", "selected"}]``, active brands by name. ``count``
+          is how many products of the list, filtered by everything except the brands, have it.
+          Brands with no products are left out unless picked.
         - ``price``: ``{"min", "max"}`` current price over the list filtered by everything except
           the price range; None when nothing matches.
         """
         options = options or {}
+        brands = brands or []
         products = self._active_products()
         if search:
             products = self._search(products, search)
         # Options and stock are matched per variant in the counts, so only the product-level filters here.
-        listed = self._filter(products, catalogs, min_price, max_price).values("pk")
+        listed = self._filter(products, catalogs, min_price, max_price, brands=brands).values("pk")
         counts = self._value_counts(listed, options, in_stock)
 
         groups = []
@@ -108,10 +114,30 @@ class ProductService:
             if values:
                 groups.append({"attribute": attribute, "values": values})
 
-        prices = self._filter(products, catalogs, options=options, in_stock=in_stock).aggregate(
+        prices = self._filter(products, catalogs, options=options, in_stock=in_stock, brands=brands).aggregate(
             min=Min("current_price"), max=Max("current_price"),
         )
-        return {"options": groups, "price": prices if prices["min"] is not None else None}
+        return {
+            "options": groups,
+            "brands": self._brand_counts(self._filter(products, catalogs, min_price, max_price, options, in_stock), brands),
+            "price": prices if prices["min"] is not None else None,
+        }
+
+    def _brand_counts(self, products, picked):
+        """The brands filter: active brands with how many of ``products`` each has, plus any picked one."""
+        counts = dict(self.model.objects.filter(pk__in=products.values("pk")).values_list("brand").annotate(n=Count("pk")))
+        return [
+            {"brand": brand, "count": counts.get(brand.pk, 0), "selected": brand.code in picked}
+            for brand in Brand.objects.filter(is_active=True)
+            if counts.get(brand.pk) or brand.code in picked
+        ]
+
+    @staticmethod
+    def get_shop_brand(product):
+        """The product's brand as the shop shows it, read fresh: None without one or when it's turned off."""
+        if product.brand_id is None:
+            return None
+        return Brand.objects.filter(pk=product.brand_id, is_active=True).first()
 
     @staticmethod
     def on_sale_q(day) -> Q:
@@ -125,11 +151,14 @@ class ProductService:
         """
         today = shop_today()
         prices = self.price_service_class()
-        return self.model.objects.filter(self.on_sale_q(today)).annotate(
+        return self.model.objects.filter(self.on_sale_q(today)).select_related("brand").annotate(
             current_price=prices.current_price_expression(today),
         ).annotate(regular_price=prices.regular_price_expression())
 
-    def _filter(self, products, catalogs=None, min_price=None, max_price=None, options=None, in_stock=False):
+    def _filter(self, products, catalogs=None, min_price=None, max_price=None, options=None, in_stock=False,
+                brands=None):
+        if brands:
+            products = products.filter(brand__code__in=brands, brand__is_active=True)
         if catalogs:
             # A subquery rather than a join, so a product in two of the catalogs is listed once.
             in_catalogs = self.model.objects.filter(

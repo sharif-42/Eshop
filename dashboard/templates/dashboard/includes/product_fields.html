@@ -4,6 +4,11 @@
     {% include "dashboard/includes/field.html" with field=form.name %}
     {% include "dashboard/includes/field.html" with field=form.code %}
   </div>
+  {# Half width, under the name: the empty cell keeps the select from stretching across. #}
+  <div class="form-row">
+    {% include "dashboard/includes/field.html" with field=form.brand %}
+    <div></div>
+  </div>
   {% include "dashboard/includes/field.html" with field=form.short_description %}
   {% include "dashboard/includes/field.html" with field=form.long_description %}
 </div>

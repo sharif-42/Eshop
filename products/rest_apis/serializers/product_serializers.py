@@ -62,6 +62,7 @@ class ProductListQuerySerializer(serializers.Serializer):
         help_text="Text matched in name, short description or code (case-insensitive, partial words).",
     )
     catalog = serializers.CharField(required=False, allow_blank=True, help_text="Comma-separated catalog codes.")
+    brand = serializers.CharField(required=False, allow_blank=True, max_length=1000, help_text="Comma-separated brand codes.")
     min_price = serializers.DecimalField(max_digits=12, decimal_places=5, min_value=0, required=False)
     max_price = serializers.DecimalField(max_digits=12, decimal_places=5, min_value=0, required=False)
     options = serializers.CharField(
@@ -78,6 +79,12 @@ class ProductListQuerySerializer(serializers.Serializer):
     def validate_catalog(self, value):
         return [code.strip() for code in value.split(",") if code.strip()]
 
+    def validate_brand(self, value):
+        codes = [code.strip().lower() for code in value.split(",") if code.strip()]
+        if len(codes) > MAX_FILTER_VALUES:
+            raise serializers.ValidationError(f"At most {MAX_FILTER_VALUES} brands.")
+        return codes
+
     def validate_options(self, value):
         return parse_options(value)
 
@@ -93,6 +100,7 @@ class ProductListQuerySerializer(serializers.Serializer):
         return {
             "search": data.get("search"),
             "catalogs": data.get("catalog"),
+            "brands": data.get("brand") or None,
             "min_price": data.get("min_price"),
             "max_price": data.get("max_price"),
             "options": data.get("options") or None,
@@ -124,6 +132,11 @@ class ProductListSerializer(StockFieldsMixin, serializers.ModelSerializer):
         return product_images(obj, self.context.get("request"))
 
 
+def brand_data(brand):
+    """A brand as the API shows it: {code, name}, or None."""
+    return {"code": brand.code, "name": brand.name} if brand else None
+
+
 class ProductListItemSerializer(ProductListSerializer):
     """
     An item of the product list (and wishlist): the summary plus price, rating and wishlist flag.
@@ -137,9 +150,13 @@ class ProductListItemSerializer(ProductListSerializer):
     review_count = serializers.IntegerField(read_only=True, help_text="Visible reviews.")
     in_wishlist = serializers.BooleanField(read_only=True, help_text="Saved by the logged-in user; false for guests.")
     has_variants = serializers.BooleanField(read_only=True, help_text="Has options to choose (e.g. size) before adding to the cart.")
+    brand = serializers.SerializerMethodField(help_text="Who makes it: {code, name}; null without one or when the brand is off.")
 
     class Meta(ProductListSerializer.Meta):
-        fields = ProductListSerializer.Meta.fields + ['price', 'regular_price', 'average_rating', 'review_count', 'in_wishlist', 'has_variants']
+        fields = ProductListSerializer.Meta.fields + ['brand', 'price', 'regular_price', 'average_rating', 'review_count', 'in_wishlist', 'has_variants']
+
+    def get_brand(self, obj):
+        return brand_data(obj.brand if obj.brand_id and obj.brand.is_active else None)
 
     def get_price(self, obj):
         return format_price(obj.current_price)
@@ -178,6 +195,7 @@ class ProductDetailsSerializer(StockFieldsMixin, serializers.ModelSerializer):
         help_text="The usual price, only while a lower set price (a sale) runs; null otherwise.",
     )
     catalogs = serializers.SerializerMethodField(help_text="Active catalogs the product is in, in catalog order: [{code, name}].")
+    brand = serializers.SerializerMethodField(help_text="Who makes it: {code, name}; null without one or when the brand is off.")
     specifications = serializers.SerializerMethodField(
         help_text='The spec sheet in order: [{group, name, value}]; group is "" for rows without a heading. [] without.',
     )
@@ -208,6 +226,7 @@ class ProductDetailsSerializer(StockFieldsMixin, serializers.ModelSerializer):
             'price',
             'regular_price',
             'catalogs',
+            'brand',
             'specifications',
             'average_rating',
             'review_count',
@@ -239,6 +258,9 @@ class ProductDetailsSerializer(StockFieldsMixin, serializers.ModelSerializer):
     def get_specifications(self, obj):
         # Read fresh, like images: the product instance itself may come from the cache.
         return [{"group": row.group, "name": row.name, "value": row.value} for row in obj.specifications.all()]
+
+    def get_brand(self, obj):
+        return brand_data(self.context["brand"])
 
     def get_catalogs(self, obj):
         return [{"code": catalog.code, "name": catalog.name} for catalog in self.context["catalogs"]]
@@ -291,7 +313,15 @@ class PriceRangeSerializer(serializers.Serializer):
         return format_price(obj["max"])
 
 
+class FilterBrandSerializer(serializers.Serializer):
+    code = serializers.CharField(source="brand.code", help_text="Send in ?brand=.")
+    name = serializers.CharField(source="brand.name")
+    count = serializers.IntegerField(help_text="Products this brand would show, given the other filters.")
+    selected = serializers.BooleanField(help_text="Picked in the current ?brand=.")
+
+
 class ProductFiltersSerializer(serializers.Serializer):
     """Shapes ``ProductService.get_filter_options``."""
     options = FilterOptionSerializer(many=True, help_text="Attributes in display order, each with its values that have products.")
+    brands = FilterBrandSerializer(many=True, help_text="Active brands by name that have products in the list (or are picked).")
     price = PriceRangeSerializer(allow_null=True, help_text="Lowest and highest current price, ignoring the price filter; null when nothing matches.")

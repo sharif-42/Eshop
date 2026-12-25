@@ -1,0 +1,35 @@
+{% extends "dashboard/base.html" %}
+{% load dashboard_tags %}
+{% block title %}Brands{% endblock %}
+{% block content %}
+<header class="page-header">
+  <div>
+    <h1>Brands</h1>
+    <p class="subtitle">Who makes the products. Pick one on a product's Details; shoppers see it on the product and can filter by it.</p>
+  </div>
+  <div class="actions"><a class="button button-primary" href="{% url 'dashboard:brand-new' %}">{% icon "plus" %}New brand</a></div>
+</header>
+<div class="card">
+  <div class="card-header"><h2>All brands</h2></div>
+  <div class="card-body table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>Name</th><th>Code</th><th class="num">Products</th><th>Status</th><th class="col-action"><span class="sr-only">Edit</span></th></tr>
+      </thead>
+      <tbody>
+        {% for brand in brands %}
+        <tr>
+          <td><a class="row-title" href="{% url 'dashboard:brand-detail' code=brand.code %}">{{ brand.name }}</a></td>
+          <td><span class="code">{{ brand.code }}</span></td>
+          <td class="num">{{ brand.product_count }}</td>
+          <td>{% if brand.is_active %}<span class="status status-active">Active</span>{% else %}<span class="status status-off">Off</span>{% endif %}</td>
+          <td class="col-action"><a class="icon-button" href="{% url 'dashboard:brand-detail' code=brand.code %}" aria-label="Edit {{ brand.name }}" title="Edit">{% icon "pencil" 16 %}</a></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5" class="empty">No brands yet. <a href="{% url 'dashboard:brand-new' %}">Add the first one</a>.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

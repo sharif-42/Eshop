@@ -1,3 +1,4 @@
+from .brand import Brand
 from .product import Product
 from .product_image import ProductImage
 from .product_specification import MAX_SPECIFICATIONS, ProductSpecification

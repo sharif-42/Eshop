@@ -5,6 +5,7 @@ from django import forms
 from django.core.exceptions import ValidationError
 from django.core.validators import RegexValidator
 from django.forms import BaseInlineFormSet, inlineformset_factory
+from django.utils.text import slugify
 
 from inventory.constants import MANUAL_REASONS
 from inventory.services import StockService
@@ -13,7 +14,15 @@ from common.dates import shop_today
 from common.images import MAX_IMAGE_SIDE
 from locations.models import District
 from orders.models import DeliveryOption
-from products.models import MAX_SPECIFICATIONS, Attribute, AttributeValue, Product, ProductSpecification, ProductVariant
+from products.models import (
+    MAX_SPECIFICATIONS,
+    Attribute,
+    AttributeValue,
+    Brand,
+    Product,
+    ProductSpecification,
+    ProductVariant,
+)
 from products.services import AttributeService, ProductEditService
 from promotions.models import Promotion
 
@@ -47,7 +56,7 @@ class ProductForm(forms.ModelForm):
 
     class Meta:
         model = Product
-        fields = ("code", "name", "short_description", "long_description", "default_price", "purchase_price",
+        fields = ("code", "name", "brand", "short_description", "long_description", "default_price", "purchase_price",
                   "valid_from", "valid_until", "track_stock", "pre_order", "is_active")
         labels = {
             "default_price": "Price",
@@ -58,6 +67,7 @@ class ProductForm(forms.ModelForm):
         help_texts = {
             "name": "",
             "code": "Used in shop links and variant codes. Can't be changed later.",
+            "brand": "Who makes it. Optional; add brands under Brands.",
             "long_description": "Shown on the product page.",
             "default_price": "Used on every day no other price covers.",
             "purchase_price": "What one unit costs the shop. Staff only; used for margins and order profit.",
@@ -84,6 +94,9 @@ class ProductForm(forms.ModelForm):
             self.fields["catalogs"].queryset = catalogs
             self.fields["catalogs"].label_from_instance = lambda catalog: catalog.name
         self.fields["code"].validators.append(code_characters)
+        self.fields["brand"].queryset = Brand.objects.order_by("name")
+        self.fields["brand"].empty_label = "No brand"
+        self.fields["brand"].label_from_instance = lambda brand: brand.name if brand.is_active else f"{brand.name} (off)"
         self.fields["valid_from"].required = True
         self.fields["valid_until"].required = True
         if self.instance.pk:
@@ -279,6 +292,50 @@ class PriceChangeForm(forms.Form):
                 self.add_error("day", f"Pick a day from {first:%-d %b %Y} to {self.price.valid_until:%-d %b %Y}.")
         if day and valid_until and valid_until < day:
             self.add_error("valid_until", "Can't be before the first day.")
+        return data
+
+
+# --- brands ----------------------------------------------------------------------------------
+
+class BrandForm(forms.ModelForm):
+    """Create and edit a brand. The code is made from the name when left empty, and set on create only."""
+
+    class Meta:
+        model = Brand
+        fields = ("name", "code", "is_active")
+        labels = {"is_active": "Active"}
+        help_texts = {
+            "name": "As the maker writes it, e.g. Apple, Samsonite.",
+            "code": "Used in shop filter links. Leave empty to make it from the name. Can't be changed later.",
+            "is_active": "Off hides the brand in the shop; its products stay on sale.",
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["code"].required = False
+        self.fields["code"].validators.append(code_characters)
+        if self.instance.pk:
+            self.fields["code"].disabled = True
+
+    def clean_name(self):
+        return " ".join(self.cleaned_data["name"].split())
+
+    def clean(self):
+        data = super().clean()
+        if self.instance.pk:
+            data["code"] = self.instance.code
+            return data
+        if self.errors.get("code") or self.errors.get("name"):
+            return data
+        code = (data.get("code") or slugify(data["name"])).lower()
+        if not code:
+            self.add_error("code" if data.get("code") else "name", "Give a code using letters, digits, - and _.")
+        elif code in RESERVED_CODES:
+            self.add_error("code", f'"{code}" is reserved; choose another code.')
+        elif Brand.objects.filter(code=code).exists():
+            self.add_error("code", "Another brand already uses this code.")
+        data["code"] = code
+        self.instance.code = code
         return data
 
 

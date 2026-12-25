@@ -4,7 +4,16 @@ from decimal import Decimal
 import factory
 
 from common.dates import shop_today
-from products.models import Product, ProductImage, ProductVariant
+from products.models import Brand, Product, ProductImage, ProductVariant
+
+
+class BrandFactory(factory.django.DjangoModelFactory):
+    class Meta:
+        model = Brand
+
+    name = factory.Sequence(lambda n: f"Brand {n}")
+    code = factory.Sequence(lambda n: f"brand-{n}")
+    is_active = True
 
 
 class ProductFactory(factory.django.DjangoModelFactory):

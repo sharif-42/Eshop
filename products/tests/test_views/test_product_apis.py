@@ -151,6 +151,7 @@ class TestProductDetailsAPI:
             "price",
             "regular_price",
             "catalogs",
+            "brand",
             "specifications",
             "average_rating",
             "review_count",

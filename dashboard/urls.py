@@ -1,6 +1,6 @@
 from django.urls import path
 
-from dashboard.views import attributes, auth, catalogs, customers, delivery, home, orders, products, promotions, reviews, staff, stock
+from dashboard.views import attributes, auth, brands, catalogs, customers, delivery, home, orders, products, promotions, reviews, staff, stock
 
 app_name = "dashboard"
 
@@ -9,6 +9,9 @@ urlpatterns = [
     path("login/", auth.LoginView.as_view(), name="login"),
     path("logout/", auth.LogoutView.as_view(), name="logout"),
 
+    path("brands/", brands.BrandListView.as_view(), name="brand-list"),
+    path("brands/new/", brands.BrandCreateView.as_view(), name="brand-new"),
+    path("brands/<str:code>/", brands.BrandDetailView.as_view(), name="brand-detail"),
     path("delivery/", delivery.DeliveryOptionListView.as_view(), name="delivery-list"),
     path("delivery/new/", delivery.DeliveryOptionCreateView.as_view(), name="delivery-new"),
     path("delivery/<str:code>/", delivery.DeliveryOptionDetailView.as_view(), name="delivery-detail"),

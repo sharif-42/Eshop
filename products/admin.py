@@ -10,6 +10,7 @@ from .models import (
     MAX_OPTIONS,
     Attribute,
     AttributeValue,
+    Brand,
     Product,
     ProductAttribute,
     ProductImage,
@@ -72,6 +73,22 @@ class AttributeAdmin(admin.ModelAdmin):
     @admin.display(description="values")
     def value_list(self, obj):
         return ", ".join(value.value for value in obj.values.all())
+
+
+@admin.register(Brand)
+class BrandAdmin(admin.ModelAdmin):
+    """Who makes the products. Can't be deleted while a product has it; turn it off instead."""
+    list_display = ("name", "code", "is_active")
+    list_editable = ("is_active",)
+    search_fields = ("name", "code")
+    fields = ("name", "code", "is_active")
+    prepopulated_fields = {"code": ("name",)}
+
+    def save_model(self, request, obj, form, change):
+        if not change:
+            obj.created_by = request.user
+        obj.updated_by = request.user
+        super().save_model(request, obj, form, change)
 
 
 # --- attributes and variants of a product ----------------------------------------------------
@@ -220,9 +237,10 @@ class StockChangeInline(admin.TabularInline):
 # --- product -------------------------------------------------------------------------------
 
 class ProductAdmin(admin.ModelAdmin):
-    list_display = ("code", "name", "default_price", "purchase_price", "is_active", "pre_order", "track_stock",
+    list_display = ("code", "name", "brand", "default_price", "purchase_price", "is_active", "pre_order", "track_stock",
                     "valid_from", "valid_until")
-    list_filter = ("is_active", "track_stock")
+    list_filter = ("is_active", "track_stock", "brand")
+    list_select_related = ("brand",)
     readonly_fields = ('created_by', 'updated_by',)
     list_editable = ("name", "is_active", "pre_order",)
     inlines = (ProductAttributeInline, ProductVariantInline, StockChangeInline, ProductImageInline,

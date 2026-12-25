@@ -1,0 +1,37 @@
+{% extends "dashboard/base.html" %}
+{% load dashboard_tags %}
+{% block title %}{% if brand %}{{ brand.name }}{% else %}New brand{% endif %}{% endblock %}
+{% block content %}
+<header class="page-header">
+  <div>
+    <a class="back-link" href="{% url 'dashboard:brand-list' %}">{% icon "arrow-left" 16 %}Brands</a>
+    <h1>{% if brand %}{{ brand.name }}{% else %}New brand{% endif %}</h1>
+    {% if brand %}
+    <p class="facts">
+      {% if brand.is_active %}<span class="status status-active">Active</span>{% else %}<span class="status status-off">Off</span>{% endif %}
+      <span class="code">{{ brand.code }}</span>
+    </p>
+    {% endif %}
+  </div>
+</header>
+
+<form method="post" novalidate>
+  {% csrf_token %}
+  <section class="card section" aria-labelledby="brand-details-title">
+    <div class="card-header"><h2 id="brand-details-title">Details</h2></div>
+    <div class="card-body form">
+      {% include "dashboard/includes/form_errors.html" %}
+      <div class="form-row">
+        {% include "dashboard/includes/field.html" with field=form.name %}
+        {% include "dashboard/includes/field.html" with field=form.code %}
+      </div>
+      {% include "dashboard/includes/field.html" with field=form.is_active %}
+    </div>
+  </section>
+
+  <div class="form-actions page-actions">
+    <button type="submit" class="button button-primary">{% if brand %}Save changes{% else %}Create brand{% endif %}</button>
+    <a class="button" href="{% url 'dashboard:brand-list' %}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

@@ -49,6 +49,14 @@ class Product(BaseModel):
         verbose_name=_("Product is a pre-order product"),
         help_text=_('Can be pre ordered')
     )
+    brand = models.ForeignKey(
+        "products.Brand",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="products",
+        help_text=_("Who makes it. Optional; a brand with products can't be deleted, only turned off."),
+    )
     track_stock = models.BooleanField(
         default=True,
         help_text=_("Off: unlimited, never out of stock (e.g. a service). Applies to every variant."),
