@@ -13,6 +13,7 @@ from .models import (
     Product,
     ProductAttribute,
     ProductImage,
+    ProductSpecification,
     ProductVariant,
 )
 
@@ -147,6 +148,13 @@ class ProductImageInline(admin.TabularInline):
         return super().formfield_for_foreignkey(db_field, request, **kwargs)
 
 
+class ProductSpecificationInline(admin.TabularInline):
+    """The spec sheet: rows in sort order, grouped under their heading in the shop."""
+    model = ProductSpecification
+    fields = ("group", "name", "value", "sort_order")
+    extra = 0
+
+
 # --- stock ---------------------------------------------------------------------------------
 
 class StockMovementHistoryInline(admin.TabularInline):
@@ -218,7 +226,7 @@ class ProductAdmin(admin.ModelAdmin):
     readonly_fields = ('created_by', 'updated_by',)
     list_editable = ("name", "is_active", "pre_order",)
     inlines = (ProductAttributeInline, ProductVariantInline, StockChangeInline, ProductImageInline,
-               StockMovementHistoryInline)
+               ProductSpecificationInline, StockMovementHistoryInline)
 
     def save_formset(self, request, form, formset, change):
         if formset.model is ProductVariant:

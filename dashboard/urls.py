@@ -31,6 +31,8 @@ urlpatterns = [
     path("products/new/", products.ProductCreateView.as_view(), name="product-new"),
     path("products/<str:code>/", products.ProductDetailView.as_view(), name="product-detail"),
     path("products/<str:code>/details/", products.ProductDetailsView.as_view(), name="product-details"),
+    path("products/<str:code>/specifications/", products.ProductSpecificationsView.as_view(),
+         name="product-specifications"),
     path("products/<str:code>/catalogs/", products.ProductCatalogsView.as_view(), name="product-catalogs"),
     path("products/<str:code>/options/", products.ProductOptionsView.as_view(), name="product-options"),
     path("products/<str:code>/variants/", products.ProductVariantsView.as_view(), name="product-variants"),

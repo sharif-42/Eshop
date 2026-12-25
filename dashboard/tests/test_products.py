@@ -130,7 +130,7 @@ class TestProductList:
 
 class TestProductTabs:
     @pytest.mark.parametrize("name, label", [
-        ("product-detail", "Details"), ("product-catalogs", "Catalogs"), ("product-options", "Options"), ("product-variants", "Variants"), ("product-stock", "Stock"),
+        ("product-detail", "Details"), ("product-specifications", "Specifications"), ("product-catalogs", "Catalogs"), ("product-options", "Options"), ("product-variants", "Variants"), ("product-stock", "Stock"),
         ("image-upload", "Images"), ("price-create", "Prices")])
     def test_each_tab_has_its_own_url_and_htmx_gets_only_the_tab(self, staff_client, htmx, name, label):
         ProductFactory(code="kettle", name="Kettle", track_stock=True)
@@ -505,3 +505,65 @@ class TestVariantsTab:
 
         small.refresh_from_db()
         assert small.is_active and small.sort_order == 5
+
+
+def spec_post(rows, existing=()):
+    """The spec sheet form as the page posts it: ``existing`` rows first (id, fields, delete), then new ones."""
+    data = {"specs-TOTAL_FORMS": str(len(existing) + len(rows)), "specs-INITIAL_FORMS": str(len(existing)),
+            "specs-MIN_NUM_FORMS": "0", "specs-MAX_NUM_FORMS": "1000"}
+    for index, (row_id, fields, delete) in enumerate(existing):
+        data.update({f"specs-{index}-id": str(row_id), **{f"specs-{index}-{key}": value for key, value in fields.items()}})
+        if delete:
+            data[f"specs-{index}-DELETE"] = "on"
+    for offset, fields in enumerate(rows, start=len(existing)):
+        data.update({f"specs-{offset}-{key}": value for key, value in fields.items()})
+    return data
+
+
+class TestSpecifications:
+    def row(self, name, value, group="", sort_order="0"):
+        return {"group": group, "name": name, "value": value, "sort_order": sort_order}
+
+    def test_rows_are_added_and_blank_rows_skipped(self, staff_client, htmx):
+        bag = ProductFactory(code="bag")
+        response = staff_client.post(url("product-specifications", code="bag"), spec_post([
+            self.row("Material", "Full-grain leather"),
+            self.row("Dimensions", "38 × 28 × 14 cm", group="Size", sort_order="1"),
+            {"group": "", "name": "", "value": "", "sort_order": "2"},
+        ]), **htmx)
+
+        assert "Specifications saved." in response.content.decode()
+        assert list(bag.specifications.values_list("group", "name", "value")) == [
+            ("", "Material", "Full-grain leather"), ("Size", "Dimensions", "38 × 28 × 14 cm")]
+
+    def test_rows_are_changed_and_removed(self, staff_client):
+        bag = ProductFactory(code="bag")
+        material = bag.specifications.create(name="Material", value="PU", sort_order=0)
+        weight = bag.specifications.create(name="Weight", value="1 kg", sort_order=1)
+
+        response = staff_client.post(url("product-specifications", code="bag"), spec_post([], existing=[
+            (material.pk, self.row("Material", "Full-grain leather"), False),
+            (weight.pk, self.row("Weight", "1 kg", sort_order="1"), True),
+        ]))
+
+        assert response["Location"] == url("product-specifications", code="bag")
+        assert list(bag.specifications.values_list("name", "value")) == [("Material", "Full-grain leather")]
+
+    def test_a_row_without_a_value_saves_nothing(self, staff_client, htmx):
+        bag = ProductFactory(code="bag")
+        response = staff_client.post(url("product-specifications", code="bag"), spec_post([
+            self.row("Material", "Leather"), self.row("Weight", "")]), **htmx)
+
+        assert "Specifications not saved." in response.content.decode()
+        assert not bag.specifications.exists()
+
+    def test_another_products_row_cant_be_edited(self, staff_client):
+        ProductFactory(code="bag")
+        other = ProductFactory(code="shoe")
+        row = other.specifications.create(name="Material", value="Suede")
+
+        staff_client.post(url("product-specifications", code="bag"), spec_post([], existing=[
+            (row.pk, self.row("Material", "Changed"), False)]))
+
+        row.refresh_from_db()
+        assert row.value == "Suede"

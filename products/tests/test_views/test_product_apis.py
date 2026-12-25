@@ -151,6 +151,7 @@ class TestProductDetailsAPI:
             "price",
             "regular_price",
             "catalogs",
+            "specifications",
             "average_rating",
             "review_count",
             "rating_breakdown",
@@ -160,6 +161,26 @@ class TestProductDetailsAPI:
         }
         assert response.data.get("code") == PRODUCT_CODE
         assert response.data.get("name") == new_product.name
+
+    def test_details_list_the_spec_sheet_in_order(self, new_product):
+        new_product.specifications.create(name="Weight", value="0.9 kg", sort_order=2)
+        new_product.specifications.create(group="Size", name="Dimensions", value="38 × 28 × 14 cm", sort_order=1)
+        new_product.specifications.create(name="Material", value="Full-grain leather", sort_order=0)
+
+        assert APIClient().get(PRODUCT_DETAILS_URL).json()["specifications"] == [
+            {"group": "", "name": "Material", "value": "Full-grain leather"},
+            {"group": "Size", "name": "Dimensions", "value": "38 × 28 × 14 cm"},
+            {"group": "", "name": "Weight", "value": "0.9 kg"},
+        ]
+
+    def test_details_have_no_specifications_without_rows(self, new_product):
+        assert APIClient().get(PRODUCT_DETAILS_URL).json()["specifications"] == []
+
+    def test_a_spec_change_shows_although_the_product_is_cached(self, new_product):
+        APIClient().get(PRODUCT_DETAILS_URL)  # caches the product instance
+        new_product.specifications.create(name="Material", value="Canvas")
+
+        assert APIClient().get(PRODUCT_DETAILS_URL).json()["specifications"][0]["value"] == "Canvas"
 
     def test_details_return_the_current_price(self, new_product, price_factory):
         assert APIClient().get(PRODUCT_DETAILS_URL).json()["price"] == "100.00000"  # default price

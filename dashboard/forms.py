@@ -13,7 +13,7 @@ from common.dates import shop_today
 from common.images import MAX_IMAGE_SIDE
 from locations.models import District
 from orders.models import DeliveryOption
-from products.models import Attribute, AttributeValue, Product, ProductVariant
+from products.models import MAX_SPECIFICATIONS, Attribute, AttributeValue, Product, ProductSpecification, ProductVariant
 from products.services import AttributeService, ProductEditService
 from promotions.models import Promotion
 
@@ -280,6 +280,33 @@ class PriceChangeForm(forms.Form):
         if day and valid_until and valid_until < day:
             self.add_error("valid_until", "Can't be before the first day.")
         return data
+
+
+# --- specifications --------------------------------------------------------------------------
+
+class SpecificationForm(forms.ModelForm):
+    """One row of a product's spec sheet."""
+
+    class Meta:
+        model = ProductSpecification
+        fields = ("group", "name", "value", "sort_order")
+        widgets = {
+            "group": forms.TextInput(attrs={"placeholder": "None"}),
+            "name": forms.TextInput(attrs={"placeholder": "e.g. Material", "data-focus": ""}),
+            "value": forms.TextInput(attrs={"placeholder": "e.g. Full-grain leather"}),
+        }
+
+    def has_changed(self):
+        """A new row with neither a name nor a value is a blank row, skipped, even with a position filled in."""
+        if not self.instance.pk and not any(
+                (self.data.get(self.add_prefix(field)) or "").strip() for field in ("group", "name", "value")):
+            return False
+        return super().has_changed()
+
+
+SpecificationInlineFormSet = inlineformset_factory(
+    Product, ProductSpecification, form=SpecificationForm, extra=1, can_delete=True,
+    max_num=MAX_SPECIFICATIONS, validate_max=True)
 
 
 # --- attributes ------------------------------------------------------------------------------

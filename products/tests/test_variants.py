@@ -283,6 +283,7 @@ class TestAdmin:
             "product_attributes-TOTAL_FORMS": len(attributes), "product_attributes-INITIAL_FORMS": len(existing),
             "variants-TOTAL_FORMS": len(variants), "variants-INITIAL_FORMS": len(variants),
             "images-TOTAL_FORMS": 0, "images-INITIAL_FORMS": 0,
+            "specifications-TOTAL_FORMS": 0, "specifications-INITIAL_FORMS": 0,
             "stock_movements-TOTAL_FORMS": 0, "stock_movements-INITIAL_FORMS": 0,
             "stock_movements-2-TOTAL_FORMS": 0, "stock_movements-2-INITIAL_FORMS": 0,
         })

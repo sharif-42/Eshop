@@ -19,6 +19,7 @@ from dashboard.forms import (
     PriceChangeForm,
     PriceForm,
     ProductForm,
+    SpecificationInlineFormSet,
     StockChangeForm,
     VariantForm,
 )
@@ -116,6 +117,7 @@ class ProductPageMixin(StaffRequiredMixin):
     tabs = {
         # section: (label, URL name of the tab, template)
         "details": ("Details", "product-detail", "dashboard/partials/product_details.html"),
+        "specifications": ("Specifications", "product-specifications", "dashboard/partials/product_specifications.html"),
         "catalogs": ("Catalogs", "product-catalogs", "dashboard/partials/product_catalogs.html"),
         "options": ("Options", "product-options", "dashboard/partials/product_options.html"),
         "variants": ("Variants", "product-variants", "dashboard/partials/product_variants.html"),
@@ -153,6 +155,11 @@ class ProductPageMixin(StaffRequiredMixin):
 
     def details_context(self, product, queries, today, overrides):
         return {"details_form": ProductForm(instance=product), "summary": queries.product_summary(product)}
+
+    def specifications_context(self, product, queries, today, overrides):
+        formset = overrides.pop("specification_formset", None) or SpecificationInlineFormSet(
+            instance=product, prefix="specs")
+        return {"specification_formset": formset}
 
     def catalogs_context(self, product, queries, today, overrides):
         return {"catalogs_form": ProductCatalogsForm(catalogs=queries.catalog_choices(),
@@ -338,6 +345,19 @@ class ProductDetailsView(ProductPageMixin, View):
                                 notice="Not saved. Check the fields marked below.")
         self.service_class().update_product(product, form.product_data(), request.user)
         return self.respond(request, product, "details", notice="Saved.")
+
+
+class ProductSpecificationsView(ProductTabMixin, View):
+    section = "specifications"
+
+    def post(self, request, code):
+        product = self.load_product(code)
+        formset = SpecificationInlineFormSet(request.POST, instance=product, prefix="specs")
+        if not formset.is_valid():
+            return self.respond(request, product, "specifications", error=True, specification_formset=formset,
+                                notice="Specifications not saved. Check the rows marked below.")
+        self.service_class.save_specifications(formset)
+        return self.respond(request, product, "specifications", notice="Specifications saved.")
 
 
 class ProductCatalogsView(ProductTabMixin, View):
